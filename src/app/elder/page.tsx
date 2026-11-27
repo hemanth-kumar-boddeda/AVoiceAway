@@ -4,7 +4,8 @@ import { providerStatus } from "@/server/env";
 import { selectLlm } from "@/server/providers";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
-import { ConsentToggle, SignOutButton } from "../ui/actions";
+import { getSharing } from "@/server/consent";
+import { ConsentToggle, SharingChoices, SignOutButton } from "../ui/actions";
 import { VoicePanel } from "./voice-panel";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function ElderPage() {
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
   const overview = await getHouseholdOverview(user);
+  const sharing = await getSharing(user.householdId);
   const providers = providerStatus();
   const llm = selectLlm();
   const missing = [!providers.sarvam.configured && "SARVAM_API_KEY not set", !llm.provider && llm.problem].filter(Boolean) as string[];
@@ -33,6 +35,7 @@ export default async function ElderPage() {
           {overview.consentActive ? "You are sharing with your family." : "You are not sharing yet."}
         </p>
         <ConsentToggle granted={overview.consentActive} />
+        {overview.consentActive && <SharingChoices medication={sharing.medication} wellness={sharing.wellness} />}
       </section>
 
       <section className="card flex flex-col gap-2" aria-labelledby="emergency-heading">

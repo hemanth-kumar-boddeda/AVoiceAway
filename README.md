@@ -47,6 +47,9 @@ Saathi speaks with one fixed female voice, ElevenLabs "Alice" on `eleven_v3_conv
 ### Care records (Phase 3)
 Saathi helps keep a simple, honest record. A medicine report is **only what the elder said**, written after they say yes to a spoken question that names the medicine, day and time of day. It is never "verified", and a missing report is never a missed dose. "Did I take my tablet?" is answered from the database with the time. Corrections change a record only after a yes and keep the earlier entry in the history. Symptoms, mood, meals, sleep and activity are saved as short labels. Caregivers read a short summary at `GET /api/care/digest` only after the elder consents; it never includes conversations. Details and limits: [docs/phase-reports/phase-3.md](docs/phase-reports/phase-3.md).
 
+### Family dashboard (Phase 4)
+A caregiver sees one day at a glance at `/caregiver`: a grounded summary, each medicine time as "reported taken", "reported not taken" or "no report" (never "missed"), corrections with their history, and short wellness labels. It is built only from stored records, never from conversations, and it updates by itself within about 2 seconds, showing "Reconnecting…" or "Not up to date" honestly when the connection drops. The elder decides what family sees: share at all, and separately medicine reports and wellness notes; withdrawing makes everything disappear at once. Nothing is claimed delivered or acknowledged: notifications, escalation and acknowledgement are Phase 5. Details: [docs/phase-reports/phase-4.md](docs/phase-reports/phase-4.md).
+
 ## Local development
 ```bash
 npm ci

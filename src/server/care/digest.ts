@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
-import { requireCareRecordAccess } from "@/server/consent";
+import { getSharing, requireCareRecordAccess } from "@/server/consent";
 import type { SessionUser } from "@/server/auth/sessions";
 import { displayName, loadMedications } from "./medications";
 import { addDays, localDate } from "./time";
@@ -37,13 +37,17 @@ export async function getCareDigest(actor: SessionUser, days = 3, now = new Date
     .where(and(eq(w.householdId, actor.householdId), gte(w.localDate, since)))
     .orderBy(asc(w.createdAt));
 
+  // A caregiver sees only the kinds of information the elder chose to share; the elder sees everything of their own.
+  const sharing = await getSharing(actor.householdId);
+  const showMeds = actor.role === "elder" || sharing.medication;
+  const showWellness = actor.role === "elder" || sharing.wellness;
   const out = [];
   for (let i = 0; i < span; i++) {
     const date = addDays(today, -i);
     out.push({
       date,
-      medications: reports.filter((x) => x.localDate === date).map((x) => ({ medication: names.get(x.medicationId) ?? "a medicine", slot: x.slot, status: x.status, reportedAt: x.reportedAt.toISOString(), basis: "elder_self_report" as const })),
-      wellness: wellness.filter((x) => x.localDate === date).map((x) => ({ kind: x.kind, label: x.label })),
+      medications: !showMeds ? [] : reports.filter((x) => x.localDate === date).map((x) => ({ medication: names.get(x.medicationId) ?? "a medicine", slot: x.slot, status: x.status, reportedAt: x.reportedAt.toISOString(), basis: "elder_self_report" as const })),
+      wellness: !showWellness ? [] : wellness.filter((x) => x.localDate === date).map((x) => ({ kind: x.kind, label: x.label })),
     });
   }
   return { householdId: actor.householdId, timeZone, note: DIGEST_NOTE, days: out };

@@ -128,6 +128,33 @@ export function ConsentToggle({ granted }: { granted: boolean }) {
   );
 }
 
+/** The elder chooses which kinds of information family may see, under the master consent. */
+export function SharingChoices({ medication, wellness }: { medication: boolean; wellness: boolean }) {
+  const router = useRouter();
+  const { busy, run, errorView } = useAction();
+  const row = (category: "medication" | "wellness", shared: boolean, label: string) => (
+    <label className="flex min-h-12 items-center justify-between gap-3">
+      <span className="font-semibold">{label}</span>
+      <input
+        type="checkbox"
+        className="h-7 w-7"
+        checked={shared}
+        disabled={busy}
+        data-testid={`share-${category}`}
+        onChange={(e) => run(() => postJson("/api/sharing", { category, shared: e.target.checked }), () => router.refresh())}
+      />
+    </label>
+  );
+  return (
+    <fieldset className="flex flex-col gap-1 rounded-xl border border-stone-300 p-3">
+      <legend className="px-1 text-sm font-semibold text-stone-700">What your family can see</legend>
+      {row("medication", medication, "Which medicines I say I took")}
+      {row("wellness", wellness, "How I feel, what I ate, how I slept, what I did")}
+      {errorView}
+    </fieldset>
+  );
+}
+
 export function RevokeDeviceButton({ sessionId, label }: { sessionId: string; label: string }) {
   const router = useRouter();
   const { busy, run, errorView } = useAction();

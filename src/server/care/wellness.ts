@@ -4,21 +4,22 @@ import { parseCare, type CareIntent } from "./intent";
 // Words that suggest the person is telling Saathi about a symptom, a meal, sleep, an activity or a mood. This only
 // decides whether to ASK THE MODEL a narrow question; it never writes anything. Missing a rare phrasing means no note,
 // never a wrong note. Covers Telugu and Hindi script, romanized Tenglish and Hinglish, and English.
-const WELLNESS_HINT = new RegExp(
-  [
+const PARTS = [
     // meals and drinks
     "breakfast|lunch|dinner|tiffin|tiffen|meal|(?<![a-z])(ate|eaten|drank)(?![a-z])|(?<![a-z])had\\s+(my\\s+|some\\s+|two\\s+|three\\s+)?(food|rice|idli|idlis|dosa|chapati|roti|tea|coffee|milk|curd|fruit|snack)|tinnanu|tinnaanu|tinnaa|taagaanu|tagaanu|taagaa|annam|bhojanam|khaana|khana|khaya|khayi|nashta|naashta|chai\\s+pi|తిన్న|టిఫిన్|అన్నం|భోజనం|తాగా|కాఫీ|ఇడ్లీ|దోశ|खाया|खाई|खाना|नाश्ता|चाय|पिया|भोजन",
     // sleep
     "sleep|slept|sleepless|insomnia|(?<![a-z])nap(?![a-z])|nidra|neend|so\\s+nahi|నిద్ర|नींद|सोया|सोई|सो\\s+नहीं",
     // symptoms
-    "pain|ache|headache|dizzy|giddy|nausea|vomit|cough|fever|(?<![a-z])cold(?![a-z])|weak|tired|swelling|itch|breathless|noppi|dard|bukhar|chakkar|kamzori|neeraasam|neerasam|నొప్పి|తలనొప్పి|జ్వరం|దగ్గు|నీరసం|అలసట|వాంతి|తల\\s*తిరుగు|दर्द|बुखार|खांसी|खाँसी|चक्कर|कमज़ोर|कमजोर|थकान|उल्टी",
+    "pain|ache|hurt|sore|headache|dizzy|giddy|nausea|vomit|cough|fever|(?<![a-z])cold(?![a-z])|weak|tired|swelling|itch|breathless|noppi|dard|bukhar|chakkar|kamzori|neeraasam|neerasam|నొప్పి|తలనొప్పి|జ్వరం|దగ్గు|నీరసం|అలసట|వాంతి|తల\\s*తిరుగు|दर्द|बुखार|खांसी|खाँसी|चक्कर|कमज़ोर|कमजोर|थकान|उल्टी",
     // activities
     "walk|walked|walking|exercise|garden|temple|prayer|visited|cooked|cooking|watched|neighbou?r|called\\s+me|phoned|gudi|puja|pooja|vanta|నడ|గుడి|పూజ|వంట|ఫోన్\\s*చేశ|टहल|मंदिर|पूजा|खाना\\s+बनाया|फोन\\s+किया|mandir|tahal",
     // mood
     "(?<![a-z])(sad|happy|lonely|worried|anxious|bored|low|upset|angry|scared|alone)(?![a-z])|badha|santosham|ontari|ekela|akela|udaas|khush|బాధ|సంతోషం|ఒంటరి|భయం|బోర్|उदास|खुश|अकेला|अकेली|चिंता|घबराहट",
-  ].join("|"),
-  "iu",
-);
+];
+const WELLNESS_HINT = new RegExp(PARTS.join("|"), "iu");
+const PART_RES = PARTS.map((x) => new RegExp(x, "iu"));
+/** How many different kinds of note the words suggest (meal, sleep, symptom, activity, mood). Two or more means one message may hold several notes. */
+export const wellnessKindCount = (transcript: string) => PART_RES.filter((r) => r.test(transcript.normalize("NFC"))).length;
 export const looksLikeWellnessNote = (transcript: string) => WELLNESS_HINT.test(transcript.normalize("NFC"));
 
 /** Up to three short notes (symptom, mood, meal, sleep, activity) the person reported about themselves. Proposal only. */

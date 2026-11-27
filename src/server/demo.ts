@@ -13,13 +13,13 @@ const SYNTHETIC = {
   medications: [
     {
       name: "Amlodipine (synthetic)",
-      aliases: ["BP tablet", "BP goli", "blood pressure tablet"],
+      aliases: ["BP tablet", "BP goli", "blood pressure tablet", "బీపీ టాబ్లెట్", "బీపీ గోలీ", "बीपी टैबलेट", "बीपी की गोली"],
       doseText: "Synthetic demo entry — not medical advice",
       slots: [{ slot: "morning", dueTime: "08:00" }],
     },
     {
       name: "Metformin (synthetic)",
-      aliases: ["sugar tablet", "sugar goli", "diabetes tablet"],
+      aliases: ["sugar tablet", "sugar goli", "diabetes tablet", "షుగర్ టాబ్లెట్", "షుగర్ గోలీ", "शुगर टैबलेट", "शुगर की गोली"],
       doseText: "Synthetic demo entry — not medical advice",
       slots: [
         { slot: "morning", dueTime: "08:30" },

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   bigserial,
   boolean,
   foreignKey,
@@ -244,6 +245,18 @@ export const careEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("care_events_household_id_idx").on(t.householdId, t.id)],
+);
+
+// Where each caregiver last looked in the care feed, so "new since you last looked" survives restarts and other devices.
+// Phase 5 builds notifications and acknowledgements on the same feed (see docs/architecture.md).
+export const eventCursors = pgTable(
+  "event_cursors",
+  {
+    userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+    householdId: uuid("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+    lastSeenEventId: bigint("last_seen_event_id", { mode: "number" }).notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
 );
 
 // Fixed-window counters, stored in Postgres so limits hold across serverless instances.

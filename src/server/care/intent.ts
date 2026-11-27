@@ -49,6 +49,9 @@ export function inferQuery(transcript: string, mentionsMedicine: boolean): CareI
   return { action: "query_medication", range: YESTERDAY.test(t) ? "yesterday" : "today" };
 }
 
+/** The words say "tablet", "medicine" and the like, in any of the three scripts: speech recognition often writes a medicine's name in Telugu or Devanagari letters. */
+export const mentionsMedicineWord = (transcript: string) => MEDICINE_WORD.test(transcript.normalize("NFC"));
+
 export type Gated = { care: CareIntent | null; clarifyStatus?: boolean };
 
 /** Deterministic checks between the model's proposal and anything the system does with it. */

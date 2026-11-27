@@ -8,9 +8,9 @@ import type { ChatMessage, Emotion, TtsProvider, VoiceProviders } from "@/server
 import { languageFromRomanized, languageFromScript, languageFromText, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
 import { buildSystemPrompt } from "./prompt";
 import { endedWithQuestion, parseStructuredReply, shapeReply, type Mode } from "./reply-contract";
-import { detectConfirmation, gateCare, inferQuery, NOT_A_REPORT, parseCare, QUESTION, type CareIntent } from "@/server/care/intent";
+import { detectConfirmation, gateCare, inferQuery, mentionsMedicineWord, NOT_A_REPORT, parseCare, QUESTION, type CareIntent } from "@/server/care/intent";
 import { extractMedicationReport } from "@/server/care/extract";
-import { extractWellnessNotes, looksLikeWellnessNote } from "@/server/care/wellness";
+import { extractWellnessNotes, looksLikeWellnessNote, wellnessKindCount } from "@/server/care/wellness";
 import { removeSaveClaims } from "@/server/care/claims";
 import { phrases } from "@/server/care/phrases";
 import { givesMedicationDirective, isMedicationAdviceRequest, noMedicineAdvice } from "@/server/care/advice";
@@ -192,12 +192,21 @@ ${replyDirective(language)}` }],
     // The model only PROPOSES a care action. Code validates it, and a medicine report waits for the person's yes.
     let gated = gateCare(transcript, parseCare(parsed.care));
     let wellnessNotes: CareIntent[] = [];
+    let wellnessCheckFailed = false; // the wellness follow-up could not be answered: the person is told nothing was noted
     let checkFailed = false; // the narrow follow-up could not be answered (provider trouble)
-    if (!gated.care && !gated.clarifyStatus) {
+    if (gated.care?.action === "report_wellness" && !QUESTION.test(transcript) && wellnessKindCount(transcript) >= 2) {
+      // The reply carried one note but the words suggest more (for example a meal and a pain): ask the narrow question and keep all of them.
+      const t2 = performance.now();
+      const more = await extractWellnessNotes(providers.chat, transcript, signal).catch(() => ((wellnessCheckFailed = true), []));
+      latency.llm = (latency.llm ?? 0) + Math.round(performance.now() - t2);
+      wellnessNotes = [gated.care, ...more];
+      gated = { care: null };
+    }
+    if (!gated.care && !gated.clarifyStatus && wellnessNotes.length === 0) {
       const asked = inferQuery(transcript, named); // a question about a medicine is always answered from the records
       const statement = !QUESTION.test(transcript) && !NOT_A_REPORT.test(transcript);
       if (asked) gated = { care: asked };
-      else if (named && statement) {
+      else if ((named || mentionsMedicineWord(transcript)) && statement) {
         // They named a medicine but the reply carried no proposal: one narrow follow-up question to the model. Failure just means no proposal.
         const t2 = performance.now();
         const extra = await extractMedicationReport(providers.chat, transcript, meds, signal).catch(() => ((checkFailed = true), null));
@@ -206,7 +215,7 @@ ${replyDirective(language)}` }],
       } else if (statement && looksLikeWellnessNote(transcript)) {
         // Symptoms, meals, sleep, activity, mood: the same idea, asked only when the words suggest a note.
         const t2 = performance.now();
-        wellnessNotes = await extractWellnessNotes(providers.chat, transcript, signal).catch(() => []);
+        wellnessNotes = await extractWellnessNotes(providers.chat, transcript, signal).catch(() => ((wellnessCheckFailed = true), []));
         latency.llm = (latency.llm ?? 0) + Math.round(performance.now() - t2);
       }
     }
@@ -228,6 +237,8 @@ ${replyDirective(language)}` }],
         // Only the system may say something was noted or saved, and only after it was. Drop any such claim the model made.
         reply = removeSaveClaims(reply, careLanguage).text;
         if (carePlan?.appendNote) reply = `${reply} ${carePlan.appendNote}`;
+        // Never leave the person believing something was saved when the check that would have saved it failed.
+        else if (wellnessCheckFailed && !carePlan) reply = `${reply} ${phrases.couldNotNote(careLanguage)}`;
       }
     }
     }

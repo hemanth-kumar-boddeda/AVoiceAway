@@ -87,8 +87,20 @@ GET /api/voice/tts?turn=<id>  → Sarvam bulbul:v3 speaks the stored reply (owne
 - Providers sit behind small interfaces (`SttProvider`, `TtsProvider`, `ChatProvider` in `src/server/providers/types.ts`). Tests inject stubs; there is no "fake mode" in the running app.
 - Errors map to: `503 provider_not_configured` (names the missing key), `502 provider_rejected` or `provider_unavailable`, `504 provider_timeout`, `499 cancelled`.
 
-## Realtime (planned, Phase 4)
-- Clients will poll `care_events` by cursor every ~2 s, plus on focus. This works the same on Docker and serverless hosts.
+## Family sync and the caregiver dashboard (Phase 4, built)
+- **Feed.** `care_events` is the append-only feed. Every care write appends an event in the same transaction (`care.medication_reported`, `care.medication_changed`, `care.wellness_noted`, `consent.granted`, `consent.revoked`, `consent.sharing_changed`, `voice.turn`). Events carry ids and states, never the person's words.
+- **Polling, not push.** The caregiver page asks `GET /api/care/version` (one number) every 2 s (10 s when the tab is hidden, and at once when it becomes visible). When the number changes it fetches `GET /api/care/dashboard?date=`. Measured end to end in the browser tests: 1.4 to 2.4 s. This works the same on Docker and serverless hosts. A stalled connection shows "Reconnecting…", then "Not up to date" after 15 s, with the last good information kept and labelled.
+- **Dashboard content** is built from stored records only: medicine reports per scheduled time (reported taken, reported not taken, no report), corrections with their history, short wellness labels, and a summary written by templates (no model), so it cannot invent a condition, a feeling or an assurance. Conversations, exact words and audio are never included.
+- **Consent.** Master consent (existing) plus per-kind choices the elder makes (`hide:medication`, `hide:wellness` rows in `consents`). Withdrawal and every choice appear in the feed, so open dashboards react within one poll. All reads are scoped by household and gated by role (caregiver only for the dashboard).
+- **Read state.** `event_cursors` stores, per caregiver, the last feed event they marked as seen. "N new updates" counts only visible kinds. This is the base for acknowledgements.
+
+## Phase 5 preparation (not built): notifications and acknowledgements
+Nothing below exists yet, and nothing in the app claims it does.
+- **Outbox.** A `notifications` table fed from the same feed: `id`, `household_id`, `recipient_user_id`, `event_id`, `channel` (in-app, later SMS or push), `state`, `provider_ref`, `attempts`, `next_attempt_at`, timestamps.
+- **States** (already fixed): `pending` → `provider_accepted` → `delivered` (only with evidence such as a receipt) → `acknowledged`; or `failed` → `escalated`. "Seen on the dashboard" (`event_cursors`) is an in-app acknowledgement of information, never proof of delivery of an alert, and never proof that help is coming.
+- **Acknowledgement** is a per-recipient row with a timestamp, appended to the feed so every other caregiver's screen shows who acknowledged and when.
+- **Scheduler.** A protected tick endpoint called by an independent scheduler, so overdue check-ins and unacknowledged alerts are handled when every client is closed (see the limitation below). Without it nothing may claim a check-in or alert ran unattended.
+- **Elder consent** decides which kinds may ever produce a notification; the existing sharing choices are the filter.
 
 ## Proactive check-ins (planned, Phase 5) — known limitation
 - The current plan evaluates due check-ins and escalations lazily, whenever a client polls or makes a request.

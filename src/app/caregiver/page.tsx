@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { listDevices } from "@/server/auth/sessions";
-import { getCareSummary } from "@/server/care/summary";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
+import { CaregiverDashboard } from "./dashboard";
 import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton } from "../ui/actions";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,6 @@ export default async function CaregiverPage() {
 
   const overview = await getHouseholdOverview(user);
   const devices = await listDevices(user);
-  const summary = overview.consentActive ? await getCareSummary(user) : null;
 
   return (
     <>
@@ -28,29 +27,7 @@ export default async function CaregiverPage() {
         )}
       </header>
 
-      <section className="card" aria-labelledby="records-heading">
-        <h2 id="records-heading" className="mb-2 text-lg font-bold">Medicines</h2>
-        {!summary ? (
-          <p data-testid="consent-pending">
-            Waiting for {overview.elderName}&apos;s consent. Care records stay private until they agree on their own device.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-3" data-testid="medication-list">
-            {summary.medications.map((m) => (
-              <li key={m.id}>
-                <p className="font-semibold">{m.name}</p>
-                <p className="text-sm text-stone-700">Also called: {m.aliases.join(", ")}</p>
-                <p className="text-sm text-stone-700">
-                  {m.slots.map((s) => `${s.slot} ${s.dueTime}`).join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 text-sm text-stone-700">
-          Reports will appear here from Phase 3. They are what {overview.elderName} says, not proof a medicine was taken; no report does not mean a dose was missed.
-        </p>
-      </section>
+      <CaregiverDashboard elderName={overview.elderName} />
 
       <section className="card flex flex-col gap-3" aria-labelledby="pair-heading">
         <h2 id="pair-heading" className="text-lg font-bold">Add a device</h2>

@@ -47,6 +47,8 @@ export const phrases = {
   clarifyStatus: (l: VoiceLanguage) => T(l, "వేసుకున్నారా, వేసుకోలేదా? ఒకసారి స్పష్టంగా చెప్పండి.", "ली या नहीं ली? एक बार साफ़ बताइए।", "Did you take it or not? Please tell me clearly."),
   tooOld: (l: VoiceLanguage) => T(l, "ఈ రోజు లేదా నిన్నటి గురించి మాత్రమే రాయగలను.", "मैं सिर्फ़ आज या कल की बात लिख सकती हूँ।", "I can only note today or yesterday."),
   noMedicines: (l: VoiceLanguage) => T(l, "మీ మందుల జాబితాలో ఇంకా ఏమీ లేదు. కుటుంబ సభ్యులు చేర్చాలి.", "आपकी दवाओं की सूची में अभी कुछ नहीं है। परिवार का कोई सदस्य जोड़ सकता है।", "I don't have any medicines on your list yet. A family member can add them."),
+  couldNotNote: (l: VoiceLanguage) =>
+    T(l, "మీరు చెప్పింది ఇప్పుడు రాసుకోలేకపోయాను. కాసేపటి తర్వాత మళ్ళీ చెప్పండి.", "आपने जो बताया, वह मैं अभी लिख नहीं पाई। थोड़ी देर बाद फिर बताइए।", "I couldn't note that down just now. Please tell me again in a little while."),
   noted: (l: VoiceLanguage) => T(l, "ఇది రాసుకున్నాను.", "यह मैंने लिख लिया है।", "I've noted that."),
   heardTaken: (l: VoiceLanguage, name: string, w: string, at: string) =>
     T(l, `${w} ${name} వేసుకున్నారని ${at}కి చెప్పారు.`, `आपने बताया था कि ${w} की ${name} ${at} बजे ली थी।`, `You told me you took your ${name} ${w}, at ${at}.`),
