@@ -45,9 +45,9 @@ describe("buildSystemPrompt", () => {
       expect(prompt).toMatch(/No lists, markdown, emoji/);
     });
 
-    it("acknowledges first, then asks one gentle follow-up, remembers earlier turns and varies wording", () => {
+    it("acknowledges first, does not question every turn, remembers earlier turns and varies wording", () => {
       expect(prompt).toMatch(/respond to what they actually said first/i);
-      expect(prompt).toMatch(/one gentle follow-up/i);
+      expect(prompt).toMatch(/do not ask a question in every reply/i);
       expect(prompt).toMatch(/remember what they said earlier/i);
       expect(prompt).toMatch(/do not repeat the same phrase/i);
     });
@@ -92,16 +92,32 @@ describe("buildSystemPrompt", () => {
     });
   });
 
-  describe("truthfulness until Phase 3", () => {
-    it("never claims anything was saved, recorded, noted or passed on, and says it cannot save only once", () => {
-      expect(prompt).toMatch(/cannot save or pass on anything yet/i);
-      expect(prompt).toMatch(/never say you saved, recorded, noted down, remembered for later, informed or notified anyone/i);
-      expect(prompt).toMatch(/only once in a conversation/i);
+  describe("care records", () => {
+    const withCare = buildSystemPrompt({
+      elderName: "Lakshmi",
+      language: "te-IN",
+      care: { medLines: ['- "BP tablet" (also: Amlodipine); times: morning'], reportLines: ["- BP tablet, morning today: they told you they took it (8:12)"], wellnessLines: ["- yesterday: symptom: headache"] },
     });
-
-    it("says plainly it cannot check medicine history, and never claims abilities it lacks", () => {
-      expect(prompt).toMatch(/cannot check that yet/i);
+    it("the system writes records, never the model, and nothing is called verified", () => {
+      expect(prompt).toMatch(/the system writes it/i);
+      expect(prompt).toMatch(/do not say you saved, noted, recorded, informed or notified anyone/i);
+      expect(prompt).toMatch(/anything is checked or verified/i);
+      expect(prompt).toMatch(/only after the person says yes/i);
+    });
+    it("describes the three care actions and refuses to guess", () => {
+      for (const a of ["report_medication", "query_medication", "report_wellness"]) expect(prompt).toContain(a);
+      expect(prompt).toMatch(/never guess which medicine or whether it was taken/i);
+      expect(prompt).toMatch(/hypotheticals/i);
+    });
+    it("gives the model names and recorded facts, labelled as not verified, and no doses", () => {
+      expect(withCare).toContain('"BP tablet"');
+      expect(withCare).toContain("Told to you today (not verified):");
+      expect(withCare).toContain("Told to you recently (not verified):");
+      expect(withCare).not.toMatch(/mg|dose_text|dose text/i);
+    });
+    it("still says it cannot set reminders, contact anyone or check that a medicine was really taken", () => {
       expect(prompt).toMatch(/claim to be able to do something you cannot/i);
+      expect(prompt).toMatch(/check whether a medicine was really taken/i);
     });
   });
 
@@ -116,5 +132,8 @@ describe("buildSystemPrompt", () => {
       expect(prompt).toMatch(/advise a dose/i);
       expect(prompt).toMatch(/false reassurance/i);
     });
+  });
+  it("does not pretend to see the person's screen or give steps for a device it cannot see", () => {
+    expect(buildSystemPrompt({ elderName: "Lakshmi", language: "te-IN" })).toMatch(/cannot see/i);
   });
 });

@@ -62,3 +62,22 @@ export function languageFromText(text: string): VoiceLanguage | null {
   const english = words.filter((w) => ENGLISH_WORDS.has(w)).length;
   return english >= 2 && english / words.length >= 0.3 ? "en-IN" : null;
 }
+
+// Romanized Telugu and Hindi (Tenglish, Hinglish), as people type them. "Strong" words are not English or each other's.
+const TE_STRONG = new Set("nenu naaku naku neenu vesukunna vesukunnanu vesukoledu vesukoledhu tinnanu tinnaanu tagaanu taagaanu undi ledu ledhu kaani cheppanu avunu avunandi baagundi bagundi ayindi ippudu ninna noppi chala chaala".split(" "));
+const HI_STRONG = new Set("maine mainey mujhe mera meri mere nahi nahin liya kiya hoon hain aaj subah raat shaam dawai dawa goli tabiyat bahut thoda accha achha theek haan kya kab abhi nahi".split(" "));
+const TE_WEAK = new Set("ee roju em ela enti sare ga kuda inka".split(" "));
+const HI_WEAK = new Set("hai ho ka ki ke se ko aur par bhi tha thi".split(" "));
+
+/**
+ * Romanized Telugu or Hindi, for choosing the language of fixed care sentences. Needs a strong marker (or two weak
+ * ones) so ordinary English is never misread; returns null when unsure.
+ */
+export function languageFromRomanized(text: string): VoiceLanguage | null {
+  const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+  const score = (strong: Set<string>, weak: Set<string>) => words.filter((w) => strong.has(w)).length * 2 + words.filter((w) => weak.has(w)).length;
+  const te = score(TE_STRONG, TE_WEAK);
+  const hi = score(HI_STRONG, HI_WEAK);
+  if (Math.max(te, hi) < 2 || te === hi) return null;
+  return te > hi ? "te-IN" : "hi-IN";
+}

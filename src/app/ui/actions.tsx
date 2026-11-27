@@ -141,7 +141,7 @@ export function RevokeDeviceButton({ sessionId, label }: { sessionId: string; la
   );
 }
 
-type ProviderLabels = Record<"sarvam" | "anthropic" | "gemini", { configured: boolean; verified: boolean; label: string }>;
+type ProviderLabels = Record<"sarvam" | "anthropic" | "gemini" | "elevenlabs", { configured: boolean; verified: boolean; label: string }>;
 
 /** Runs the real connectivity check (a few tiny calls) and shows what each provider answered. */
 export function VerifyProvidersButton() {
@@ -150,13 +150,14 @@ export function VerifyProvidersButton() {
   return (
     <div className="flex flex-col gap-2">
       <button className="btn-secondary" disabled={busy} onClick={() => run(() => postJson<{ providers: ProviderLabels }>("/api/providers/verify"), (d) => setResult(d.providers))}>
-        {busy ? "Checking…" : "Check Sarvam and Claude connection"}
+        {busy ? "Checking…" : "Check voice and conversation connections"}
       </button>
       {result && (
         <ul aria-live="polite" data-testid="verify-result" className="text-sm">
           <li>Sarvam (speech): {result.sarvam.label}</li>
           <li>Claude (understanding): {result.anthropic.label}</li>
           <li>Gemini (understanding): {result.gemini.label}</li>
+          <li>ElevenLabs (voice): {result.elevenlabs.label}</li>
         </ul>
       )}
       {errorView}

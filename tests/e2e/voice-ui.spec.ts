@@ -176,3 +176,17 @@ test("silence shows the server's 'did not hear' message without a reply", async 
   await expect(page.getByTestId("voice-error")).toContainText("couldn't hear you");
   await expect(page.getByTestId("reply")).toHaveCount(0);
 });
+
+test("fixed emergency guidance is labelled as fixed, and ordinary replies are not", async ({ page, browser }) => {
+  await elderPage(page, browser);
+  let n = 0;
+  await page.route("**/api/voice/turn", (route) => json(route, 200, ++n === 1 ? { ...okTurn, reply: "Please press the red Call 112 button now.", guidance: "fixed" } : okTurn));
+  await page.route("**/api/voice/tts**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: silence }));
+  await page.getByLabel("Or type a message").fill("I have chest pain");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("fixed-guidance")).toContainText("Fixed safety guidance");
+  await page.getByLabel("Or type a message").fill("hello again");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("reply")).toHaveText("మంచిది అమ్మా.");
+  await expect(page.getByTestId("fixed-guidance")).toHaveCount(0);
+});

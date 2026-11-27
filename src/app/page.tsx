@@ -10,6 +10,7 @@ const PROVIDERS = [
   { key: "sarvam", name: "Sarvam AI (speech)", env: "SARVAM_API_KEY" },
   { key: "anthropic", name: "Claude API (understanding)", env: "ANTHROPIC_API_KEY" },
   { key: "gemini", name: "Gemini API (understanding)", env: "GEMINI_API_KEY" },
+  { key: "elevenlabs", name: "ElevenLabs (Saathi's voice)", env: "ELEVENLABS_API_KEY" },
 ] as const;
 
 export default async function Home() {
@@ -44,7 +45,7 @@ export default async function Home() {
           })}
         </ul>
         <p className="mt-3 text-sm text-stone-700">
-          Voice needs Sarvam plus one conversation provider (Claude or Gemini; set LLM_PROVIDER to choose). &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
+          Voice needs Sarvam (listening), one conversation provider (Claude or Gemini; set LLM_PROVIDER to choose) and ElevenLabs for Saathi&rsquo;s spoken voice (without it, Sarvam speaks). &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
         </p>
       </section>
 

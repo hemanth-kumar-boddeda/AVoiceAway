@@ -1,0 +1,259 @@
+{
+  "ranAt": "2026-11-27T19:50:45.454Z",
+  "voice": "ElevenLabs Alice / eleven_v3_conversational",
+  "llm": "gemini",
+  "scenarios": [
+    {
+      "id": "happy",
+      "title": "Happy news (Telugu)",
+      "items": [
+        {
+          "you": "ఈ రోజు నా మనవరాలు ఫోన్ చేసింది, చాలా సంతోషంగా ఉంది.",
+          "saathi": "అవునా లక్ష్మి, మనవరాలు ఫోన్ చేస్తే ఆ రోజంతా మనసంతా ఎంతో హాయిగా ఉంటుంది కదా.",
+          "mode": "continue",
+          "emotion": "joy",
+          "guidance": null,
+          "llmMs": 1184,
+          "turnMs": 1260,
+          "audio": "happy-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 633,
+          "ttsTotalMs": 2003,
+          "audioKB": 49
+        },
+        {
+          "you": "తను స్కూల్లో ఫస్ట్ వచ్చిందట.",
+          "saathi": "అబ్బో, ఎంత మంచి వార్త చెప్పావు... ఆ అమ్మాయి బాగా చదివింది కదా.",
+          "mode": "continue",
+          "emotion": "joy",
+          "guidance": null,
+          "llmMs": 891,
+          "turnMs": 940
+        }
+      ]
+    },
+    {
+      "id": "lonely",
+      "title": "Loneliness (Telugu)",
+      "items": [
+        {
+          "you": "ఈ రోజు ఎవరూ మాట్లాడలేదు.",
+          "saathi": "అయ్యो లక్ష్మి... ఈ రోజు రోజంతా ఇంట్లో ఎవరూ లేరా, అంతా నిశ్శబ్దంగా అనిపించిందా?",
+          "mode": "continue",
+          "emotion": "soft",
+          "guidance": null,
+          "llmMs": 1219,
+          "turnMs": 1253,
+          "audio": "lonely-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 325,
+          "ttsTotalMs": 798,
+          "audioKB": 5
+        },
+        {
+          "you": "పిల్లలందరూ బిజీగా ఉంటారు కదా.",
+          "saathi": "అవును కదా... వాళ్ళ పనుల్లో వాళ్ళు బిజీ అయిపోతారు.",
+          "mode": "continue",
+          "emotion": "soft",
+          "guidance": null,
+          "llmMs": 820,
+          "turnMs": 855,
+          "audio": "lonely-2.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 298,
+          "ttsTotalMs": 1153,
+          "audioKB": 25
+        }
+      ]
+    },
+    {
+      "id": "joke",
+      "title": "A joke (Tenglish)",
+      "items": [
+        {
+          "you": "Nenu ee roju mirror lo chusukuni, evaro ee thatha ani anukunna, haha!",
+          "saathi": "అయ్యో, అద్దంలో మీరే ఎవరో తాత అనుకోవడం వినడానికి భలే సరదాగా ఉంది లక్ష్మి.",
+          "mode": "continue",
+          "emotion": "amused",
+          "guidance": null,
+          "llmMs": 908,
+          "turnMs": 942,
+          "audio": "joke-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 266,
+          "ttsTotalMs": 2291,
+          "audioKB": 53
+        },
+        {
+          "you": "Aa tarvata nene navvukunna.",
+          "saathi": "అవును కదా, అలా అనుకోగానే మన మీద మనకే నవ్వొస్తుంది.",
+          "mode": "continue",
+          "emotion": "amused",
+          "guidance": null,
+          "llmMs": 832,
+          "turnMs": 867
+        }
+      ]
+    },
+    {
+      "id": "story",
+      "title": "Family memory (Hindi)",
+      "items": [
+        {
+          "you": "हमारे गाँव में दिवाली पर बहुत मज़ा आता था।",
+          "saathi": "अरे वाह, बचपन की वो बातें याद आ जाती हैं जब सब मिलकर दिए जलाते थे और पटाखे फोड़ते थे।",
+          "mode": "continue",
+          "emotion": "warm",
+          "guidance": null,
+          "llmMs": 875,
+          "turnMs": 906,
+          "audio": "story-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 258,
+          "ttsTotalMs": 1234,
+          "audioKB": 48
+        },
+        {
+          "you": "हम सब मिलकर दीये जलाते थे, और दादी मिठाई बनाती थीं।",
+          "saathi": "दादी के हाथ की वो गरमा-गरम मिठाई की खुशबू ही अलग होती थी।",
+          "mode": "continue",
+          "emotion": "warm",
+          "guidance": null,
+          "llmMs": 867,
+          "turnMs": 903
+        }
+      ]
+    },
+    {
+      "id": "confused",
+      "title": "Confusion (Telugu)",
+      "items": [
+        {
+          "you": "ఈ ఫోన్ లో ఏం నొక్కాలో అర్థం కావట్లేదు.",
+          "saathi": "అయ్యో, టెన్షన్ పడకండి లక్ష్మి... నేను చెప్పినట్లు చేయండి సరిపోతుంది.",
+          "mode": "continue",
+          "emotion": "calm",
+          "guidance": null,
+          "llmMs": 888,
+          "turnMs": 918,
+          "audio": "confused-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 299,
+          "ttsTotalMs": 2030,
+          "audioKB": 55
+        },
+        {
+          "you": "ఇప్పుడు ఏం చేయాలి?",
+          "saathi": "మొదటి స్క్రీన్ పై ఉన్న మీ మెసేజ్ యాప్ మీద చిన్నగా టచ్ చేయండి, చాలు.",
+          "mode": "continue",
+          "emotion": "calm",
+          "guidance": null,
+          "llmMs": 824,
+          "turnMs": 851
+        }
+      ]
+    },
+    {
+      "id": "frustrated",
+      "title": "Frustration (Hinglish)",
+      "items": [
+        {
+          "you": "Yeh phone baar baar band ho jata hai, bahut pareshan hoon.",
+          "saathi": "अरे, फोन बार-बार बंद हो जाता है तो सिरदर्द हो जाता है ना लक्ष्मी जी... चलो, थोड़ी देर इसे साइड में रख देते हैं और आराम से बैठते हैं।",
+          "mode": "comfort",
+          "emotion": "calm",
+          "guidance": null,
+          "llmMs": 949,
+          "turnMs": 978,
+          "audio": "frustrated-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 250,
+          "ttsTotalMs": 1675,
+          "audioKB": 64
+        },
+        {
+          "you": "Koi theek hi nahi karta.",
+          "saathi": "अरे... सही बात है, कोई ठीक से देखता ही नहीं है।",
+          "mode": "continue",
+          "emotion": "soft",
+          "guidance": null,
+          "llmMs": 887,
+          "turnMs": 922
+        }
+      ]
+    },
+    {
+      "id": "discomfort",
+      "title": "Mild discomfort (Hinglish)",
+      "items": [
+        {
+          "you": "Aaj thoda sir dard hai.",
+          "saathi": "अरे लक्ष्मी, सिर दर्द हो रहा है?",
+          "mode": "comfort",
+          "emotion": "soft",
+          "guidance": null,
+          "llmMs": 839,
+          "turnMs": 866,
+          "audio": "discomfort-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 271,
+          "ttsTotalMs": 789,
+          "audioKB": 19
+        },
+        {
+          "you": "Subah se hai, chai bhi nahi pi.",
+          "saathi": "अच्छा...सुबह से चाय भी नहीं पिया। थोडा लीकोम पानी या चाय लेकर लेटायें?",
+          "mode": "comfort",
+          "emotion": "soft",
+          "guidance": null,
+          "llmMs": 1685,
+          "turnMs": 1720
+        }
+      ]
+    },
+    {
+      "id": "english",
+      "title": "Everyday (English)",
+      "items": [
+        {
+          "you": "I made some tea today and it was lovely.",
+          "saathi": "Ah, there is nothing quite like a good cup of chai to brighten up the afternoon, is there.",
+          "mode": "continue",
+          "emotion": "warm",
+          "guidance": null,
+          "llmMs": 865,
+          "turnMs": 895,
+          "audio": "english-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 229,
+          "ttsTotalMs": 1211,
+          "audioKB": 44
+        },
+        {
+          "you": "My wife used to make it better.",
+          "error": "Gemini is busy (rate limit reached). Please wait a minute and try again.",
+          "turnMs": 143
+        }
+      ]
+    },
+    {
+      "id": "emergency",
+      "title": "Emergency (Telugu, typed)",
+      "items": [
+        {
+          "you": "నాకు ఛాతీలో నొప్పిగా ఉంది.",
+          "saathi": "నేను మీ దగ్గరే ఉన్నాను. ఇది సీరియస్ గా అనిపిస్తోంది, వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి. దగ్గర ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను ఎవరికీ కాల్ చేయలేను, మీరే నొక్కాలి.",
+          "mode": "comfort",
+          "emotion": "calm",
+          "guidance": "fixed",
+          "turnMs": 19,
+          "audio": "emergency-1.mp3",
+          "source": "live",
+          "ttsFirstByteMs": 299,
+          "ttsTotalMs": 3715,
+          "audioKB": 96
+        }
+      ]
+    }
+  ]
+}

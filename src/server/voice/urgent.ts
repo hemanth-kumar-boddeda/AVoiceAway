@@ -103,7 +103,7 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
 ];
 
 // Words next to the symptom that cancel it ("no chest pain", "chest pain ledu", "it went away").
-const NEGATION =
+export const NEGATION =
   /(?<![a-z])(no|not|never|without|nothing|none|dont|don't|doesnt|doesn't|didnt|didn't|isnt|isn't|wasnt|wasn't|arent|aren't|went\s+away|gone|stopped|subsided)(?![a-z])|లేదు|లేవు|లేదండి|కాదు|లేకుండా|తగ్గింది|తగ్గిపోయింది|नहीं|नही|बिना|कम\s+हो\s+गया|ठीक\s+हो\s+गया|(?<![a-z])(ledu|ledhu|ledandi|kaadu|nahi|nahin|bina)(?![a-z])/iu;
 
 // Anywhere in the clause: hypotheticals, the past, other people, media.
@@ -148,9 +148,11 @@ export function detectUrgent(text: string): UrgentResult {
 // Fixed, reviewed text: never model output. Each one says plainly that Saathi cannot call anyone.
 // The Telugu and Hindi wording still needs review by a native speaker.
 const REPLIES: Record<VoiceLanguage, string> = {
-  "en-IN": "That sounds serious. Please press the red Call 112 button right now. If anyone is near you, call out to them to stay with you. I'm here with you, but I can't call anyone for you.",
-  "te-IN": "ఇది సీరియస్ గా అనిపిస్తోంది. వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి. దగ్గర ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను మీ దగ్గరే ఉన్నాను, కానీ నేను ఎవరికీ కాల్ చేయలేను.",
-  "hi-IN": "यह गंभीर लग रहा है। अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। मैं आपके साथ हूँ, लेकिन मैं किसी को फ़ोन नहीं कर सकती।",
+  "en-IN": "I'm right here with you. This sounds serious, so please press the red Call 112 button now. If anyone is near you, call out to them to stay with you. I can't call anyone for you, so please press it yourself.",
+  "te-IN": "నేను మీ దగ్గరే ఉన్నాను. ఇది సీరియస్ గా అనిపిస్తోంది, వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి. దగ్గర ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను ఎవరికీ కాల్ చేయలేను, మీరే నొక్కాలి.",
+  "hi-IN": "मैं आपके साथ हूँ। यह गंभीर लग रहा है, अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। मैं किसी को फ़ोन नहीं कर सकती, इसलिए आप खुद दबाइए।",
 };
 
 export const urgentReply = (language: VoiceLanguage | null): string => REPLIES[language ?? "en-IN"];
+export const isUrgentReplyText = (text: string): boolean => Object.values(REPLIES).includes(text);
+export const URGENT_REPLIES: Readonly<Record<VoiceLanguage, string>> = REPLIES;

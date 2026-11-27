@@ -41,6 +41,12 @@ A key being present only shows as "configured". To confirm it works, sign in as 
 
 **Ports** can be overridden with `APP_PORT` (default 3000) and `DB_PORT` (default 54329, bound to 127.0.0.1).
 
+### Saathi's voice (ElevenLabs)
+Saathi speaks with one fixed female voice, ElevenLabs "Alice" on `eleven_v3_conversational` (provisional, chosen in a listening test). Set `ELEVENLABS_API_KEY` in `.env`; without it Sarvam speaks instead (`TTS_PROVIDER` chooses explicitly). Speech recognition stays Sarvam and conversation stays Gemini or Claude. The voice never switches mid-run: if ElevenLabs fails or its credit guard (`ELEVENLABS_DAILY_CREDITS`, `ELEVENLABS_TOTAL_CREDITS`) is used up, the reply stays on screen with a "voice is resting" note. Fixed emergency guidance can be played from an approved stored recording (`assets/voice/cache/`, made by `scripts/voice-cache.mjs`) and is labelled "Fixed safety guidance". ElevenLabs free-tier audio requires attribution to ElevenLabs and non-commercial use. Voice audio is generated from synthetic demo text only. Details: [docs/phase-reports/phase-2-voice.md](docs/phase-reports/phase-2-voice.md).
+
+### Care records (Phase 3)
+Saathi helps keep a simple, honest record. A medicine report is **only what the elder said**, written after they say yes to a spoken question that names the medicine, day and time of day. It is never "verified", and a missing report is never a missed dose. "Did I take my tablet?" is answered from the database with the time. Corrections change a record only after a yes and keep the earlier entry in the history. Symptoms, mood, meals, sleep and activity are saved as short labels. Caregivers read a short summary at `GET /api/care/digest` only after the elder consents; it never includes conversations. Details and limits: [docs/phase-reports/phase-3.md](docs/phase-reports/phase-3.md).
+
 ## Local development
 ```bash
 npm ci

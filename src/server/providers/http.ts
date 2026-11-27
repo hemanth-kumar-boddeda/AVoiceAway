@@ -1,6 +1,6 @@
 import { ProviderError, type ProviderName } from "./types";
 
-const DISPLAY: Record<ProviderName, string> = { sarvam: "Sarvam", anthropic: "Anthropic", gemini: "Gemini" };
+const DISPLAY: Record<ProviderName, string> = { sarvam: "Sarvam", anthropic: "Anthropic", gemini: "Gemini", elevenlabs: "ElevenLabs" };
 
 /**
  * One place that turns fetch failures into ProviderErrors: caller cancel, timeout, network, HTTP status.

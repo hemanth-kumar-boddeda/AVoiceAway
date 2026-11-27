@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeWav16kMono } from "@/lib/wav";
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
-type Exchange = { transcript: string; reply: string; language: string; replyLanguage: string };
+type Exchange = { transcript: string; reply: string; language: string; replyLanguage: string; fixedGuidance: boolean };
 type Pending = { key: string; body: BodyInit; headers?: Record<string, string> };
 
 const MAX_RECORD_MS = 28_000; // the server rejects recordings over 30 s
@@ -146,7 +146,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           setPhase("idle");
           return;
         }
-        setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language });
+        setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language, fixedGuidance: data.guidance === "fixed" });
         if (micAvailable) await speak(data.turnId, ctrl.signal);
       } catch (err) {
         if (!ctrl.signal.aborted) setError(errorMessage(err));
@@ -259,6 +259,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
             <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
             <p className="text-stone-600">Saathi</p>
             <p lang={exchange.replyLanguage} className="text-xl font-semibold" data-testid="reply">{exchange.reply}</p>
+            {exchange.fixedGuidance && <p className="text-sm text-stone-600" data-testid="fixed-guidance">Fixed safety guidance, not a generated reply.</p>}
           </>
         )}
         {speechNote && <p className="mt-2 text-amber-900" data-testid="speech-note">{speechNote}</p>}

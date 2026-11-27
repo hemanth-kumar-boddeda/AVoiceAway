@@ -1,7 +1,9 @@
 import { createAnthropicChat } from "./anthropic";
+import { consumeRateLimit } from "@/server/rate-limit";
+import { createElevenLabsTts } from "./elevenlabs";
 import { createGeminiChat } from "./gemini";
 import { createSarvamStt, createSarvamTts } from "./sarvam";
-import { ProviderError, type ChatProvider, type LlmName, type SttProvider, type TtsProvider, type VoiceProviders } from "./types";
+import { ProviderError, type ChatProvider, type LlmName, type SttProvider, type TtsName, type TtsProvider, type VoiceProviders } from "./types";
 
 type Env = Record<string, string | undefined>;
 
@@ -30,6 +32,23 @@ export function selectLlm(env: Env = process.env): { provider: LlmName; problem?
   return { provider: null, problem: "ANTHROPIC_API_KEY or GEMINI_API_KEY not set" };
 }
 
+/**
+ * Which voice engine speaks. TTS_PROVIDER=elevenlabs|sarvam chooses explicitly; unset: ElevenLabs if its key is set,
+ * else Sarvam. There is no automatic switch at run time: one voice is Saathi, so a failing engine means text only
+ * (plus stored emergency recordings), never a different-sounding voice.
+ */
+export function selectTts(env: Env = process.env): { provider: TtsName; problem?: undefined } | { provider: null; problem: string } {
+  const explicit = env.TTS_PROVIDER?.trim().toLowerCase();
+  const key = { elevenlabs: "ELEVENLABS_API_KEY", sarvam: "SARVAM_API_KEY" } as const;
+  if (explicit) {
+    if (explicit !== "elevenlabs" && explicit !== "sarvam") return { provider: null, problem: 'TTS_PROVIDER must be "elevenlabs" or "sarvam"' };
+    return has(env, key[explicit]) ? { provider: explicit } : { provider: null, problem: `${key[explicit]} not set` };
+  }
+  if (has(env, key.elevenlabs)) return { provider: "elevenlabs" };
+  if (has(env, key.sarvam)) return { provider: "sarvam" };
+  return { provider: null, problem: "ELEVENLABS_API_KEY or SARVAM_API_KEY not set" };
+}
+
 /** Fails fast, before any rate-limit budget is spent, when a needed key is missing. */
 export function requireConfigured(needs: ("sarvam" | "llm")[], env: Env = process.env) {
   if (needs.includes("sarvam") && !has(env, "SARVAM_API_KEY")) throw new ProviderError("sarvam", "not_configured", "SARVAM_API_KEY not set");
@@ -51,7 +70,19 @@ export function getProviders(env: Env = process.env): VoiceProviders {
       .filter(([, v]) => v?.trim())
       .map(([k, v]) => [k, v!.trim()]),
   );
-  const tts: TtsProvider = sarvamKey
+  const ttsChoice = selectTts(env);
+  const dailyCredits = ranged(env.ELEVENLABS_DAILY_CREDITS, 1, 1_000_000) ?? 600;
+  const totalCredits = ranged(env.ELEVENLABS_TOTAL_CREDITS, 1, 10_000_000) ?? 2500;
+  const tts: TtsProvider = ttsChoice.provider === "elevenlabs"
+    ? createElevenLabsTts({
+        apiKey: env.ELEVENLABS_API_KEY!.trim(),
+        voiceId: env.ELEVENLABS_VOICE_ID?.trim() || undefined,
+        model: env.ELEVENLABS_MODEL?.trim() || undefined,
+        speed: ranged(env.ELEVENLABS_SPEED, 0.7, 1.2) ?? 0.9,
+        // Credits are counted in Postgres (daily and 30-day totals) so the free allowance cannot be spent by accident.
+        charge: async (credits) => (await consumeRateLimit("tts:eleven:day", dailyCredits, 86_400, credits)).allowed && (await consumeRateLimit("tts:eleven:total", totalCredits, 30 * 86_400, credits)).allowed,
+      })
+    : ttsChoice.provider === "sarvam" && sarvamKey
     ? createSarvamTts({
         apiKey: sarvamKey,
         model: env.SARVAM_TTS_MODEL?.trim() || undefined,
@@ -60,7 +91,7 @@ export function getProviders(env: Env = process.env): VoiceProviders {
         pace: ranged(env.SARVAM_TTS_PACE, 0.5, 2),
         temperature: ranged(env.SARVAM_TTS_TEMPERATURE, 0.01, 1),
       })
-    : { speak: async () => sarvamMissing() };
+    : { speak: async () => { throw new ProviderError(env.TTS_PROVIDER?.trim().toLowerCase() === "sarvam" ? "sarvam" : "elevenlabs", "not_configured", ttsChoice.problem ?? "No voice engine is configured"); } };
 
   const llm = selectLlm(env);
   let chat: ChatProvider;

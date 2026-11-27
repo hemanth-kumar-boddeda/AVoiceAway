@@ -19,6 +19,8 @@ COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 # Migrations run inside this image: SQL files, the runner script, and complete copies of
 # its two runtime packages (the standalone trace only keeps files the app itself imports).
+# Approved emergency recordings (see assets/voice/cache/manifest.json); empty until a person approves them.
+COPY --from=build --chown=node:node /app/assets/voice ./assets/voice
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 COPY --from=build --chown=node:node /app/scripts/migrate.mjs ./scripts/migrate.mjs
 COPY --from=deps --chown=node:node /app/node_modules/drizzle-orm ./node_modules/drizzle-orm

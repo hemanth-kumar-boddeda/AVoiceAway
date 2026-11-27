@@ -1,4 +1,8 @@
-export type ProviderName = "sarvam" | "anthropic" | "gemini";
+export type ProviderName = "sarvam" | "anthropic" | "gemini" | "elevenlabs";
+export type TtsName = "elevenlabs" | "sarvam";
+
+/** How a reply should sound. The speaker never changes; only the delivery does. */
+export type Emotion = "neutral" | "warm" | "joy" | "amused" | "soft" | "calm";
 export type LlmName = "anthropic" | "gemini";
 
 /**
@@ -17,14 +21,14 @@ export class ProviderError extends Error {
   }
 }
 
-export type CallOptions = { signal?: AbortSignal };
+export type CallOptions = { signal?: AbortSignal; emotion?: Emotion };
 
 export interface SttProvider {
   transcribe(wav: Uint8Array, opts?: CallOptions): Promise<{ text: string; languageCode: string | null; languageProbability: number | null }>;
 }
 
 export interface TtsProvider {
-  speak(text: string, languageCode: string, opts?: CallOptions): Promise<{ audio: Uint8Array; contentType: "audio/wav" }>;
+  speak(text: string, languageCode: string, opts?: CallOptions): Promise<{ audio: Uint8Array; contentType: string }>;
   /**
    * Optional: audio that starts arriving while the rest is still being synthesised, so playback can begin after
    * roughly a quarter of a second instead of after the whole clip. Fails BEFORE returning (with a ProviderError)

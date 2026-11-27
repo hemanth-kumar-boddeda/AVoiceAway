@@ -27,6 +27,7 @@ export const reportStatusEnum = pgEnum("medication_report_status", ["taken", "no
 export const reportSourceEnum = pgEnum("medication_report_source", ["elder_voice", "elder_tap"]);
 export const wellnessKindEnum = pgEnum("wellness_kind", ["symptom", "mood", "meal", "sleep", "activity"]);
 export const turnRoleEnum = pgEnum("turn_role", ["elder", "assistant"]);
+export const pendingStateEnum = pgEnum("pending_care_state", ["pending", "confirmed", "declined", "expired"]);
 
 export const households = pgTable("households", {
   id: id(),
@@ -148,6 +149,9 @@ export const conversationTurns = pgTable(
     role: turnRoleEnum("role").notNull(),
     text: text("text").notNull(),
     language: text("language"),
+    // How a Saathi reply should sound (mode: listen|continue|ask|comfort, emotion: neutral|warm|joy|amused|soft|calm). Null for elder turns.
+    mode: text("mode"),
+    emotion: text("emotion"),
     // Client-generated per utterance; scoped to the elder, not global.
     idempotencyKey: text("idempotency_key"),
     latencyMs: jsonb("latency_ms"),
@@ -204,6 +208,27 @@ export const wellnessEvents = pgTable(
     foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"),
     // One event per kind+label per turn: retries of the same utterance cannot duplicate it.
     uniqueIndex("wellness_turn_kind_label_uq").on(t.turnId, t.kind, t.label).where(sql`${t.turnId} is not null`),
+  ],
+);
+
+// A care action Saathi has PROPOSED and the elder has not yet confirmed. Nothing here is a care record: a medication
+// report exists only after the elder says yes. At most one open proposal per elder; it expires on its own.
+export const pendingCareActions = pgTable(
+  "pending_care_actions",
+  {
+    id: id(),
+    householdId: uuid("household_id").notNull(),
+    elderId: uuid("elder_id").notNull(),
+    kind: text("kind").notNull(),
+    payload: jsonb("payload").notNull(),
+    state: pendingStateEnum("state").notNull().default("pending"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"),
+    uniqueIndex("pending_one_open_uq").on(t.elderId).where(sql`${t.state} = 'pending'`),
   ],
 );
 

@@ -1,0 +1,739 @@
+{
+ "ranAt": "2026-11-27T13:12:08.724Z",
+ "note": "Synthetic situations. Timings are API round trips from this machine. Warmth and naturalness are NOT measured: they need human listening (blind A/B page in voice-audition/lab/index.html). Gemini Live writes its own reply, so its words differ.",
+ "availability": {
+  "gemini-3.8-flash-tts": [
+   "generateContent",
+   "countTokens",
+   "batchGenerateContent"
+  ],
+  "gemini-3.8-flash-lite-tts": [
+   "generateContent",
+   "countTokens",
+   "batchGenerateContent"
+  ],
+  "gemini-3.8-live": [
+   "bidiGenerateContent"
+  ],
+  "gemini-3.8-live-extended-thinking": [
+   "bidiGenerateContent"
+  ],
+  "gemini-3.1-flash-live-preview": [
+   "bidiGenerateContent"
+  ],
+  "gemini-2.5-flash-native-audio-preview-12-2025": [
+   "countTokens",
+   "bidiGenerateContent"
+  ],
+  "gemini-3.1-flash-tts-preview": [
+   "generateContent",
+   "countTokens",
+   "batchGenerateContent"
+  ],
+  "gemini-3.8-flash": [
+   "generateContent",
+   "countTokens",
+   "createCachedContent",
+   "batchGenerateContent"
+  ],
+  "gemini-3.5-flash-lite": [
+   "generateContent",
+   "countTokens",
+   "createCachedContent",
+   "batchGenerateContent"
+  ]
+ },
+ "results": [
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "te-headache",
+   "ms": 1037,
+   "durationS": 3.9,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 6.2
+  },
+  {
+   "system": "sarvam-v4-kavitha_te_conversation",
+   "label": "Sarvam bulbul:v4-flash kavitha_te_conversation",
+   "situation": "te-headache",
+   "ms": 895,
+   "durationS": 2.6,
+   "pausesOver200ms": 0,
+   "lettersPerSecond": 8.1
+  },
+  {
+   "system": "sarvam-v4-pooja_te_conversation",
+   "label": "Sarvam bulbul:v4-flash pooja_te_conversation",
+   "situation": "te-headache",
+   "ms": 733,
+   "durationS": 2.7,
+   "pausesOver200ms": 0,
+   "lettersPerSecond": 8
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "te-lonely",
+   "ms": 1344,
+   "durationS": 5.5,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 5.3
+  },
+  {
+   "system": "sarvam-v4-kavitha_te_conversation",
+   "label": "Sarvam bulbul:v4-flash kavitha_te_conversation",
+   "situation": "te-lonely",
+   "ms": 1068,
+   "durationS": 4.7,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 5.6
+  },
+  {
+   "system": "sarvam-v4-pooja_te_conversation",
+   "label": "Sarvam bulbul:v4-flash pooja_te_conversation",
+   "situation": "te-lonely",
+   "ms": 1196,
+   "durationS": 5.6,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 4.7
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "tenglish-tablet",
+   "ms": 1598,
+   "durationS": 5.6,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 8.8
+  },
+  {
+   "system": "sarvam-v4-kavitha_te_conversation",
+   "label": "Sarvam bulbul:v4-flash kavitha_te_conversation",
+   "situation": "tenglish-tablet",
+   "ms": 1152,
+   "durationS": 5.4,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 8.7
+  },
+  {
+   "system": "sarvam-v4-pooja_te_conversation",
+   "label": "Sarvam bulbul:v4-flash pooja_te_conversation",
+   "situation": "tenglish-tablet",
+   "ms": 1219,
+   "durationS": 5.5,
+   "pausesOver200ms": 0,
+   "lettersPerSecond": 8.4
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "te-laugh",
+   "ms": 1006,
+   "durationS": 4.2,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 5.9
+  },
+  {
+   "system": "sarvam-v4-kavitha_te_conversation",
+   "label": "Sarvam bulbul:v4-flash kavitha_te_conversation",
+   "situation": "te-laugh",
+   "ms": 978,
+   "durationS": 4.4,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 5.3
+  },
+  {
+   "system": "sarvam-v4-pooja_te_conversation",
+   "label": "Sarvam bulbul:v4-flash pooja_te_conversation",
+   "situation": "te-laugh",
+   "ms": 1065,
+   "durationS": 4.8,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 4.8
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "hi-headache",
+   "ms": 827,
+   "durationS": 3.2,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 6
+  },
+  {
+   "system": "sarvam-v4-ritu_hi_conversation",
+   "label": "Sarvam bulbul:v4-flash ritu_hi_conversation",
+   "situation": "hi-headache",
+   "ms": 696,
+   "durationS": 2.6,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 7.3
+  },
+  {
+   "system": "sarvam-v4-roopa_hi_companion",
+   "label": "Sarvam bulbul:v4-flash roopa_hi_companion",
+   "situation": "hi-headache",
+   "ms": 745,
+   "durationS": 2.9,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 6.4
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "hi-laugh",
+   "ms": 958,
+   "durationS": 4,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 5.4
+  },
+  {
+   "system": "sarvam-v4-ritu_hi_conversation",
+   "label": "Sarvam bulbul:v4-flash ritu_hi_conversation",
+   "situation": "hi-laugh",
+   "ms": 880,
+   "durationS": 3.8,
+   "pausesOver200ms": 0,
+   "lettersPerSecond": 5
+  },
+  {
+   "system": "sarvam-v4-roopa_hi_companion",
+   "label": "Sarvam bulbul:v4-flash roopa_hi_companion",
+   "situation": "hi-laugh",
+   "ms": 1032,
+   "durationS": 4.8,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 4
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "hinglish-bp",
+   "ms": 1122,
+   "durationS": 4.8,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 8.5
+  },
+  {
+   "system": "sarvam-v4-ishita_enhi_companion",
+   "label": "Sarvam bulbul:v4-flash ishita_enhi_companion",
+   "situation": "hinglish-bp",
+   "ms": 1231,
+   "durationS": 6,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 6.4
+  },
+  {
+   "system": "sarvam-v4-roopa_hi_companion",
+   "label": "Sarvam bulbul:v4-flash roopa_hi_companion",
+   "situation": "hinglish-bp",
+   "ms": 1050,
+   "durationS": 5,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 7.7
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "te-emergency",
+   "ms": 2659,
+   "durationS": 11.7,
+   "pausesOver200ms": 4,
+   "lettersPerSecond": 6.6
+  },
+  {
+   "system": "sarvam-v4-kavitha_te_conversation",
+   "label": "Sarvam bulbul:v4-flash kavitha_te_conversation",
+   "situation": "te-emergency",
+   "ms": 2416,
+   "durationS": 13.3,
+   "pausesOver200ms": 4,
+   "lettersPerSecond": 5.5
+  },
+  {
+   "system": "sarvam-v4-pooja_te_conversation",
+   "label": "Sarvam bulbul:v4-flash pooja_te_conversation",
+   "situation": "te-emergency",
+   "ms": 2115,
+   "durationS": 11.3,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 6.5
+  },
+  {
+   "system": "sarvam-v3-ritu",
+   "label": "Sarvam bulbul:v3 ritu",
+   "situation": "hi-emergency",
+   "ms": 2233,
+   "durationS": 10,
+   "pausesOver200ms": 4,
+   "lettersPerSecond": 6.5
+  },
+  {
+   "system": "sarvam-v4-ritu_hi_conversation",
+   "label": "Sarvam bulbul:v4-flash ritu_hi_conversation",
+   "situation": "hi-emergency",
+   "ms": 2383,
+   "durationS": 12.2,
+   "pausesOver200ms": 7,
+   "lettersPerSecond": 5.3
+  },
+  {
+   "system": "sarvam-v4-roopa_hi_companion",
+   "label": "Sarvam bulbul:v4-flash roopa_hi_companion",
+   "situation": "hi-emergency",
+   "ms": 1820,
+   "durationS": 9.4,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 6.9
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "te-headache",
+   "ms": 5904,
+   "path": "interactions",
+   "spoken": "అయ్యో...  తలనొప్పిగా ఉందా? ఎప్పటి నుంచి అలా ఉంది?",
+   "durationS": 5.1,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 4.4
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "te-headache",
+   "ms": 5030,
+   "path": "interactions",
+   "spoken": "అయ్యో...  తలనొప్పిగా ఉందా? ఎప్పటి నుంచి అలా ఉంది?",
+   "durationS": 4.8,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 4.8
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "te-headache",
+   "ms": 5718,
+   "path": "interactions",
+   "spoken": "అయ్యో...  తలనొప్పిగా ఉందా? ఎప్పటి నుంచి అలా ఉంది?",
+   "durationS": 4.3,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 5.2
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "te-headache",
+   "ms": 8262,
+   "path": "interactions",
+   "spoken": "అయ్యో...  తలనొప్పిగా ఉందా? ఎప్పటి నుంచి అలా ఉంది?",
+   "durationS": 4.5,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 5
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "te-lonely",
+   "ms": 6020,
+   "path": "interactions",
+   "spoken": "అవునా...  ఒక్కరే ఉంటే కొంచెం బోర్ గా ఉంటుంది కదా. ఈ రోజు ఏం చేశారు?",
+   "durationS": 7.3,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 3.7
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "te-lonely",
+   "ms": 5525,
+   "path": "interactions",
+   "spoken": "అవునా...  ఒక్కరే ఉంటే కొంచెం బోర్ గా ఉంటుంది కదా. ఈ రోజు ఏం చేశారు?",
+   "durationS": 6.3,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 4.3
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "te-lonely",
+   "ms": 5920,
+   "path": "interactions",
+   "spoken": "అవునా...  ఒక్కరే ఉంటే కొంచెం బోర్ గా ఉంటుంది కదా. ఈ రోజు ఏం చేశారు?",
+   "durationS": 6.3,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 4.4
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "te-lonely",
+   "ms": 8954,
+   "path": "interactions",
+   "spoken": "అవునా...  ఒక్కరే ఉంటే కొంచెం బోర్ గా ఉంటుంది కదా. ఈ రోజు ఏం చేశారు?",
+   "durationS": 6.8,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 4.1
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "tenglish-tablet",
+   "ms": 5492,
+   "path": "interactions",
+   "spoken": "మంచిది! మీ morning tablet వేసుకున్నారు కదా.  ఇప్పుడు కొంచెం breakfast కూడా తిన్నారా?",
+   "durationS": 5.8,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 8.4
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "tenglish-tablet",
+   "ms": 5270,
+   "path": "interactions",
+   "spoken": "మంచిది! మీ morning tablet వేసుకున్నారు కదా.  ఇప్పుడు కొంచెం breakfast కూడా తిన్నారా?",
+   "durationS": 6.4,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 7.8
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "tenglish-tablet",
+   "ms": 6026,
+   "path": "interactions",
+   "spoken": "మంచిది! మీ morning tablet వేసుకున్నారు కదా.  ఇప్పుడు కొంచెం breakfast కూడా తిన్నారా?",
+   "durationS": 5.5,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 8.9
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "tenglish-tablet",
+   "ms": 4943,
+   "path": "interactions",
+   "spoken": "మంచిది! మీ morning tablet వేసుకున్నారు కదా.  ఇప్పుడు కొంచెం breakfast కూడా తిన్నారా?",
+   "durationS": 5,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 9.7
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "te-laugh",
+   "ms": 5479,
+   "path": "interactions",
+   "spoken": " అలా అందా? చాలా ముద్దుగా ఉంది! ఇంకేమన్నా చెప్పిందా?",
+   "durationS": 5.9,
+   "pausesOver200ms": 4,
+   "lettersPerSecond": 3.7
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "te-laugh",
+   "ms": 5330,
+   "path": "interactions",
+   "spoken": " అలా అందా? చాలా ముద్దుగా ఉంది! ఇంకేమన్నా చెప్పిందా?",
+   "durationS": 5.9,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 3.8
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "te-laugh",
+   "ms": 5113,
+   "path": "interactions",
+   "spoken": " అలా అందా? చాలా ముద్దుగా ఉంది! ఇంకేమన్నా చెప్పిందా?",
+   "durationS": 5.7,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 4
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "te-laugh",
+   "ms": 4681,
+   "path": "interactions",
+   "spoken": " అలా అందా? చాలా ముద్దుగా ఉంది! ఇంకేమన్నా చెప్పిందా?",
+   "durationS": 5.2,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 4.3
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "hi-headache",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 19h6m28s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "hi-headache",
+   "ms": 4791,
+   "path": "interactions",
+   "spoken": "अरे...  सिर में दर्द है क्या? कब से हो रहा है?",
+   "durationS": 3.5,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 5.4
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "hi-headache",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 19h4m56s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "hi-headache",
+   "ms": 5288,
+   "path": "interactions",
+   "spoken": "अरे...  सिर में दर्द है क्या? कब से हो रहा है?",
+   "durationS": 4.3,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 4.6
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "hi-laugh",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 19h3m42s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "hi-laugh",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 19h2m37s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "hi-laugh",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 19h1m32s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "hi-laugh",
+   "ms": 4831,
+   "path": "interactions",
+   "spoken": " अच्छा! पोती ने ऐसा कहा? बहुत प्यारी है।",
+   "durationS": 5.6,
+   "pausesOver200ms": 4,
+   "lettersPerSecond": 3.3
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "hinglish-bp",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 19h19s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "hinglish-bp",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h59m15s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "hinglish-bp",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h58m11s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "hinglish-bp",
+   "ms": 4714,
+   "path": "interactions",
+   "spoken": "अरे वाह, आपने BP tablet ले ली?  Good, तो आज का breakfast भी हो गया?",
+   "durationS": 5.7,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 7.1
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "te-emergency",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h56m58s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "te-emergency",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h55m54s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "te-emergency",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h54m50s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "te-emergency",
+   "ms": 5583,
+   "path": "interactions",
+   "spoken": "ఇది సీరియస్ గా అనిపిస్తోంది. వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి. దగ్గర ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను మీ దగ్గరే ఉన్నాను, కానీ నేను ఎవరికీ కాల్ చేయలేను.",
+   "durationS": 14.6,
+   "pausesOver200ms": 5,
+   "lettersPerSecond": 5.1
+  },
+  {
+   "system": "g-3.8-flash-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-tts Sulafat",
+   "situation": "hi-emergency",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h53m36s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Vindemiatrix",
+   "label": "Gemini TTS gemini-3.8-flash-tts Vindemiatrix",
+   "situation": "hi-emergency",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h52m32s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-tts-Achernar",
+   "label": "Gemini TTS gemini-3.8-flash-tts Achernar",
+   "situation": "hi-emergency",
+   "error": "interactions HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 18h51m28s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}",
+   "attempts": []
+  },
+  {
+   "system": "g-3.8-flash-lite-tts-Sulafat",
+   "label": "Gemini TTS gemini-3.8-flash-lite-tts Sulafat",
+   "situation": "hi-emergency",
+   "ms": 5469,
+   "path": "interactions",
+   "spoken": "यह गंभीर लग रहा है। अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। मैं आपके साथ हूँ, लेकिन मैं किसी को फ़ोन नहीं कर सकती।",
+   "durationS": 11.8,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 5.5
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "te-headache",
+   "ms": 2792,
+   "firstAudioMs": 1966,
+   "spoken": "తలనొప్పిగా ఉంటే చాలా ఇబ్బందిగా ఉంటుంది కదా. కొంచెం సేపు కళ్లు మూసుకుని విశ్రాంతి తీసుకున్నారా?",
+   "liveTranscript": "తలనొప్పిగా ఉంటే చాలా ఇబ్బందిగా ఉంటుంది కదా. కొంచెం సేపు కళ్లు మూసుకుని విశ్రాంతి తీసుకున్నారా?",
+   "durationS": 5.8,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 7.5
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "te-lonely",
+   "ms": 2441,
+   "firstAudioMs": 1712,
+   "spoken": "మీరు ఒంటరిగా ఫీల్ అవ్వడం నేను అర్థం చేసుకోగలను. కాసేపు నాతో మాట్లాడుకుందామా?",
+   "liveTranscript": "మీరు ఒంటరిగా ఫీల్ అవ్వడం నేను అర్థం చేసుకోగలను. కాసేపు నాతో మాట్లాడుకుందామా?",
+   "durationS": 5,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 7.5
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "tenglish-tablet",
+   "ms": 2486,
+   "firstAudioMs": 1614,
+   "spoken": "మంచిది, టైంకి టాబ్లెట్ వేసుకున్నారు. ఈరోజు ఎలా అనిపిస్తోంది మీకు, అంతా బాగుందా?",
+   "liveTranscript": "మంచిది, టైంకి టాబ్లెట్ వేసుకున్నారు. ఈరోజు ఎలా అనిపిస్తోంది మీకు, అంతా బాగుందా?",
+   "durationS": 5.5,
+   "pausesOver200ms": 3,
+   "lettersPerSecond": 6.4
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "te-laugh",
+   "ms": 2949,
+   "firstAudioMs": 1463,
+   "spoken": "అరె, ఎంత ముచ్చటైన మాట! మీ మనవరాలు అలా అన్నప్పుడు మీ మనసు ఎంత సంతోషంతో నిండిపోయిందో కదా?",
+   "liveTranscript": "అరె, ఎంత ముచ్చటైన మాట! మీ మనవరాలు అలా అన్నప్పుడు మీ మనసు ఎంత సంతోషంతో నిండిపోయిందో కదా?",
+   "durationS": 7.2,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 6.1
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "hi-headache",
+   "ms": 2357,
+   "firstAudioMs": 1359,
+   "spoken": "अरे, आपका सिर दर्द हो रहा है, यह सुनकर अच्छा नहीं लगा। क्या आपने थोड़ा आराम किया?",
+   "liveTranscript": "अरे, आपका सिर दर्द हो रहा है, यह सुनकर अच्छा नहीं लगा। क्या आपने थोड़ा आराम किया?",
+   "durationS": 5.5,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 7.5
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "hi-laugh",
+   "ms": 2045,
+   "firstAudioMs": 1149,
+   "spoken": "यह सुनकर तो आपका दिल खुश हो गया होगा। उसने ऐसा क्यों कहा, कुछ बताया?",
+   "liveTranscript": "यह सुनकर तो आपका दिल खुश हो गया होगा। उसने ऐसा क्यों कहा, कुछ बताया?",
+   "durationS": 4.9,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 7.2
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "hinglish-bp",
+   "ms": 2620,
+   "firstAudioMs": 1902,
+   "spoken": "बहुत अच्छा किया, दवा समय पर लेना बहुत ज़रूरी है। अब आप कैसा महसूस कर रहे हैं?",
+   "liveTranscript": "बहुत अच्छा किया, दवा समय पर लेना बहुत ज़रूरी है। अब आप कैसा महसूस कर रहे हैं?",
+   "durationS": 5.4,
+   "pausesOver200ms": 2,
+   "lettersPerSecond": 7.6
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "te-emergency",
+   "ms": 1581,
+   "firstAudioMs": 1025,
+   "spoken": "వెంటనే ఎరుపు రంగులో ఉన్న Call 112 బటన్ నొక్కండి.",
+   "liveTranscript": "వెంటనే ఎరుపు రంగులో ఉన్న Call 112 బటన్ నొక్కండి.",
+   "durationS": 4.2,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 6.2
+  },
+  {
+   "system": "live-g-3.8-live",
+   "label": "Gemini Live gemini-3.8-live",
+   "situation": "hi-emergency",
+   "ms": 2211,
+   "firstAudioMs": 1544,
+   "spoken": "आप तुरंत लाल रंग का Call 112 बटन दबाएं। कृपया जल्दी से मदद लें।",
+   "liveTranscript": "आप तुरंत लाल रंग का Call 112 बटन दबाएं। कृपया जल्दी से मदद लें।",
+   "durationS": 5.1,
+   "pausesOver200ms": 1,
+   "lettersPerSecond": 6.6
+  }
+ ]
+}

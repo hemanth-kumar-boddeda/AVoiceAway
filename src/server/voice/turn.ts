@@ -4,11 +4,20 @@ import { requireRole, type SessionUser } from "@/server/auth/sessions";
 import { AppError } from "@/server/errors";
 import { appendCareEvent } from "@/server/events";
 import { consumeRateLimit } from "@/server/rate-limit";
-import type { ChatMessage, TtsProvider, VoiceProviders } from "@/server/providers/types";
-import { languageFromScript, languageFromText, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
+import type { ChatMessage, Emotion, TtsProvider, VoiceProviders } from "@/server/providers/types";
+import { languageFromRomanized, languageFromScript, languageFromText, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
 import { buildSystemPrompt } from "./prompt";
-import { limitToOneQuestion } from "./reply-shape";
-import { detectUrgent, urgentReply, type UrgentResult } from "./urgent";
+import { endedWithQuestion, parseStructuredReply, shapeReply, type Mode } from "./reply-contract";
+import { detectConfirmation, gateCare, inferQuery, NOT_A_REPORT, parseCare, QUESTION, type CareIntent } from "@/server/care/intent";
+import { extractMedicationReport } from "@/server/care/extract";
+import { extractWellnessNotes, looksLikeWellnessNote } from "@/server/care/wellness";
+import { removeSaveClaims } from "@/server/care/claims";
+import { phrases } from "@/server/care/phrases";
+import { givesMedicationDirective, isMedicationAdviceRequest, noMedicineAdvice } from "@/server/care/advice";
+import { loadMedications, mentionsMedication } from "@/server/care/medications";
+import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
+import { detectUrgent, isUrgentReplyText, urgentReply, type UrgentResult } from "./urgent";
+import { readCachedClip } from "./voice-cache";
 
 export type { VoiceProviders };
 
@@ -26,7 +35,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
 };
 
 export type TurnResult =
-  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
+  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
 
 // Fixed text, not model output: used when nothing intelligible was heard.
@@ -51,6 +60,10 @@ async function findReplay(elderId: string, idempotencyKey: string) {
     language: resolveLanguage(elderTurn.language, "en-IN"),
     replyLanguage: resolveLanguage(assistantTurn.language, "en-IN"),
     reply: assistantTurn.text,
+    mode: (assistantTurn.mode ?? "continue") as Mode,
+    emotion: (assistantTurn.emotion ?? "neutral") as Emotion,
+    guidance: isUrgentReplyText(assistantTurn.text) ? ("fixed" as const) : null,
+    care: null, // the outcome of a care step is not replayed; the records themselves are in the database
     replayed: true,
     latencyMs: (assistantTurn.latencyMs ?? {}) as { stt?: number; llm?: number },
   };
@@ -83,6 +96,8 @@ export async function runVoiceTurn(args: {
   idempotencyKey: string;
   signal?: AbortSignal;
   limits?: TurnLimits;
+  /** For tests: the instant the turn happens. */
+  now?: Date;
 }): Promise<TurnResult> {
   const { providers, input, idempotencyKey, signal, limits = DEFAULT_LIMITS } = args;
   const actor = requireRole(args.actor, "elder");
@@ -134,20 +149,88 @@ export async function runVoiceTurn(args: {
   }
 
   let reply: string;
+  let mode: Mode = "continue";
+  let emotion: Emotion = "warm";
+  let carePlan: CarePlan | null = null;
+  const now = args.now ?? new Date();
+  const pending = await getOpenPending(db, actor.userId, now);
+  let confirmed = false;
   if (urgent.urgent) {
     reply = urgentReply(language);
+    mode = "comfort";
+    emotion = "calm";
   } else {
+    const household = await db.query.households.findFirst({ where: (h, { eq }) => eq(h.id, actor.householdId) });
+    // Language of the fixed care sentences: the detected language, else romanized Telugu or Hindi typed in Latin letters, else English.
+    const careLanguage: VoiceLanguage = language ?? languageFromRomanized(transcript) ?? "en-IN";
+    const careCtx = { db, householdId: actor.householdId, elderId: actor.userId, timeZone: household?.timezone ?? "Asia/Kolkata", now, language: careLanguage, transcript };
+    const answer = pending ? detectConfirmation(transcript) : null;
+    const meds = await loadMedications(db, actor.householdId, actor.userId);
+    const named = mentionsMedication(meds, transcript);
+    if (pending && answer) {
+      // A plain yes or no to the question just asked: handled from the stored proposal, with no model call.
+      confirmed = true;
+      carePlan = await planConfirmation(careCtx, pending, answer);
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (isMedicationAdviceRequest(transcript, named)) {
+      // Whether to take, skip or change a medicine is never Saathi's to say: fixed answer, no model call.
+      carePlan = { reply: { text: noMedicineAdvice(careLanguage), mode: "continue", emotion: "soft" }, outcome: { kind: "advice_declined" } };
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else {
     const history = await loadHistory(actor.userId);
     const t1 = performance.now();
-    reply = await providers.chat.reply({
-      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0 }),
+    const raw = await providers.chat.reply({
+      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx) }),
       messages: [...history, { role: "user", content: `${transcript}
 
 ${replyDirective(language)}` }],
       signal,
     });
     latency.llm = Math.round(performance.now() - t1);
-    reply = limitToOneQuestion(reply);
+    const lastSaathi = [...history].reverse().find((m) => m.role === "assistant");
+    const parsed = parseStructuredReply(raw);
+    // The model only PROPOSES a care action. Code validates it, and a medicine report waits for the person's yes.
+    let gated = gateCare(transcript, parseCare(parsed.care));
+    let wellnessNotes: CareIntent[] = [];
+    let checkFailed = false; // the narrow follow-up could not be answered (provider trouble)
+    if (!gated.care && !gated.clarifyStatus) {
+      const asked = inferQuery(transcript, named); // a question about a medicine is always answered from the records
+      const statement = !QUESTION.test(transcript) && !NOT_A_REPORT.test(transcript);
+      if (asked) gated = { care: asked };
+      else if (named && statement) {
+        // They named a medicine but the reply carried no proposal: one narrow follow-up question to the model. Failure just means no proposal.
+        const t2 = performance.now();
+        const extra = await extractMedicationReport(providers.chat, transcript, meds, signal).catch(() => ((checkFailed = true), null));
+        latency.llm = (latency.llm ?? 0) + Math.round(performance.now() - t2);
+        gated = gateCare(transcript, extra);
+      } else if (statement && looksLikeWellnessNote(transcript)) {
+        // Symptoms, meals, sleep, activity, mood: the same idea, asked only when the words suggest a note.
+        const t2 = performance.now();
+        wellnessNotes = await extractWellnessNotes(providers.chat, transcript, signal).catch(() => []);
+        latency.llm = (latency.llm ?? 0) + Math.round(performance.now() - t2);
+      }
+    }
+    carePlan = gated.care || gated.clarifyStatus ? await planCare(careCtx, gated.care, gated.clarifyStatus) : null;
+    if (!carePlan && wellnessNotes.length) carePlan = await planWellness(careCtx, wellnessNotes);
+    // They named a medicine but we could not tell what they meant: the model's words must not stand in for a record, so ask plainly.
+    if (!carePlan && checkFailed) carePlan = { reply: { text: phrases.clarifyStatus(careCtx.language), mode: "ask", emotion: "warm" }, outcome: { kind: "clarify", detail: { reason: "care_check_failed" } } };
+    if (carePlan?.reply) {
+      ({ text: reply, mode, emotion } = carePlan.reply);
+    } else {
+      ({ mode, emotion, text: reply } = shapeReply(parsed, endedWithQuestion(lastSaathi?.content)));
+      if (givesMedicationDirective(reply)) {
+        // Whatever the model meant, a medicine instruction is never spoken.
+        reply = noMedicineAdvice(careLanguage);
+        mode = "continue";
+        emotion = "soft";
+        carePlan = { outcome: { kind: "advice_declined" } };
+      } else {
+        // Only the system may say something was noted or saved, and only after it was. Drop any such claim the model made.
+        reply = removeSaveClaims(reply, careLanguage).text;
+        if (carePlan?.appendNote) reply = `${reply} ${carePlan.appendNote}`;
+      }
+    }
+    }
   }
   // The spoken language follows the reply's own script, not the input's: an English question may get a Telugu answer.
   const replyLanguage = languageFromScript(reply) ?? "en-IN";
@@ -162,7 +245,7 @@ ${replyDirective(language)}` }],
     const repliedAt = new Date(Math.max(Date.now(), startedAt.getTime() + 1));
     const [assistantTurn] = await tx
       .insert(schema.conversationTurns)
-      .values({ householdId: actor.householdId, elderId: actor.userId, role: "assistant", text: reply, language: replyLanguage, idempotencyKey, latencyMs: latency, createdAt: repliedAt })
+      .values({ householdId: actor.householdId, elderId: actor.userId, role: "assistant", text: reply, language: replyLanguage, mode, emotion, idempotencyKey, latencyMs: latency, createdAt: repliedAt })
       .returning({ id: schema.conversationTurns.id });
     // Ids and language only: the words themselves never go into the shared event feed.
     await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language: replyLanguage } });
@@ -170,6 +253,10 @@ ${replyDirective(language)}` }],
       // Kind only: never the words. This is guidance shown to the person; it is not an alert and nobody was contacted.
       await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.urgent_guidance", payload: { turnId: assistantTurn.id, kind: urgent.kind, language: replyLanguage } });
     }
+    // Care writes happen in this same transaction, after the turn is stored: all of it succeeds or none of it does.
+    // If the conversation moved on without answering a proposal, the proposal is closed: nothing was recorded.
+    if (pending && !confirmed) await expireOpenPending(tx, actor.userId);
+    await carePlan?.apply?.(tx, { turnId: elderTurn.id });
     return assistantTurn.id;
   });
 
@@ -178,11 +265,11 @@ ${replyDirective(language)}` }],
     if (winner) return winner;
     throw new AppError(409, "turn_in_progress", "This message is already being processed.");
   }
-  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, replayed: false, latencyMs: latency };
+  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, care: carePlan?.outcome ?? null, replayed: false, latencyMs: latency };
 }
 
 /** Only the elder who owns the turn can fetch it; anything else is "not found". */
-async function loadReplyToSpeak(args: { actor: SessionUser; turnId: string }): Promise<{ text: string; language: VoiceLanguage }> {
+async function loadReplyToSpeak(args: { actor: SessionUser; turnId: string }): Promise<{ text: string; language: VoiceLanguage; emotion: Emotion }> {
   const actor = requireRole(args.actor, "elder");
   const notFound = () => new AppError(404, "not_found", "Reply not found.");
   if (!UUID.test(args.turnId)) throw notFound();
@@ -199,22 +286,26 @@ async function loadReplyToSpeak(args: { actor: SessionUser; turnId: string }): P
     )
     .limit(1);
   if (!turn) throw notFound();
-  return { text: turn.text, language: resolveLanguage(turn.language, "en-IN") };
+  return { text: turn.text, language: resolveLanguage(turn.language, "en-IN"), emotion: (turn.emotion ?? "neutral") as Emotion };
 }
 
 /** Speaks a stored assistant reply as one whole WAV file. */
 export async function synthesizeTurn(args: { actor: SessionUser; tts: TtsProvider; turnId: string; signal?: AbortSignal }) {
-  const { text, language } = await loadReplyToSpeak(args);
-  return args.tts.speak(text, language, { signal: args.signal });
+  const { text, language, emotion } = await loadReplyToSpeak(args);
+  return args.tts.speak(text, language, { signal: args.signal, emotion });
 }
 
 /**
  * Speaks a stored assistant reply as audio that starts playing while the rest is still being made (about 0.25 s to the
  * first audio, against 1 to 3 s for the whole clip). Providers that cannot stream fall back to the whole file.
  */
-export async function synthesizeTurnStream(args: { actor: SessionUser; tts: TtsProvider; turnId: string; signal?: AbortSignal }): Promise<{ body: ReadableStream<Uint8Array>; contentType: string }> {
-  const { text, language } = await loadReplyToSpeak(args);
-  if (args.tts.stream) return args.tts.stream(text, language, { signal: args.signal });
-  const whole = await args.tts.speak(text, language, { signal: args.signal });
+export async function synthesizeTurnStream(args: { actor: SessionUser; tts: TtsProvider; turnId: string; signal?: AbortSignal }): Promise<{ body: ReadableStream<Uint8Array>; contentType: string; prerecorded?: boolean }> {
+  const { text, language, emotion } = await loadReplyToSpeak(args);
+  // Fixed, human-approved emergency guidance can be played from a stored recording: it needs no key and no credits.
+  // It is labelled as prerecorded to the caller; it is never passed off as a live reply.
+  const clip = await readCachedClip(text);
+  if (clip) return { body: new Response(clip as BodyInit).body!, contentType: "audio/mpeg", prerecorded: true };
+  if (args.tts.stream) return args.tts.stream(text, language, { signal: args.signal, emotion });
+  const whole = await args.tts.speak(text, language, { signal: args.signal, emotion });
   return { body: new Response(whole.audio as BodyInit).body!, contentType: whole.contentType };
 }

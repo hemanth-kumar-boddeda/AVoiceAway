@@ -1,0 +1,38 @@
+[
+  {
+    "model": "eleven_v3",
+    "status": 200,
+    "headersMs": 1334,
+    "firstByteMs": 1335,
+    "totalMs": 1947,
+    "cost": 24,
+    "bytes": 16971
+  },
+  {
+    "model": "eleven_v4_turbo",
+    "status": 200,
+    "headersMs": 601,
+    "firstByteMs": 601,
+    "totalMs": 934,
+    "cost": 12,
+    "bytes": 20106
+  },
+  {
+    "model": "eleven_v4",
+    "status": 200,
+    "headersMs": 1013,
+    "firstByteMs": 1013,
+    "totalMs": 1574,
+    "cost": 24,
+    "bytes": 20732
+  },
+  {
+    "model": "eleven_v3_conversational",
+    "status": 200,
+    "headersMs": 278,
+    "firstByteMs": 286,
+    "totalMs": 842,
+    "cost": 12,
+    "bytes": 20106
+  }
+]

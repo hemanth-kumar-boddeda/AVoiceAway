@@ -22,8 +22,10 @@ test("health reports database ok and both providers 'key not set'", async ({ req
       sarvam: { configured: false, verified: false, label: "key not set" },
       anthropic: { configured: false, verified: false, label: "key not set" },
       gemini: { configured: false, verified: false, label: "key not set" },
+      elevenlabs: { configured: false, verified: false, label: "key not set" },
     },
     llm: { provider: null, problem: "ANTHROPIC_API_KEY or GEMINI_API_KEY not set" },
+    tts: { provider: null, problem: "ELEVENLABS_API_KEY or SARVAM_API_KEY not set" },
   });
 });
 
@@ -50,7 +52,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   expect((await blocked.json()).error.code).toBe("consent_required");
 
   // Keyless "Check connection" must report 'key not set', never 'verified'.
-  await caregiver.getByRole("button", { name: "Check Sarvam and Claude connection" }).click();
+  await caregiver.getByRole("button", { name: "Check voice and conversation connections" }).click();
   await expect(caregiver.getByTestId("verify-result")).toContainText("Sarvam (speech): key not set");
   await expect(caregiver.getByTestId("verify-result")).toContainText("Claude (understanding): key not set");
   await expect(caregiver.getByTestId("verify-result")).toContainText("Gemini (understanding): key not set");
@@ -80,7 +82,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   expect(keyless.status()).toBe(503);
   expect((await keyless.json()).error).toEqual({ code: "provider_not_configured", message: "ANTHROPIC_API_KEY or GEMINI_API_KEY not set" });
   const keylessTts = await elder.request.get("/api/voice/tts?turn=11111111-1111-4111-8111-111111111111");
-  expect(keylessTts.status()).toBe(503);
+  expect(keylessTts.status()).toBe(404); // no key check before the lookup on purpose: approved emergency recordings play with no key
 
   // The verify check cannot succeed without keys, and must not turn "key not set" into "verified".
   const verify = await elder.request.post("/api/providers/verify", { headers: { origin: BASE_URL } });

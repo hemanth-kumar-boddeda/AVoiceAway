@@ -73,7 +73,7 @@ describe("runVoiceTurn", () => {
     const { p, log } = providers();
     const out = await runVoiceTurn({ actor: elder, providers: p, input: { text: "I took my sugar tablet and now I feel dizzy." }, idempotencyKey: "en1" });
     expect(out).toMatchObject({ status: "ok", language: "en-IN", replyLanguage: "te-IN" });
-    const last = log.chatInputs.at(-1)!;
+    const last = log.chatInputs[0];
     expect(last.system).toMatch(/detected as English/);
     expect(last.messages.at(-1)!.content).toContain("[Reply in English.]");
     const rows = await getDb().select().from(schema.conversationTurns).orderBy(schema.conversationTurns.createdAt);
@@ -84,7 +84,7 @@ describe("runVoiceTurn", () => {
     const { elder } = await pairedElder();
     const { p, log } = providers();
     await runVoiceTurn({ actor: elder, providers: p, input: { text: "Nenu morning BP tablet vesukunna, kaani koncham tired ga undi" }, idempotencyKey: "tenglish-typed" });
-    expect(log.chatInputs.at(-1)!.system).toMatch(/not detected/i);
+    expect(log.chatInputs[0].system).toMatch(/not detected/i);
     const rows = await getDb().select().from(schema.conversationTurns).orderBy(schema.conversationTurns.createdAt);
     expect(rows[0].language).toBeNull();
   });
@@ -365,7 +365,7 @@ describe("urgent guidance (safety net in front of the model)", () => {
     const { elder } = await pairedElder();
     const { p, log } = providers();
     const out = await runVoiceTurn({ actor: elder, providers: p, input: { text }, idempotencyKey: `normal-${text.length}` });
-    expect(log.chat).toBe(1);
+    expect(log.chat).toBeGreaterThanOrEqual(1); // a narrow second call may follow when the words suggest a wellness note
     expect(out.status === "ok" && out.reply).not.toBe(urgentReply("en-IN"));
   });
 });

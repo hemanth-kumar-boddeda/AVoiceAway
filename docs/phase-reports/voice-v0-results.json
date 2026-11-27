@@ -1,0 +1,59 @@
+{
+  "ranAt": "2026-11-27T14:49:45.138Z",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Sulafat",
+  "requests": [
+    {
+      "id": "te-short",
+      "mode": "unary",
+      "ms": 4706,
+      "status": 200,
+      "bytes": 127708,
+      "audioS": 2.7,
+      "letters": 10
+    },
+    {
+      "id": "en",
+      "mode": "stream",
+      "headersMs": 3117,
+      "firstAudioMs": 3121,
+      "totalMs": 5647,
+      "chunks": 53,
+      "audioS": 4.5,
+      "eventTypes": [
+        "interaction.created",
+        "interaction.status_update",
+        "step.start",
+        "step.delta",
+        "step.stop",
+        "interaction.completed"
+      ],
+      "status": 200
+    },
+    {
+      "id": "mr",
+      "mode": "unary",
+      "ms": 5158,
+      "status": 200,
+      "bytes": 249628,
+      "audioS": 5.2,
+      "letters": 25
+    },
+    {
+      "id": "bn",
+      "mode": "unary",
+      "ms": 5288,
+      "status": 200,
+      "bytes": 216028,
+      "audioS": 4.5,
+      "letters": 22
+    },
+    {
+      "id": "ta",
+      "ms": 140,
+      "status": 429,
+      "error": "{\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-lite-tts (limit: 10 requests per day on Free Tier). Please retry in 17h9m53s or upgrade your tier at https://ai.dev/rate-limit.\",\"code\":\"too_many_requests\"}}"
+    }
+  ],
+  "stoppedBy": "HTTP 429 after 4 successful request(s) this run"
+}

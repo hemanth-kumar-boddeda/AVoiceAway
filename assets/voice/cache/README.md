@@ -1,0 +1,1 @@
+Stored recordings of FIXED emergency guidance (see `scripts/voice-cache.mjs`). `manifest.json` lists them; the app plays a clip only when its entry says `approved: true`, set by a person after listening. Without it the guidance is spoken live. These clips are generated with ElevenLabs free-tier credits: attribution to ElevenLabs is required and use is non-commercial.
