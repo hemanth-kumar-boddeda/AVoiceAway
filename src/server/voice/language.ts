@@ -44,3 +44,21 @@ const DIRECTIVE_TARGET: Record<VoiceLanguage, string> = { "te-IN": "Telugu, in T
 export function replyDirective(language: VoiceLanguage | null): string {
   return language ? `[Reply in ${DIRECTIVE_TARGET[language]}.]` : "[Reply in the same language as the message above.]";
 }
+
+const ENGLISH_WORDS = new Set(
+  "the a an is are was were am i my me you your we it its this that these those and or but to of in on for with at from by have has had do does did not no can could will would should what when where how why who which please since if so very just also too today yesterday tomorrow tonight morning been be get got feel feeling still again now then there here they he she him her about after before because".split(" "),
+);
+
+/**
+ * Language of typed text. Telugu and Devanagari are known from their letters. Latin text is English only when it is
+ * clearly made of everyday English words; romanized Telugu or Hindi (Tenglish, Hinglish) and short text stay "not
+ * detected" rather than being guessed.
+ */
+export function languageFromText(text: string): VoiceLanguage | null {
+  const scripted = languageFromScript(text);
+  if (scripted) return scripted;
+  const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+  if (words.length < 3) return null;
+  const english = words.filter((w) => ENGLISH_WORDS.has(w)).length;
+  return english >= 2 && english / words.length >= 0.3 ? "en-IN" : null;
+}

@@ -6,6 +6,7 @@ import { AppError } from "@/server/errors";
 import { route, sessionFromRequest } from "@/server/http";
 import { getProviders, requireConfigured } from "@/server/providers";
 import { runVoiceTurn } from "@/server/voice/turn";
+import { detectUrgent } from "@/server/voice/urgent";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +35,10 @@ export const POST = route(async (req) => {
     }
     input = { wav };
   } else {
-    requireConfigured(["llm"]);
-    input = { text: TextBody.parse(await req.json()).text };
+    const { text } = TextBody.parse(await req.json());
+    // An emergency is answered with fixed guidance and never touches the model, so it must not be refused for a missing key.
+    if (!detectUrgent(text).urgent) requireConfigured(["llm"]);
+    input = { text };
   }
 
   const result = await runVoiceTurn({ actor, providers: getProviders(), input, idempotencyKey, signal: req.signal });

@@ -157,6 +157,16 @@ test("voice API is for elders only and requires a session", async ({ browser, pl
   expect((await anonymous.post("/api/providers/verify", { headers: origin })).status()).toBe(401);
 });
 
+test("a rate-limited request keeps a Call 112 link right in the error message", async ({ page, browser }) => {
+  await elderPage(page, browser);
+  await page.route("**/api/voice/turn", (route) => json(route, 429, { error: { code: "rate_limited", message: "Too many voice turns right now. If this is an emergency, press the red Call 112 button." } }));
+  await page.getByLabel("Or type a message").fill("hello there, how are you");
+  await page.getByRole("button", { name: "Send" }).click();
+  const error = page.getByTestId("voice-error");
+  await expect(error).toContainText("Too many voice turns");
+  await expect(error.getByRole("link", { name: /Call 112/ })).toHaveAttribute("href", "tel:112");
+});
+
 test("silence shows the server's 'did not hear' message without a reply", async ({ page, browser }) => {
   await elderPage(page, browser);
   await page.route("**/api/voice/turn", (route) => json(route, 200, { status: "no_speech", language: "en-IN", message: "I couldn't hear you. Please try again." }));

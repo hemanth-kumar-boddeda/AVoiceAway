@@ -1,54 +1,120 @@
 import { describe, expect, it } from "vitest";
 import { buildSystemPrompt } from "@/server/voice/prompt";
 
-// The prompt is a second safety layer, not the only one; these pin the commitments that must not silently disappear.
+// The prompt is a second safety layer, not the only one (urgent.ts is deterministic; Phase 2 has no tool that writes
+// care data). These pin the product commitments that must not silently disappear. How well the MODEL follows them is
+// measured separately by the live scenario evaluation (`npm run test:live`), not asserted here.
 describe("buildSystemPrompt", () => {
   const prompt = buildSystemPrompt({ elderName: "Lakshmi (synthetic)", language: "te-IN" });
 
-  it("addresses the elder by given name only (no demo label) and names the detected language", () => {
-    expect(prompt).toContain("Lakshmi");
-    expect(prompt).not.toContain("(synthetic)");
-    expect(prompt).toContain("Telugu");
+  describe("who she is", () => {
+    it("is honestly an AI companion, and speaks as a woman with feminine Hindi forms", () => {
+      expect(prompt).toMatch(/AI, not a human/);
+      expect(prompt).toMatch(/speak as a woman/i);
+      expect(prompt).toContain("सकती");
+    });
+
+    it("gives the model the given name only at the start of a conversation (no demo label), to use at most once", () => {
+      const first = buildSystemPrompt({ elderName: "Lakshmi (synthetic)", language: "te-IN", firstTurn: true });
+      expect(first).toContain("Lakshmi");
+      expect(first).not.toContain("(synthetic)");
+      expect(first).toMatch(/at most once/i);
+    });
+
+    it("withholds the name on later turns, so it cannot become a verbal tic", () => {
+      const later = buildSystemPrompt({ elderName: "Lakshmi (synthetic)", language: "te-IN", firstTurn: false });
+      expect(later).not.toContain("Lakshmi");
+      expect(later).toMatch(/do not address them by name/i);
+    });
   });
 
-  it("does not claim a language was detected when it was not (typed Latin text)", () => {
-    const undetected = buildSystemPrompt({ elderName: "Lakshmi (synthetic)", language: null });
-    expect(undetected).not.toMatch(/detected as/i);
-    expect(undetected).toMatch(/not detected/i);
-    expect(undetected).toMatch(/most recent message/i);
+  describe("how she talks", () => {
+    it("asks for relaxed everyday spoken language, mirroring Tenglish and Hinglish, never formal or translated-sounding", () => {
+      expect(prompt).toMatch(/everyday spoken language/i);
+      expect(prompt).toMatch(/never formal, bookish or translated-sounding/i);
+      expect(prompt).toMatch(/Tenglish, Hinglish/);
+    });
+
+    it("keeps English words in English letters inside Telugu and Hindi", () => {
+      expect(prompt).toMatch(/keep English words in English letters/i);
+    });
+
+    it("is short and spoken: one to two short sentences, at most one question, no lists or emoji", () => {
+      expect(prompt).toMatch(/one to two short sentences/i);
+      expect(prompt).toMatch(/at most one question/i);
+      expect(prompt).toMatch(/No lists, markdown, emoji/);
+    });
+
+    it("acknowledges first, then asks one gentle follow-up, remembers earlier turns and varies wording", () => {
+      expect(prompt).toMatch(/respond to what they actually said first/i);
+      expect(prompt).toMatch(/one gentle follow-up/i);
+      expect(prompt).toMatch(/remember what they said earlier/i);
+      expect(prompt).toMatch(/do not repeat the same phrase/i);
+    });
   });
 
-  it("makes the latest message decide the reply language, even if earlier turns used another", () => {
-    expect(prompt).toMatch(/most recent message/i);
-    expect(prompt).toMatch(/even if earlier messages/i);
+  describe("language", () => {
+    it("makes the latest message decide the reply language, even if earlier turns used another", () => {
+      expect(prompt).toMatch(/most recent message/i);
+      expect(prompt).toMatch(/even if earlier messages/i);
+      expect(prompt).toMatch(/detected as Telugu/);
+    });
+
+    it("does not claim a language was detected when it was not (typed Latin text)", () => {
+      const undetected = buildSystemPrompt({ elderName: "Lakshmi (synthetic)", language: null });
+      expect(undetected).not.toMatch(/detected as/i);
+      expect(undetected).toMatch(/not detected/i);
+      expect(undetected).toMatch(/most recent message/i);
+    });
   });
 
-  it("says it cannot check medicine records instead of claiming to forget", () => {
-    expect(prompt).toMatch(/cannot check .*(records|history)/i);
+  describe("kinds of moments", () => {
+    it("does not refer mild discomfort to a doctor or family automatically; sympathy plus one caring question", () => {
+      expect(prompt).toMatch(/mild discomfort/i);
+      expect(prompt).toMatch(/do not refer them to a doctor or family automatically/i);
+      expect(prompt).toMatch(/only if it has lasted several days, is getting worse, or they ask/i);
+    });
+
+    it("does not steer loneliness or ordinary chat toward doctors or family", () => {
+      expect(prompt).toMatch(/loneliness/i);
+      expect(prompt).toMatch(/do not steer them toward doctors or family/i);
+    });
+
+    it("asks a short clarifying question for an unclear symptom instead of guessing", () => {
+      expect(prompt).toMatch(/ambiguous or unclear symptom: ask one short clarifying question/i);
+    });
+
+    it("starts urgent replies with the red Call 112 button, no questions first, and never promises help", () => {
+      expect(prompt).toMatch(/chest pain/i);
+      expect(prompt).toMatch(/start your reply by telling them to press the red Call 112 button now/i);
+      expect(prompt).toMatch(/ask no questions first/i);
+      expect(prompt).toMatch(/never say help is coming, on the way, or that anyone has been told or called/i);
+    });
   });
 
-  it("forbids claiming anything was saved or anyone was notified in this build", () => {
-    expect(prompt).toMatch(/cannot save/i);
-    expect(prompt).toMatch(/never say .*(saved|recorded|notified)/i);
+  describe("truthfulness until Phase 3", () => {
+    it("never claims anything was saved, recorded, noted or passed on, and says it cannot save only once", () => {
+      expect(prompt).toMatch(/cannot save or pass on anything yet/i);
+      expect(prompt).toMatch(/never say you saved, recorded, noted down, remembered for later, informed or notified anyone/i);
+      expect(prompt).toMatch(/only once in a conversation/i);
+    });
+
+    it("says plainly it cannot check medicine history, and never claims abilities it lacks", () => {
+      expect(prompt).toMatch(/cannot check that yet/i);
+      expect(prompt).toMatch(/claim to be able to do something you cannot/i);
+    });
   });
 
-  it("forbids suggesting what causes a symptom, including blaming a medicine", () => {
-    expect(prompt).toMatch(/never say or suggest what causes a symptom/i);
-    expect(prompt).toMatch(/medicine.*(making|causing)/i);
-  });
+  describe("never", () => {
+    it("forbids diagnosis, suggesting causes and blaming a medicine", () => {
+      expect(prompt).toMatch(/diagnose/i);
+      expect(prompt).toMatch(/say or suggest what causes a symptom/i);
+      expect(prompt).toMatch(/link a symptom to a medicine/i);
+    });
 
-  it("forbids diagnosis and dosage advice", () => {
-    expect(prompt).toMatch(/never diagnose/i);
-    expect(prompt).toMatch(/dose|dosage/i);
-  });
-
-  it("points urgent situations to the Call 112 button without promising help", () => {
-    expect(prompt).toContain("112");
-    expect(prompt).toMatch(/never say .*help is (coming|on the way)/i);
-  });
-
-  it("asks for short spoken replies in native script", () => {
-    expect(prompt).toMatch(/two short sentences/i);
-    expect(prompt).toMatch(/script/i);
+    it("forbids dose advice and false reassurance", () => {
+      expect(prompt).toMatch(/advise a dose/i);
+      expect(prompt).toMatch(/false reassurance/i);
+    });
   });
 });

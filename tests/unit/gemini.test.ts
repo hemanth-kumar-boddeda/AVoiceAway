@@ -53,6 +53,12 @@ describe("Gemini chat adapter", () => {
     expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: "MINIMAL" });
   });
 
+  it("accepts another thinking level, because stronger Gemini models do not allow MINIMAL", async () => {
+    const { f, calls } = fakeFetch(() => json(reply("ok")));
+    await createGeminiChat({ apiKey: "k", fetch: f, model: "gemini-3.8-flash", thinkingLevel: "LOW" }).reply(input);
+    expect(JSON.parse(String(calls[0].init.body)).generationConfig.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
+  });
+
   it("uses GEMINI_MODEL when provided", async () => {
     const { f, calls } = fakeFetch(() => json(reply("ok")));
     await createGeminiChat({ apiKey: "k", fetch: f, model: "gemini-3.8-flash" }).reply(input);

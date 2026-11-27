@@ -25,6 +25,12 @@ export interface SttProvider {
 
 export interface TtsProvider {
   speak(text: string, languageCode: string, opts?: CallOptions): Promise<{ audio: Uint8Array; contentType: "audio/wav" }>;
+  /**
+   * Optional: audio that starts arriving while the rest is still being synthesised, so playback can begin after
+   * roughly a quarter of a second instead of after the whole clip. Fails BEFORE returning (with a ProviderError)
+   * if the provider rejects the request, so callers can still send a clean error.
+   */
+  stream?(text: string, languageCode: string, opts?: CallOptions): Promise<{ body: ReadableStream<Uint8Array>; contentType: string }>;
 }
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };

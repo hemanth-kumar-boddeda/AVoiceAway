@@ -75,6 +75,33 @@ describe("Sarvam speech-to-text", () => {
   });
 });
 
+describe("Sarvam text-to-speech streaming", () => {
+  const chunked = (parts: string[], status = 200) =>
+    new Response(new ReadableStream({ start(c) { parts.forEach((t) => c.enqueue(new TextEncoder().encode(t))); c.close(); } }), { status, headers: { "content-type": "audio/mpeg" } });
+
+  it("posts to /text-to-speech/stream asking for mp3 and returns the raw audio stream", async () => {
+    const { f, calls } = fakeFetch(() => chunked(["ab", "cd"]));
+    const out = await createSarvamTts({ apiKey: "test-key", fetch: f }).stream!("నమస్తే", "te-IN");
+    expect(out.contentType).toBe("audio/mpeg");
+    expect(calls[0].url).toBe("https://api.sarvam.ai/text-to-speech/stream");
+    expect((calls[0].init.headers as Record<string, string>)["api-subscription-key"]).toBe("test-key");
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ text: "నమస్తే", language_code: "te-IN", model: "bulbul:v3", speaker: "ritu", output_audio_codec: "mp3", speech_sample_rate: 22050, enable_preprocessing: true });
+    const bytes = new TextDecoder().decode(new Uint8Array(await new Response(out.body).arrayBuffer()));
+    expect(bytes).toBe("abcd");
+  });
+
+  it("fails BEFORE returning a stream when Sarvam rejects the request, so the caller can still send a clean error", async () => {
+    const { f } = fakeFetch(() => new Response(JSON.stringify({ error: "bad speaker" }), { status: 400 }));
+    await expect(createSarvamTts({ apiKey: "secret-key-123", fetch: f }).stream!("hello", "en-IN")).rejects.toMatchObject({ provider: "sarvam", kind: "rejected" });
+  });
+
+  it("refuses text over the 3,500 character streaming limit without calling the API", async () => {
+    const { f, calls } = fakeFetch(() => chunked(["x"]));
+    await expect(createSarvamTts({ apiKey: "k", fetch: f }).stream!("a".repeat(3501), "en-IN")).rejects.toMatchObject({ kind: "rejected" });
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe("Sarvam text-to-speech", () => {
   it("posts JSON to /text-to-speech and decodes the base64 WAV", async () => {
     const audio = Buffer.from("RIFFfakewav");
@@ -92,7 +119,32 @@ describe("Sarvam text-to-speech", () => {
       model: "bulbul:v3",
       speaker: "shubh",
       output_audio_codec: "wav",
+      enable_preprocessing: true,
     });
+  });
+
+  it("uses Ritu on bulbul:v3 by default (the owner's chosen baseline voice)", async () => {
+    const { f, calls } = fakeFetch(() => json({ audios: [Buffer.from("x").toString("base64")] }));
+    await createSarvamTts({ apiKey: "k", fetch: f }).speak("hello", "en-IN");
+    expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ model: "bulbul:v3", speaker: "ritu" });
+  });
+
+  it("can use another model and per-language voices, plus optional pace and temperature, without touching the v3 default", async () => {
+    const { f, calls } = fakeFetch(() => json({ audios: [Buffer.from("x").toString("base64")] }));
+    const tts = createSarvamTts({ apiKey: "k", fetch: f, model: "bulbul:v4-flash", speaker: "ritu_hi_conversation", speakers: { "te-IN": "kavitha_te_conversation" }, pace: 0.9, temperature: 0.5 });
+    await tts.speak("నమస్తే", "te-IN");
+    await tts.speak("नमस्ते", "hi-IN");
+    const [te, hi] = calls.map((c) => JSON.parse(String(c.init.body)));
+    expect(te).toMatchObject({ model: "bulbul:v4-flash", speaker: "kavitha_te_conversation", pace: 0.9, temperature: 0.5 });
+    expect(hi).toMatchObject({ model: "bulbul:v4-flash", speaker: "ritu_hi_conversation" });
+  });
+
+  it("omits pace and temperature unless they are set", async () => {
+    const { f, calls } = fakeFetch(() => json({ audios: [Buffer.from("x").toString("base64")] }));
+    await createSarvamTts({ apiKey: "k", fetch: f }).speak("hello", "en-IN");
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body).not.toHaveProperty("pace");
+    expect(body).not.toHaveProperty("temperature");
   });
 
   it("refuses text over the documented 2,500 character limit without calling the API", async () => {

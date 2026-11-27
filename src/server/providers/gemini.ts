@@ -7,12 +7,13 @@ import { ProviderError, type ChatProvider } from "./types";
 // improve its products, so the free tier must only ever see synthetic data.
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
-type Options = { apiKey: string; fetch?: typeof fetch; model?: string; timeoutMs?: number; baseUrl?: string };
+export type ThinkingLevel = "MINIMAL" | "LOW" | "MEDIUM" | "HIGH";
+type Options = { apiKey: string; fetch?: typeof fetch; model?: string; timeoutMs?: number; baseUrl?: string; thinkingLevel?: ThinkingLevel };
 
 type Part = { text?: string; thought?: boolean };
 type Candidate = { content?: { parts?: Part[] }; finishReason?: string };
 
-export function createGeminiChat({ apiKey, fetch: f = fetch, model = DEFAULT_GEMINI_MODEL, timeoutMs = 20_000, baseUrl = "https://generativelanguage.googleapis.com" }: Options): ChatProvider {
+export function createGeminiChat({ apiKey, fetch: f = fetch, model = DEFAULT_GEMINI_MODEL, timeoutMs = 20_000, baseUrl = "https://generativelanguage.googleapis.com", thinkingLevel = "MINIMAL" }: Options): ChatProvider {
   return {
     async reply({ system, messages, signal }) {
       const res = await providerFetch(
@@ -26,8 +27,9 @@ export function createGeminiChat({ apiKey, fetch: f = fetch, model = DEFAULT_GEM
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
             contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-            // Spoken replies are two short sentences, so thinking is at its lowest level for latency.
-            generationConfig: { maxOutputTokens: 512, thinkingConfig: { thinkingLevel: "MINIMAL" } },
+            // Spoken replies are two short sentences, so thinking defaults to its lowest level for latency.
+            // (gemini-3.8-flash does not accept MINIMAL; its lowest level is LOW.)
+            generationConfig: { maxOutputTokens: 512, thinkingConfig: { thinkingLevel } },
           }),
         },
         { signal, timeoutMs },

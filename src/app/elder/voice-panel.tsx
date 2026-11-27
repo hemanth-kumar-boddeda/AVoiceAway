@@ -61,8 +61,14 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
   }, []);
 
   const stopPlayback = useCallback(() => {
-    player.current?.pause();
-    if (player.current?.src.startsWith("blob:")) URL.revokeObjectURL(player.current.src);
+    const audio = player.current;
+    if (audio) {
+      audio.pause();
+      if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
+      // Dropping the source also closes a streaming download that is still in progress.
+      audio.removeAttribute("src");
+      audio.load();
+    }
     player.current = null;
   }, []);
 
@@ -77,30 +83,50 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
     [releaseMic, stopPlayback],
   );
 
+  // Plays an audio source to the end (or until cancelled). `url` may be a streaming endpoint: playback begins as soon
+  // as the first bytes arrive, about a quarter of a second after the request, instead of after the whole clip.
+  const playUrl = useCallback(async (url: string, signal: AbortSignal) => {
+    const audio = new Audio();
+    audio.preload = "auto";
+    player.current = audio;
+    await new Promise<void>((resolve, reject) => {
+      audio.onplaying = () => setPhase("speaking");
+      audio.onended = () => resolve();
+      audio.onerror = () => reject(new Error("The reply could not be played."));
+      signal.addEventListener("abort", () => resolve(), { once: true });
+      audio.src = url;
+      audio.play().catch(reject);
+    });
+  }, []);
+
   const speak = useCallback(
     async (turnId: string, signal: AbortSignal) => {
       setSpeechNote(null);
+      const base = `/api/voice/tts?turn=${encodeURIComponent(turnId)}`;
       try {
-        const res = await fetch(`/api/voice/tts?turn=${encodeURIComponent(turnId)}`, { signal });
-        if (!res.ok) throw new Error(await apiMessage(res));
-        const url = URL.createObjectURL(await res.blob());
-        const audio = new Audio(url);
-        player.current = audio;
-        setPhase("speaking");
-        await new Promise<void>((resolve, reject) => {
-          audio.onended = () => resolve();
-          audio.onerror = () => reject(new Error("The reply could not be played."));
-          signal.addEventListener("abort", () => resolve(), { once: true });
-          audio.play().catch(reject);
-        });
-        URL.revokeObjectURL(url);
+        try {
+          await playUrl(base, signal);
+        } catch {
+          if (signal.aborted) return;
+          // Streaming failed (an error response, or a browser that cannot play a stream): ask for the whole file, which
+          // also tells us the server's real reason if there was one.
+          stopPlayback();
+          const res = await fetch(`${base}&format=wav`, { signal });
+          if (!res.ok) throw new Error(await apiMessage(res));
+          const blobUrl = URL.createObjectURL(await res.blob());
+          try {
+            await playUrl(blobUrl, signal);
+          } finally {
+            URL.revokeObjectURL(blobUrl);
+          }
+        }
       } catch (err) {
         if (!signal.aborted) setSpeechNote(`Saathi could not speak this reply: ${errorMessage(err)}`);
       } finally {
-        player.current = null;
+        stopPlayback();
       }
     },
-    [],
+    [playUrl, stopPlayback],
   );
 
   const send = useCallback(
@@ -241,6 +267,11 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       {error && (
         <div role="alert" className="w-full rounded-xl bg-red-50 p-3 text-left text-red-900" data-testid="voice-error">
           <p>{error}</p>
+          <p className="mt-2">
+            <a href="tel:112" className="font-semibold underline">
+              Emergency? Call 112
+            </a>
+          </p>
           {pending && !busy && (
             <button type="button" className="btn-secondary mt-2" onClick={() => void send(pending)}>
               Try again

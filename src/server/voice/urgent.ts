@@ -1,0 +1,156 @@
+import type { VoiceLanguage } from "./language";
+
+/**
+ * A conservative safety net in front of the conversation model. It recognises EXPLICIT, present-tense statements about
+ * the person's own urgent symptoms and answers with fixed "press the red Call 112 button" guidance, with no model call
+ * (so no model latency and no model outage in the way). It is NOT the Phase 5 emergency system: it creates no alert
+ * and says plainly that Saathi cannot call anyone.
+ *
+ * It deliberately stays quiet for negations ("no chest pain"), hypotheticals ("what if…"), the past ("yesterday…"),
+ * other people ("my neighbour…") and media. Those go to the model, whose prompt also tells it to give 112 guidance
+ * for anything urgent. Known limit: a real emergency worded with one of those markers ("I can't breathe if I lie
+ * down") reaches the model instead of this fixed path, and a wording this list does not know also falls through to the model.
+ */
+export type UrgentKind = "chest" | "breathing" | "collapse" | "stroke" | "neuro" | "bleeding" | "fall";
+export type UrgentResult = { urgent: true; kind: UrgentKind } | { urgent: false };
+
+type Pattern = RegExp | { re: RegExp; also: RegExp };
+const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
+  {
+    kind: "chest",
+    patterns: [
+      /chest\s*(pain|tight|tightness|pressure|hurts?|heavy|discomfort|burning)/iu,
+      /(pain|pressure|tightness|discomfort)\s*(in|on|around)\s*(my\s*|the\s*)?chest/iu,
+      /chest\s*(feels?|is)\s*(very\s*|so\s*|really\s*)?(tight|heavy|painful)/iu,
+      /(having|got|think\s+(i'?m|i\s+am)\s+having)\s+(a\s+)?heart\s*attack/iu,
+      /(?<![a-z])(chest|chhati|chaati|chati|seene|seena|gunde|gundelo)\s*(lo|me|mein|mai|ke|ka|ki)?\s*(pain|noppi|dard|tight|tightness|heavy|burning)/iu,
+      /(ఛాతీ|ఛాతి|చాతీ|చాతి|గుండె|చెస్ట్)[^.,!?\n]{0,12}(నొప్పి|పెయిన్|బరువు|ఒత్తిడి|మంట)/u,
+      /(నొప్పి|పెయిన్)[^.,!?\n]{0,10}(ఛాతీ|ఛాతి|గుండె|చెస్ట్)/u,
+      /(सीने|सीना|छाती|छाती)[^.,!?।\n]{0,12}(दर्द|जकड़न|भारीपन|दबाव)/u,
+      /(दर्द|जकड़न)[^.,!?।\n]{0,10}(सीने|छाती)/u,
+    ],
+  },
+  {
+    kind: "breathing",
+    patterns: [
+      /(can'?t|cannot|can\s+not|unable\s+to|not\s+able\s+to|struggling\s+to|trouble|difficulty|hard\s+to|hardly\s+able\s+to)\s*(breathe|breathing|breath)/iu,
+      /short(ness)?\s*of\s*breath|breathless/iu,
+      /breath(ing)?\s*(problem|issue|ledu|kastam|kashtam)/iu,
+      { re: /ఊపిరి\s*(ఆడ|తీసుకో|పీల్చ)|ఊపిరాడ/u, also: /లేదు|లేద|లేక|కష్ట|ఇబ్బంది|ట్లేదు|ట్లే/u },
+      /(सांस|साँस)\s*(नहीं|ना)\s*(आ|ले)/u,
+      /(सांस|साँस)\s*लेने\s*में\s*(बहुत\s*)?(तकलीफ|दिक्कत|परेशानी|कठिनाई)/u,
+      /दम\s*घुट/u,
+      /(सांस|साँस)\s*फूल/u,
+      /saans\s*(nahi|nahin|na)\s*(aa|le)/iu,
+      /saans\s*lene\s*(me|mein)\s*(bahut\s*)?(takleef|dikkat|pareshani)/iu,
+    ],
+  },
+  {
+    kind: "collapse",
+    patterns: [
+      /(fainted|passed\s+out|blacked\s+out|collapsed|unconscious|about\s+to\s+(faint|pass\s+out)|going\s+to\s+(faint|pass\s+out))/iu,
+      /స్పృహ\s*తప్ప|సృహ\s*తప్ప|కళ్ళు\s*తిరిగి\s*పడ|తల\s*తిరిగి\s*పడ|మూర్ఛ/u,
+      /बेहोश|चक्कर\s*(आकर|खाकर)\s*गिर/u,
+      /behosh|spruha\s*tapp/iu,
+    ],
+  },
+  {
+    kind: "stroke",
+    patterns: [
+      /(face|mouth|smile)\s*(is\s*|feels?\s*|has\s*)?(drooping|drooped|droops|crooked|numb)/iu,
+      /slurred\s*(speech|words)|speech\s*(is|has|got)\s*slurred|(can'?t|cannot)\s*(speak|talk)\b/iu,
+      /(left|right)\s*(arm|hand|leg|side)\s*(has\s*|is\s*|gone\s*|went\s*|feels?\s*)*(numb|weak|limp|paralys\w*|not\s*moving)/iu,
+      /one\s*side\s*(of\s*my\s*(body|face)\s*)?(is\s*|has\s*|gone\s*)*(numb|weak|limp|paralys\w*)/iu,
+      /ముఖం\s*(ఒక\s*వైపు\s*)?(వంకర|వాలి)|మాట\s*(రావడం\s*లేదు|తడబడ|ముద్ద)|(ఎడమ|కుడి)\s*(చేయి|కాలు|వైపు)\s*(\S*\s*)?(తిమ్మిర|పని\s*చేయ|స్పర్శ)/u,
+      /चेहरा\s*(एक\s*तरफ\s*)?टेढ़ा|बोल\s*नहीं\s*पा|आवाज़?\s*लड़खड़|(बाएं|दाएं|बायां|दायां)\s*(हाथ|पैर|तरफ)\s*(\S*\s*)?(सुन्न|काम\s*नहीं)/u,
+    ],
+  },
+  {
+    // Sudden severe headache, sudden loss of sight, sudden confusion, seizure: warning signs that must not wait for a chat.
+    kind: "neuro",
+    patterns: [
+      /worst\s+headache/iu,
+      /(terrible|horrible|severe|unbearable|splitting|excruciating)\s+headache[^.,!?\n]{0,30}(sudden|suddenly|all\s+of\s+a\s+sudden|out\s+of\s+nowhere)/iu,
+      /(sudden|suddenly|all\s+of\s+a\s+sudden)[^.,!?\n]{0,30}(terrible|horrible|severe|unbearable|splitting|excruciating)\s+headache/iu,
+      /(can'?t|cannot|unable\s+to)\s+see\s+anything|lost\s+(my\s+)?(vision|sight)|went\s+blind/iu,
+      /(don'?t|do\s+not|can'?t|cannot)\s+(know|remember)\s+where\s+i\s+am/iu,
+      /(having|had|got)\s+(a\s+)?seizure/iu,
+      { re: /ఎక్కడ\s*ఉన్నానో\s*తెలియ/u, also: /లేదు|లేద|లేక/u },
+      /(ఒక్కసారిగా|హఠాత్తుగా)[^.,!?\n]{0,25}(తీవ్రమైన\s*తలనొప్పి|చూపు\s*(పోయింది|కనిపించ))/u,
+      /ఫిట్స్\s*వచ్చ/u,
+      /अचानक[^.,!?।\n]{0,25}(तेज\S?\s*सिरदर्द|दिखाई\s*नहीं|धुंधला\s*दिख)/u,
+      /बहुत\s*तेज\S?\s*सिरदर्द[^.,!?।\n]{0,25}अचानक/u,
+      /दौरा\s*पड़/u,
+    ],
+  },
+  {
+    kind: "bleeding",
+    patterns: [
+      /bleeding\s*(heavily|a\s*lot|badly|too\s*much)|(blood|bleeding)\s*(is\s*)?(not|won'?t|isn'?t)\s*(stop|stopping)/iu,
+      { re: /రక్తం\s*ఆగ/u, also: /లేదు|ట్లే|లేక/u },
+      /రక్తం\s*ఎక్కువగా\s*కారు/u,
+      /खून\s*(नहीं\s*रुक|बहुत\s*(बह|निकल)|बंद\s*नहीं)/u,
+    ],
+  },
+  {
+    kind: "fall",
+    patterns: [
+      /(fell|fallen)\s*(down)?.{0,25}(can'?t|cannot|unable\s+to)\s*(get\s*up|move|stand)/iu,
+      /పడిపోయ.{0,40}లేవ(లేక|లేను|లేకపోతు)/u,
+      /गिर\s*(गई|गया|गयी).{0,30}उठ\s*नहीं/u,
+    ],
+  },
+];
+
+// Words next to the symptom that cancel it ("no chest pain", "chest pain ledu", "it went away").
+const NEGATION =
+  /(?<![a-z])(no|not|never|without|nothing|none|dont|don't|doesnt|doesn't|didnt|didn't|isnt|isn't|wasnt|wasn't|arent|aren't|went\s+away|gone|stopped|subsided)(?![a-z])|లేదు|లేవు|లేదండి|కాదు|లేకుండా|తగ్గింది|తగ్గిపోయింది|नहीं|नही|बिना|कम\s+हो\s+गया|ठीक\s+हो\s+गया|(?<![a-z])(ledu|ledhu|ledandi|kaadu|nahi|nahin|bina)(?![a-z])/iu;
+
+// Anywhere in the clause: hypotheticals, the past, other people, media.
+const NOT_NOW_OR_NOT_ME =
+  /(?<![a-z])(if|what\s+if|suppose|imagine|in\s+case|yesterday|last\s+(night|week|month|year)|(years?|days?|weeks?|months?)\s+ago|earlier|he|she|they|his|her|their|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister|cousin)|someone|somebody|serial|movie|show|news|story|article|reading|watched|heard)(?![a-z])|నిన్న|గత\s|క్రితం|ఒకవేళ|పక్కింటి|మా\s*(ఆయనకు|ఆవిడకు|అమ్మకు|నాన్నకు)|వాళ్ళకి|వాళ్లకి|అతనికి|ఆమెకు|టీవీ|సినిమా|సీరియల్|अगर|मान\s+लो|मानो|(?<![\p{L}\p{M}])कल(?![\p{L}\p{M}])|पिछले|पहले|पड़ोसी|उन्हें|उनको|उसे|उसको|टीवी|फिल्म|सीरियल|खबर/iu;
+
+const CLAUSE_BREAK = /[.,;:!?।\n]+|\s+(?:but|however|though|kaani|కానీ|కాని|కాకపోతే|లేకపోతే|लेकिन|मगर|परंतु)\s+/iu;
+
+const words = (s: string, n: number, fromEnd: boolean) => {
+  const w = s.trim().split(/\s+/).filter(Boolean);
+  return (fromEnd ? w.slice(-n) : w.slice(0, n)).join(" ");
+};
+
+function firstUnnegatedMatch(clause: string, pattern: Pattern): boolean {
+  const re = "re" in pattern ? pattern.re : pattern;
+  const m = re.exec(clause);
+  if (!m) return false;
+  let end = m.index + m[0].length;
+  if ("also" in pattern) {
+    // Telugu puts the negation inside the symptom ("ఊపిరి ఆడటం లేదు" = "can't breathe"): the second part is part of the match.
+    const rest = pattern.also.exec(clause.slice(end));
+    if (!rest) return false;
+    end += rest.index + rest[0].length;
+  }
+  const before = words(clause.slice(0, m.index), 4, true);
+  const after = words(clause.slice(end), 4, false);
+  // The matched words themselves may contain a negation ("can't breathe", "सांस नहीं आ रही"): only the neighbours count.
+  return !NEGATION.test(before) && !NEGATION.test(after);
+}
+
+export function detectUrgent(text: string): UrgentResult {
+  const normalised = text.normalize("NFC").toLowerCase().replace(/[’‘`]/g, "'");
+  for (const clause of normalised.split(CLAUSE_BREAK)) {
+    if (!clause || NOT_NOW_OR_NOT_ME.test(clause)) continue;
+    for (const rule of RULES) {
+      if (rule.patterns.some((p) => firstUnnegatedMatch(clause, p))) return { urgent: true, kind: rule.kind };
+    }
+  }
+  return { urgent: false };
+}
+
+// Fixed, reviewed text: never model output. Each one says plainly that Saathi cannot call anyone.
+// The Telugu and Hindi wording still needs review by a native speaker.
+const REPLIES: Record<VoiceLanguage, string> = {
+  "en-IN": "That sounds serious. Please press the red Call 112 button right now. If anyone is near you, call out to them to stay with you. I'm here with you, but I can't call anyone for you.",
+  "te-IN": "ఇది సీరియస్ గా అనిపిస్తోంది. వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి. దగ్గర ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను మీ దగ్గరే ఉన్నాను, కానీ నేను ఎవరికీ కాల్ చేయలేను.",
+  "hi-IN": "यह गंभीर लग रहा है। अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। मैं आपके साथ हूँ, लेकिन मैं किसी को फ़ोन नहीं कर सकती।",
+};
+
+export const urgentReply = (language: VoiceLanguage | null): string => REPLIES[language ?? "en-IN"];

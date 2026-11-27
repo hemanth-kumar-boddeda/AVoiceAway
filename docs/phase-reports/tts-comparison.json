@@ -1,0 +1,810 @@
+{
+ "ranAt": "2026-11-27T10:30:32.549Z",
+ "note": "Synthetic lines. Latency is Sarvam API round trip from this machine. Warmth and naturalness are NOT measured here: they need human listening.",
+ "summary": [
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "lines": 8,
+   "failed": [],
+   "restMedianMs": 1011,
+   "streamTtfbMedianMs": 218,
+   "streamTotalMedianMs": 897,
+   "lettersPerSecondMedian": 7.7,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.17
+  },
+  {
+   "voice": "v3-kavitha",
+   "model": "bulbul:v3",
+   "lines": 3,
+   "failed": [],
+   "restMedianMs": 1399,
+   "streamTtfbMedianMs": 255,
+   "streamTotalMedianMs": 1492,
+   "lettersPerSecondMedian": 5.4,
+   "pausesPerLineMedian": 1,
+   "pauseShareMedian": 0.07
+  },
+  {
+   "voice": "v4-kavitha_te_conversation",
+   "model": "bulbul:v4-flash",
+   "lines": 3,
+   "failed": [],
+   "restMedianMs": 1371,
+   "streamTtfbMedianMs": 272,
+   "streamTotalMedianMs": 1254,
+   "lettersPerSecondMedian": 6.1,
+   "pausesPerLineMedian": 1,
+   "pauseShareMedian": 0.06
+  },
+  {
+   "voice": "v4-pooja_te_conversation",
+   "model": "bulbul:v4-flash",
+   "lines": 3,
+   "failed": [],
+   "restMedianMs": 1368,
+   "streamTtfbMedianMs": 254,
+   "streamTotalMedianMs": 1219,
+   "lettersPerSecondMedian": 4.3,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.18
+  },
+  {
+   "voice": "v4-ritu_hi_conversation",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 846,
+   "streamTtfbMedianMs": 251,
+   "streamTotalMedianMs": 730,
+   "lettersPerSecondMedian": 8.5,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.18
+  },
+  {
+   "voice": "v4-ritu_hi_customer_warm",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 801,
+   "streamTtfbMedianMs": 284,
+   "streamTotalMedianMs": 692,
+   "lettersPerSecondMedian": 8.1,
+   "pausesPerLineMedian": 1,
+   "pauseShareMedian": 0.14
+  },
+  {
+   "voice": "v4-roopa_hi_companion",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 777,
+   "streamTtfbMedianMs": 253,
+   "streamTotalMedianMs": 763,
+   "lettersPerSecondMedian": 8.1,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.24
+  },
+  {
+   "voice": "v4-shalini_hi_companion",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 787,
+   "streamTtfbMedianMs": 238,
+   "streamTotalMedianMs": 850,
+   "lettersPerSecondMedian": 7.9,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.37
+  },
+  {
+   "voice": "v4-ishita_enhi_companion",
+   "model": "bulbul:v4-flash",
+   "lines": 1,
+   "failed": [],
+   "restMedianMs": 1222,
+   "streamTtfbMedianMs": 214,
+   "streamTotalMedianMs": 1216,
+   "lettersPerSecondMedian": 7,
+   "pausesPerLineMedian": 3,
+   "pauseShareMedian": 0.18
+  },
+  {
+   "voice": "v4-shalini_en_companion",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 1245,
+   "streamTtfbMedianMs": 249,
+   "streamTotalMedianMs": 1067,
+   "lettersPerSecondMedian": 13.9,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.16
+  },
+  {
+   "voice": "v4-aparna_en_companion",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 1027,
+   "streamTtfbMedianMs": 225,
+   "streamTotalMedianMs": 1197,
+   "lettersPerSecondMedian": 13.5,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.11
+  },
+  {
+   "voice": "v4-sanchita_en_companion",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 992,
+   "streamTtfbMedianMs": 219,
+   "streamTotalMedianMs": 931,
+   "lettersPerSecondMedian": 14.6,
+   "pausesPerLineMedian": 3,
+   "pauseShareMedian": 0.24
+  },
+  {
+   "voice": "v4-simran_en_conversation",
+   "model": "bulbul:v4-flash",
+   "lines": 2,
+   "failed": [],
+   "restMedianMs": 909,
+   "streamTtfbMedianMs": 284,
+   "streamTotalMedianMs": 886,
+   "lettersPerSecondMedian": 15.9,
+   "pausesPerLineMedian": 2,
+   "pauseShareMedian": 0.29
+  }
+ ],
+ "results": [
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "te-follow",
+   "restMs": 1011,
+   "durationS": 3.41,
+   "sampleRate": 22050,
+   "lettersPerSecond": 6.7,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.17,
+   "longestPauseMs": 300,
+   "stream": {
+    "ttfbMs": 320,
+    "totalMs": 897,
+    "bytes": 58514,
+    "chunks": 11
+   }
+  },
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "te-warm",
+   "restMs": 1457,
+   "durationS": 5.97,
+   "sampleRate": 22050,
+   "lettersPerSecond": 7.7,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.07,
+   "longestPauseMs": 340,
+   "stream": {
+    "ttfbMs": 417,
+    "totalMs": 1627,
+    "bytes": 106161,
+    "chunks": 21
+   }
+  },
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "te-112",
+   "restMs": 1188,
+   "durationS": 5.12,
+   "sampleRate": 22050,
+   "lettersPerSecond": 6.6,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.08,
+   "longestPauseMs": 360,
+   "stream": {
+    "ttfbMs": 215,
+    "totalMs": 1120,
+    "bytes": 84427,
+    "chunks": 17
+   }
+  },
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "hi-follow",
+   "restMs": 644,
+   "durationS": 2.73,
+   "sampleRate": 22050,
+   "lettersPerSecond": 7,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.17,
+   "longestPauseMs": 240,
+   "stream": {
+    "ttfbMs": 193,
+    "totalMs": 676,
+    "bytes": 50155,
+    "chunks": 11
+   }
+  },
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "hi-warm",
+   "restMs": 742,
+   "durationS": 3.16,
+   "sampleRate": 22050,
+   "lettersPerSecond": 7.4,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.11,
+   "longestPauseMs": 340,
+   "stream": {
+    "ttfbMs": 193,
+    "totalMs": 688,
+    "bytes": 51409,
+    "chunks": 11
+   }
+  },
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "hi-mix",
+   "restMs": 1169,
+   "durationS": 4.69,
+   "sampleRate": 22050,
+   "lettersPerSecond": 8.5,
+   "pausesOver200ms": 3,
+   "pauseShare": 0.2,
+   "longestPauseMs": 360,
+   "stream": {
+    "ttfbMs": 216,
+    "totalMs": 1058,
+    "bytes": 78994,
+    "chunks": 16
+   }
+  },
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "en-follow",
+   "restMs": 796,
+   "durationS": 3.24,
+   "sampleRate": 22050,
+   "lettersPerSecond": 13.6,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.11,
+   "longestPauseMs": 340,
+   "stream": {
+    "ttfbMs": 218,
+    "totalMs": 748,
+    "bytes": 54334,
+    "chunks": 11
+   }
+  },
+  {
+   "voice": "v3-ritu",
+   "model": "bulbul:v3",
+   "speaker": "ritu",
+   "line": "en-warm",
+   "restMs": 948,
+   "durationS": 3.93,
+   "sampleRate": 22050,
+   "lettersPerSecond": 16.1,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.2,
+   "longestPauseMs": 400,
+   "stream": {
+    "ttfbMs": 252,
+    "totalMs": 873,
+    "bytes": 62275,
+    "chunks": 13
+   }
+  },
+  {
+   "voice": "v3-kavitha",
+   "model": "bulbul:v3",
+   "speaker": "kavitha",
+   "line": "te-follow",
+   "restMs": 976,
+   "durationS": 4.69,
+   "sampleRate": 22050,
+   "lettersPerSecond": 5.1,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.19,
+   "longestPauseMs": 420,
+   "stream": {
+    "ttfbMs": 430,
+    "totalMs": 1113,
+    "bytes": 84427,
+    "chunks": 17
+   }
+  },
+  {
+   "voice": "v3-kavitha",
+   "model": "bulbul:v3",
+   "speaker": "kavitha",
+   "line": "te-warm",
+   "restMs": 1399,
+   "durationS": 6.49,
+   "sampleRate": 22050,
+   "lettersPerSecond": 6.4,
+   "pausesOver200ms": 0,
+   "pauseShare": 0,
+   "longestPauseMs": 0,
+   "stream": {
+    "ttfbMs": 255,
+    "totalMs": 1492,
+    "bytes": 107415,
+    "chunks": 21
+   }
+  },
+  {
+   "voice": "v3-kavitha",
+   "model": "bulbul:v3",
+   "speaker": "kavitha",
+   "line": "te-112",
+   "restMs": 1403,
+   "durationS": 6.14,
+   "sampleRate": 22050,
+   "lettersPerSecond": 5.4,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.07,
+   "longestPauseMs": 380,
+   "stream": {
+    "ttfbMs": 197,
+    "totalMs": 1671,
+    "bytes": 127895,
+    "chunks": 25
+   }
+  },
+  {
+   "voice": "v4-kavitha_te_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "kavitha_te_conversation",
+   "line": "te-follow",
+   "restMs": 825,
+   "durationS": 3.36,
+   "sampleRate": 22050,
+   "lettersPerSecond": 6.3,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.06,
+   "longestPauseMs": 200,
+   "stream": {
+    "ttfbMs": 273,
+    "totalMs": 897,
+    "bytes": 59768,
+    "chunks": 8
+   }
+  },
+  {
+   "voice": "v4-kavitha_te_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "kavitha_te_conversation",
+   "line": "te-warm",
+   "restMs": 1371,
+   "durationS": 6.64,
+   "sampleRate": 22050,
+   "lettersPerSecond": 6.1,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.19,
+   "longestPauseMs": 640,
+   "stream": {
+    "ttfbMs": 202,
+    "totalMs": 1254,
+    "bytes": 103235,
+    "chunks": 11
+   }
+  },
+  {
+   "voice": "v4-pooja_te_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "pooja_te_conversation",
+   "line": "te-follow",
+   "restMs": 1177,
+   "durationS": 4.96,
+   "sampleRate": 22050,
+   "lettersPerSecond": 4.3,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.18,
+   "longestPauseMs": 440,
+   "stream": {
+    "ttfbMs": 254,
+    "totalMs": 779,
+    "bytes": 50991,
+    "chunks": 7
+   }
+  },
+  {
+   "voice": "v4-kavitha_te_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "kavitha_te_conversation",
+   "line": "te-112",
+   "restMs": 2239,
+   "durationS": 11.6,
+   "sampleRate": 22050,
+   "lettersPerSecond": 2.6,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.02,
+   "longestPauseMs": 280,
+   "stream": {
+    "ttfbMs": 272,
+    "totalMs": 1547,
+    "bytes": 112431,
+    "chunks": 12
+   }
+  },
+  {
+   "voice": "v4-pooja_te_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "pooja_te_conversation",
+   "line": "te-warm",
+   "restMs": 1368,
+   "durationS": 6.32,
+   "sampleRate": 22050,
+   "lettersPerSecond": 6.4,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.18,
+   "longestPauseMs": 560,
+   "stream": {
+    "ttfbMs": 274,
+    "totalMs": 1219,
+    "bytes": 91951,
+    "chunks": 10
+   }
+  },
+  {
+   "voice": "v4-pooja_te_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "pooja_te_conversation",
+   "line": "te-112",
+   "restMs": 1546,
+   "durationS": 7.2,
+   "sampleRate": 22050,
+   "lettersPerSecond": 4.2,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.06,
+   "longestPauseMs": 400,
+   "stream": {
+    "ttfbMs": 242,
+    "totalMs": 1604,
+    "bytes": 130403,
+    "chunks": 14
+   }
+  },
+  {
+   "voice": "v4-ritu_hi_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "ritu_hi_conversation",
+   "line": "hi-follow",
+   "restMs": 846,
+   "durationS": 3.52,
+   "sampleRate": 22050,
+   "lettersPerSecond": 5.3,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.18,
+   "longestPauseMs": 300,
+   "stream": {
+    "ttfbMs": 251,
+    "totalMs": 695,
+    "bytes": 44721,
+    "chunks": 6
+   }
+  },
+  {
+   "voice": "v4-ritu_hi_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "ritu_hi_conversation",
+   "line": "hi-warm",
+   "restMs": 742,
+   "durationS": 2.72,
+   "sampleRate": 22050,
+   "lettersPerSecond": 8.5,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.15,
+   "longestPauseMs": 400,
+   "stream": {
+    "ttfbMs": 238,
+    "totalMs": 730,
+    "bytes": 49737,
+    "chunks": 7
+   }
+  },
+  {
+   "voice": "v4-ritu_hi_customer_warm",
+   "model": "bulbul:v4-flash",
+   "speaker": "ritu_hi_customer_warm",
+   "line": "hi-follow",
+   "restMs": 801,
+   "durationS": 2.88,
+   "sampleRate": 22050,
+   "lettersPerSecond": 6.5,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.14,
+   "longestPauseMs": 380,
+   "stream": {
+    "ttfbMs": 231,
+    "totalMs": 692,
+    "bytes": 47229,
+    "chunks": 6
+   }
+  },
+  {
+   "voice": "v4-ritu_hi_customer_warm",
+   "model": "bulbul:v4-flash",
+   "speaker": "ritu_hi_customer_warm",
+   "line": "hi-warm",
+   "restMs": 723,
+   "durationS": 2.8,
+   "sampleRate": 22050,
+   "lettersPerSecond": 8.1,
+   "pausesOver200ms": 0,
+   "pauseShare": 0,
+   "longestPauseMs": 0,
+   "stream": {
+    "ttfbMs": 284,
+    "totalMs": 676,
+    "bytes": 43467,
+    "chunks": 7
+   }
+  },
+  {
+   "voice": "v4-roopa_hi_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "roopa_hi_companion",
+   "line": "hi-follow",
+   "restMs": 777,
+   "durationS": 2.56,
+   "sampleRate": 22050,
+   "lettersPerSecond": 7.3,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.24,
+   "longestPauseMs": 300,
+   "stream": {
+    "ttfbMs": 210,
+    "totalMs": 763,
+    "bytes": 53498,
+    "chunks": 7
+   }
+  },
+  {
+   "voice": "v4-roopa_hi_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "roopa_hi_companion",
+   "line": "hi-warm",
+   "restMs": 725,
+   "durationS": 2.8,
+   "sampleRate": 22050,
+   "lettersPerSecond": 8.1,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.1,
+   "longestPauseMs": 260,
+   "stream": {
+    "ttfbMs": 253,
+    "totalMs": 730,
+    "bytes": 47229,
+    "chunks": 6
+   }
+  },
+  {
+   "voice": "v4-shalini_hi_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "shalini_hi_companion",
+   "line": "hi-follow",
+   "restMs": 787,
+   "durationS": 3.28,
+   "sampleRate": 22050,
+   "lettersPerSecond": 5.5,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.37,
+   "longestPauseMs": 640,
+   "stream": {
+    "ttfbMs": 238,
+    "totalMs": 850,
+    "bytes": 59768,
+    "chunks": 8
+   }
+  },
+  {
+   "voice": "v4-shalini_hi_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "shalini_hi_companion",
+   "line": "hi-warm",
+   "restMs": 743,
+   "durationS": 2.88,
+   "sampleRate": 22050,
+   "lettersPerSecond": 7.9,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.16,
+   "longestPauseMs": 440,
+   "stream": {
+    "ttfbMs": 216,
+    "totalMs": 703,
+    "bytes": 48483,
+    "chunks": 7
+   }
+  },
+  {
+   "voice": "v4-shalini_en_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "shalini_en_companion",
+   "line": "en-follow",
+   "restMs": 1245,
+   "durationS": 5.04,
+   "sampleRate": 22050,
+   "lettersPerSecond": 8.6,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.08,
+   "longestPauseMs": 220,
+   "stream": {
+    "ttfbMs": 249,
+    "totalMs": 919,
+    "bytes": 65201,
+    "chunks": 8
+   }
+  },
+  {
+   "voice": "v4-ishita_enhi_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "ishita_enhi_companion",
+   "line": "hi-mix",
+   "restMs": 1222,
+   "durationS": 5.44,
+   "sampleRate": 22050,
+   "lettersPerSecond": 7,
+   "pausesOver200ms": 3,
+   "pauseShare": 0.18,
+   "longestPauseMs": 340,
+   "stream": {
+    "ttfbMs": 214,
+    "totalMs": 1216,
+    "bytes": 95712,
+    "chunks": 11
+   }
+  },
+  {
+   "voice": "v4-aparna_en_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "aparna_en_companion",
+   "line": "en-follow",
+   "restMs": 1007,
+   "durationS": 4.16,
+   "sampleRate": 22050,
+   "lettersPerSecond": 10.7,
+   "pausesOver200ms": 1,
+   "pauseShare": 0.06,
+   "longestPauseMs": 240,
+   "stream": {
+    "ttfbMs": 209,
+    "totalMs": 827,
+    "bytes": 61022,
+    "chunks": 9
+   }
+  },
+  {
+   "voice": "v4-shalini_en_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "shalini_en_companion",
+   "line": "en-warm",
+   "restMs": 990,
+   "durationS": 4.32,
+   "sampleRate": 22050,
+   "lettersPerSecond": 13.9,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.16,
+   "longestPauseMs": 340,
+   "stream": {
+    "ttfbMs": 215,
+    "totalMs": 1067,
+    "bytes": 82755,
+    "chunks": 10
+   }
+  },
+  {
+   "voice": "v4-sanchita_en_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "sanchita_en_companion",
+   "line": "en-follow",
+   "restMs": 992,
+   "durationS": 4.48,
+   "sampleRate": 22050,
+   "lettersPerSecond": 9.8,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.24,
+   "longestPauseMs": 600,
+   "stream": {
+    "ttfbMs": 211,
+    "totalMs": 761,
+    "bytes": 53498,
+    "chunks": 7
+   }
+  },
+  {
+   "voice": "v4-aparna_en_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "aparna_en_companion",
+   "line": "en-warm",
+   "restMs": 1027,
+   "durationS": 4.56,
+   "sampleRate": 22050,
+   "lettersPerSecond": 13.5,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.11,
+   "longestPauseMs": 260,
+   "stream": {
+    "ttfbMs": 225,
+    "totalMs": 1197,
+    "bytes": 95712,
+    "chunks": 12
+   }
+  },
+  {
+   "voice": "v4-sanchita_en_companion",
+   "model": "bulbul:v4-flash",
+   "speaker": "sanchita_en_companion",
+   "line": "en-warm",
+   "restMs": 989,
+   "durationS": 4.24,
+   "sampleRate": 22050,
+   "lettersPerSecond": 14.6,
+   "pausesOver200ms": 3,
+   "pauseShare": 0.19,
+   "longestPauseMs": 320,
+   "stream": {
+    "ttfbMs": 219,
+    "totalMs": 931,
+    "bytes": 65201,
+    "chunks": 8
+   }
+  },
+  {
+   "voice": "v4-simran_en_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "simran_en_conversation",
+   "line": "en-follow",
+   "restMs": 854,
+   "durationS": 3.52,
+   "sampleRate": 22050,
+   "lettersPerSecond": 12.6,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.23,
+   "longestPauseMs": 400,
+   "stream": {
+    "ttfbMs": 284,
+    "totalMs": 858,
+    "bytes": 58514,
+    "chunks": 8
+   }
+  },
+  {
+   "voice": "v4-simran_en_conversation",
+   "model": "bulbul:v4-flash",
+   "speaker": "simran_en_conversation",
+   "line": "en-warm",
+   "restMs": 909,
+   "durationS": 3.92,
+   "sampleRate": 22050,
+   "lettersPerSecond": 15.9,
+   "pausesOver200ms": 2,
+   "pauseShare": 0.29,
+   "longestPauseMs": 580,
+   "stream": {
+    "ttfbMs": 248,
+    "totalMs": 886,
+    "bytes": 62275,
+    "chunks": 8
+   }
+  }
+ ]
+}

@@ -8,6 +8,12 @@ type Env = Record<string, string | undefined>;
 const KEY_VARIABLE: Record<LlmName, string> = { anthropic: "ANTHROPIC_API_KEY", gemini: "GEMINI_API_KEY" };
 const has = (env: Env, name: string) => Boolean(env[name]?.trim());
 
+/** A number from the environment, or undefined when missing, not numeric, or outside the documented range. */
+function ranged(value: string | undefined, min: number, max: number): number | undefined {
+  const n = Number(value?.trim());
+  return value?.trim() && Number.isFinite(n) && n >= min && n <= max ? n : undefined;
+}
+
 /**
  * Which conversation provider is active.
  * LLM_PROVIDER=anthropic|gemini chooses explicitly (no silent fallback if its key is missing).
@@ -40,11 +46,27 @@ export function getProviders(env: Env = process.env): VoiceProviders {
     throw new ProviderError("sarvam", "not_configured", "SARVAM_API_KEY not set");
   };
   const stt: SttProvider = sarvamKey ? createSarvamStt({ apiKey: sarvamKey }) : { transcribe: async () => sarvamMissing() };
-  const tts: TtsProvider = sarvamKey ? createSarvamTts({ apiKey: sarvamKey, speaker: env.SARVAM_TTS_SPEAKER?.trim() || undefined }) : { speak: async () => sarvamMissing() };
+  const perLanguage = Object.fromEntries(
+    ([["te-IN", env.SARVAM_TTS_SPEAKER_TE], ["hi-IN", env.SARVAM_TTS_SPEAKER_HI], ["en-IN", env.SARVAM_TTS_SPEAKER_EN]] as const)
+      .filter(([, v]) => v?.trim())
+      .map(([k, v]) => [k, v!.trim()]),
+  );
+  const tts: TtsProvider = sarvamKey
+    ? createSarvamTts({
+        apiKey: sarvamKey,
+        model: env.SARVAM_TTS_MODEL?.trim() || undefined,
+        speaker: env.SARVAM_TTS_SPEAKER?.trim() || undefined,
+        speakers: perLanguage,
+        pace: ranged(env.SARVAM_TTS_PACE, 0.5, 2),
+        temperature: ranged(env.SARVAM_TTS_TEMPERATURE, 0.01, 1),
+      })
+    : { speak: async () => sarvamMissing() };
 
   const llm = selectLlm(env);
   let chat: ChatProvider;
-  if (llm.provider === "gemini") chat = createGeminiChat({ apiKey: env.GEMINI_API_KEY!.trim(), model: env.GEMINI_MODEL?.trim() || undefined });
+  const level = env.GEMINI_THINKING_LEVEL?.trim().toUpperCase();
+  const thinkingLevel = level === "MINIMAL" || level === "LOW" || level === "MEDIUM" || level === "HIGH" ? level : undefined;
+  if (llm.provider === "gemini") chat = createGeminiChat({ apiKey: env.GEMINI_API_KEY!.trim(), model: env.GEMINI_MODEL?.trim() || undefined, thinkingLevel });
   else if (llm.provider === "anthropic") chat = createAnthropicChat({ apiKey: env.ANTHROPIC_API_KEY!.trim(), model: env.CLAUDE_MODEL?.trim() || undefined });
   else {
     const problem = llm.problem ?? "No conversation provider is configured";

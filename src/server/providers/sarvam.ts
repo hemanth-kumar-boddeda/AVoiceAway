@@ -4,8 +4,12 @@ import { ProviderError, type SttProvider, type TtsProvider } from "./types";
 // Verified against docs.sarvam.ai on 2026-11-27 (see docs/phase-reports/phase-2.md).
 const BASE_URL = "https://api.sarvam.ai";
 const STT_MODEL = "saaras:v4";
-const TTS_MODEL = "bulbul:v3";
+// v3 is the baseline (Ritu is the owner's chosen voice). Other models, such as bulbul:v4-flash, are experiments the
+// environment can opt into; speaker names differ between models, so they are configured together.
+export const DEFAULT_TTS_MODEL = "bulbul:v3";
+export const DEFAULT_TTS_SPEAKER = "ritu";
 const TTS_MAX_CHARS = 2500;
+const TTS_STREAM_MAX_CHARS = 3500;
 
 type Options = { apiKey: string; fetch?: typeof fetch; baseUrl?: string; timeoutMs?: number };
 
@@ -26,8 +30,36 @@ export function createSarvamStt({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
   };
 }
 
-export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, speaker = "shubh" }: Options & { speaker?: string }): TtsProvider {
+type TtsOptions = Options & { model?: string; speaker?: string; speakers?: Record<string, string>; pace?: number; temperature?: number };
+
+export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, model = DEFAULT_TTS_MODEL, speaker = DEFAULT_TTS_SPEAKER, speakers = {}, pace, temperature }: TtsOptions): TtsProvider {
+  // enable_preprocessing: Sarvam normalises numbers and English words before speaking (its guidance for "112" and Tenglish).
+  const common = (text: string, languageCode: string) => ({
+    text,
+    language_code: languageCode,
+    model,
+    speaker: speakers[languageCode] ?? speaker,
+    ...(typeof pace === "number" ? { pace } : {}),
+    ...(typeof temperature === "number" ? { temperature } : {}),
+  });
   return {
+    async stream(text, languageCode, opts) {
+      if (text.length > TTS_STREAM_MAX_CHARS) throw new ProviderError("sarvam", "rejected", `Reply is longer than ${TTS_STREAM_MAX_CHARS} characters.`);
+      const res = await providerFetch(
+        "sarvam",
+        f,
+        `${baseUrl}/text-to-speech/stream`,
+        {
+          method: "POST",
+          headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
+          body: JSON.stringify({ ...common(text, languageCode), output_audio_codec: "mp3", speech_sample_rate: 22050, enable_preprocessing: true }),
+        },
+        // The timeout also bounds reading the body, so it must cover the longest reply being spoken.
+        { signal: opts?.signal, timeoutMs: Math.max(timeoutMs, 30_000) },
+      );
+      if (!res.body) throw new ProviderError("sarvam", "unavailable", "Sarvam returned no audio.");
+      return { body: res.body, contentType: res.headers.get("content-type") ?? "audio/mpeg" };
+    },
     async speak(text, languageCode, opts) {
       if (text.length > TTS_MAX_CHARS) throw new ProviderError("sarvam", "rejected", `Reply is longer than ${TTS_MAX_CHARS} characters.`);
       const res = await providerFetch(
@@ -37,7 +69,7 @@ export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
         {
           method: "POST",
           headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
-          body: JSON.stringify({ text, language_code: languageCode, model: TTS_MODEL, speaker, output_audio_codec: "wav" }),
+          body: JSON.stringify({ ...common(text, languageCode), output_audio_codec: "wav", enable_preprocessing: true }),
         },
         { signal: opts?.signal, timeoutMs },
       );

@@ -28,7 +28,11 @@ Put your keys in a local `.env` file (git-ignored; see `.env.example`). Never co
 | `LLM_PROVIDER` | `anthropic` or `gemini`. Unset: whichever has a key (Anthropic first if both). An explicit choice never silently falls back. | auto |
 | `CLAUDE_MODEL` | override the Claude model | `claude-haiku-5-5` |
 | `GEMINI_MODEL` | override the Gemini model | `gemini-3.5-flash-lite` |
-| `SARVAM_TTS_SPEAKER` | override the Sarvam voice | `shubh` |
+| `SARVAM_TTS_MODEL` | Sarvam voice model (`bulbul:v4-flash` is experimental) | `bulbul:v3` |
+| `SARVAM_TTS_SPEAKER` | Sarvam voice for all languages | `ritu` |
+| `SARVAM_TTS_SPEAKER_TE` / `_HI` / `_EN` | per-language voice (needed for v4-flash, whose voices are per language) | none |
+| `SARVAM_TTS_PACE` / `SARVAM_TTS_TEMPERATURE` | speaking pace (0.5 to 2) and expressiveness (0.01 to 1); out-of-range values are ignored | Sarvam defaults |
+| `GEMINI_THINKING_LEVEL` | `MINIMAL`, `LOW`, `MEDIUM` or `HIGH` (`gemini-3.8-flash` needs at least `LOW`) | `MINIMAL` |
 | `DAILY_VOICE_TURN_CAP` | global cap on voice turns per day (cost guard) | `500` |
 
 **Privacy warning for Gemini:** on Google's free tier, prompts and replies may be used to improve Google's products (per Google's pricing page). Use the free tier with **synthetic demo data only**. Real elder or caregiver data needs a paid tier or another provider, and the consent text must say so.

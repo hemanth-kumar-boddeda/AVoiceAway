@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { languageFromScript, replyDirective, resolveLanguage } from "@/server/voice/language";
+import { languageFromScript, languageFromText, replyDirective, resolveLanguage } from "@/server/voice/language";
 
 describe("resolveLanguage", () => {
   it("keeps supported detected languages", () => {
@@ -50,5 +50,22 @@ describe("replyDirective", () => {
 
   it("falls back to 'same language as the message' when nothing was detected", () => {
     expect(replyDirective(null)).toBe("[Reply in the same language as the message above.]");
+  });
+});
+
+describe("languageFromText (typed text)", () => {
+  it("recognises English by its everyday function words, and Telugu and Hindi by script", () => {
+    expect(languageFromText("I have a mild headache today")).toBe("en-IN");
+    expect(languageFromText("Suddenly I have the worst headache of my life and my vision is blurry")).toBe("en-IN");
+    expect(languageFromText("Did I take my blood pressure tablet yesterday?")).toBe("en-IN");
+    expect(languageFromText("నమస్తే")).toBe("te-IN");
+    expect(languageFromText("नमस्ते")).toBe("hi-IN");
+  });
+
+  it("leaves romanized Telugu and Hindi, and very short text, as not detected", () => {
+    expect(languageFromText("Nenu morning BP tablet vesukunna, kaani koncham tired ga undi")).toBeNull();
+    expect(languageFromText("Maine subah BP ki goli kha li hai, lekin thodi thakaan lag rahi hai")).toBeNull();
+    expect(languageFromText("hello Saathi")).toBeNull();
+    expect(languageFromText("")).toBeNull();
   });
 });

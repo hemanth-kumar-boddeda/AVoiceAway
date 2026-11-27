@@ -12,3 +12,6 @@ blob-report/
 coverage/
 npm-debug.log*
 .DS_Store
+
+# Generated voice audition samples
+voice-audition/
