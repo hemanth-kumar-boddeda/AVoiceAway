@@ -1,0 +1,82 @@
+# Saathi architecture
+
+The source of truth for scope and safety is `CLAUDE.md`. This file describes what is built and how it behaves.
+
+## Shape
+- **One app, one database.** A Next.js 15 App Router app (TypeScript, Tailwind 4) on the Node runtime, with PostgreSQL 17.
+- **No extra services.** There are no microservices, queues, Redis or websocket servers.
+- **Server modules** live in `src/server/`. Route handlers in `src/app/api/` are thin wrappers built with `route()` from `src/server/http.ts`. That wrapper runs a same-origin check on mutations, maps errors, and never leaks internal error details.
+- **Database access:** Drizzle ORM with postgres.js. The schema is `src/server/db/schema.ts`. SQL migrations live in `drizzle/` and are applied by `scripts/migrate.mjs`, a plain JS script that also runs inside the production container.
+
+## Versions (pinned exactly in `package.json`, locked in `package-lock.json`)
+| Component | Version |
+|---|---|
+| next | 15.5.29 |
+| react / react-dom | 19.1.10 |
+| drizzle-orm | 0.45.4 |
+| drizzle-kit | 0.31.11 |
+| postgres | 4.1.1 |
+| zod | 4.6.7 |
+| typescript | 5.9.3 |
+| tailwindcss | 4.3.5 |
+| vitest | 5.1.2 |
+| @playwright/test | 1.65.1 |
+| Node | 24 (Docker `node:24-alpine`; `engines >=22.12`) |
+| Postgres | 17 (`postgres:17-alpine`) |
+
+TypeScript 7 was deliberately not used, because Next 15 tooling targets TS 5.
+
+## Data model
+| Table | Purpose |
+|---|---|
+| `households` | `is_synthetic_demo` and `expires_at`. Demo households expire after 24 h and are purged, with everything under them, on the next demo creation. |
+| `users` | Role `elder` or `caregiver`. A partial unique index allows exactly one elder per household. |
+| `device_sessions` | Only the SHA-256 hash of a 256-bit token is stored. Has expiry (caregiver 30 d, elder 90 d), `revoked_at`, and a household-consistent FK. |
+| `invites` | Only the code hash is stored. 15-minute expiry, single use. |
+| `consents` | Partial unique index: at most one active consent per elder and kind. |
+| `medications`, `medication_slots` | `dose_text` is display-only. No rule or AI tool writes it. |
+| `medication_reports` | Phase 3. Status is `taken` or `not_taken`, as **reported by the elder**. There is no "verified" or "ingested" state. `caregiver_seen_at` means only that a caregiver saw the report. A partial unique index allows one active report per elder, medicine, date and slot (corrections supersede). |
+| `wellness_events` | Unique per turn, kind and label, so retries can't duplicate. |
+| `conversation_turns` | Text only; raw audio is never stored. `idempotency_key` is unique **per elder and role**, not globally. |
+| `care_events` | Append-only feed, written in the same transaction as each domain change. It's the sync source and the audit trail. |
+| `rate_limits` | Fixed-window counters in Postgres, so limits hold across instances. |
+
+**Household consistency:** every care table carries `household_id`. A composite FK `(household_id, elder_id) → users(household_id, id)` makes it impossible to attach a record to an elder in another household.
+
+## Auth and authorization
+- **Starting a demo:** "Start synthetic demo" creates an isolated synthetic household and a caregiver device session.
+- **Pairing devices:** a caregiver creates a pairing code (`XXXX-XXXX`, from a 30-character unambiguous alphabet, 15 min).
+  - An elder code signs the device in as the household's elder.
+  - A caregiver code creates a new named caregiver.
+- **Redemption is atomic:** one conditional `UPDATE … WHERE used_at IS NULL AND expires_at > now() RETURNING` claims the code. A concurrent second redemption matches no rows. The user, session and audit event are created in the same transaction.
+- **Pairing rate limit:** 10 attempts per 10 minutes per client IP (first `X-Forwarded-For` hop). Demo creation is limited to 10 per hour per IP.
+- **Cookie:** `saathi_session` is httpOnly and SameSite=Lax. It's Secure only when the request is HTTPS, so `http://localhost` works and HTTPS production gets Secure cookies. Mutating routes also reject a mismatched `Origin` header.
+- **Revocation:** caregivers can sign out any device in their household. Elders can sign out only their own. Another household's session returns 404, so there's no probing.
+- **Scoping:** every query takes `household_id` from the session, never from the request.
+
+## Consent
+- The elder grants or withdraws `share_care_records_with_caregivers` (text version `2026-11-27.v1`) on their own device.
+- `requireCareRecordAccess()` blocks caregivers with `403 consent_required` until consent is active. Both the API and the caregiver page use it.
+- Elders can always read their own records.
+
+## Provider status
+- `GET /api/health` reports `db` plus each provider's `{configured, verified, label}`.
+- A key that's set gives `configured: true`, `verified: false`, label `"configured — connectivity not verified"`. `verified` becomes true only after a real connectivity check, which is Phase 2.
+- A missing key never throws.
+
+## Realtime (planned, Phase 4)
+- Clients will poll `care_events` by cursor every ~2 s, plus on focus. This works the same on Docker and serverless hosts.
+
+## Proactive check-ins (planned, Phase 5) — known limitation
+- The current plan evaluates due check-ins and escalations lazily, whenever a client polls or makes a request.
+- **Lazy evaluation doesn't run when every client is closed.** A missed check-in or an unacknowledged alert wouldn't be detected until someone opens the app.
+- Independent scheduling (an external cron hitting a protected tick endpoint) and push/SMS notifications are reserved for Phase 5. Until then, nothing may claim that a check-in or alert ran unattended.
+
+## Emergency (future phases) — constraints already fixed
+- Detection must separate explicit distress ("help me, I fell") from negation ("I didn't fall"), hypotheticals ("what if I fall") and ambiguous speech. Ambiguous speech triggers clarification.
+- Alert states are `pending`, `provider_accepted`, `delivered` (only with evidence such as a client receipt), `acknowledged`, `failed` and `escalated`. An acknowledgment is not proof that help is coming.
+- The elder screen already offers a direct `tel:112` link, and says clearly that Saathi doesn't contact emergency services.
+
+## Phase 2 checks (not assumed now)
+- Verify the exact Anthropic model identifiers and Sarvam STT/TTS model names, formats and language codes against official docs and real calls before coding against them.
+- No AI SDK is installed in Phase 1.

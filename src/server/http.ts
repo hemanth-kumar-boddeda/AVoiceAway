@@ -1,0 +1,65 @@
+import { cookies } from "next/headers";
+import { NextResponse, type NextRequest } from "next/server";
+import { ZodError } from "zod";
+import { AppError } from "@/server/errors";
+import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
+import { resolveSession, SESSION_TTL_DAYS, type Role, type SessionUser } from "@/server/auth/sessions";
+
+export async function currentUser(): Promise<SessionUser | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return resolveSession(token);
+}
+
+export function sessionFromRequest(req: NextRequest) {
+  return resolveSession(req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+function isHttps(req: NextRequest) {
+  return req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+}
+
+export function setSessionCookie(res: NextResponse, req: NextRequest, token: string, role: Role) {
+  res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions({ secure: isHttps(req), maxAgeSeconds: SESSION_TTL_DAYS[role] * 86_400 }));
+}
+
+export function clearSessionCookie(res: NextResponse, req: NextRequest) {
+  res.cookies.set(SESSION_COOKIE, "", sessionCookieOptions({ secure: isHttps(req), maxAgeSeconds: 0 }));
+}
+
+/** Best effort: first X-Forwarded-For hop (set by the hosting proxy), else a shared bucket. */
+export function clientIp(req: NextRequest) {
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+}
+
+/** CSRF defence in addition to SameSite=Lax: browsers always send Origin on cross-site POSTs. */
+function assertSameOrigin(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  if (!origin) return;
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (new URL(origin).host !== host) throw new AppError(403, "bad_origin", "Cross-site request rejected.");
+}
+
+export function deviceLabel(req: NextRequest) {
+  const ua = req.headers.get("user-agent") ?? "";
+  const kind = /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone/iPad" : /mobile/i.test(ua) ? "Mobile" : "Browser";
+  return `${kind} device`;
+}
+
+export function apiError(status: number, code: string, message: string, headers?: HeadersInit) {
+  return NextResponse.json({ error: { code, message } }, { status, headers });
+}
+
+/** Wraps a route: origin check on mutations, AppError/zod mapping, no internal details leaked. */
+export function route<C>(handler: (req: NextRequest, ctx: C) => Promise<NextResponse>) {
+  return async (req: NextRequest, ctx: C) => {
+    try {
+      if (req.method !== "GET" && req.method !== "HEAD") assertSameOrigin(req);
+      return await handler(req, ctx);
+    } catch (err) {
+      if (err instanceof AppError) return apiError(err.status, err.code, err.message);
+      if (err instanceof ZodError || err instanceof SyntaxError) return apiError(400, "bad_request", "Invalid request.");
+      console.error("[api] unhandled error", err instanceof Error ? err.message : err);
+      return apiError(500, "internal", "Something went wrong.");
+    }
+  };
+}

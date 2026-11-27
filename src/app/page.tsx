@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { providerStatus } from "@/server/env";
+import { currentUser } from "@/server/http";
+import { PairForm, StartDemoButton } from "./ui/actions";
+
+export const dynamic = "force-dynamic";
+
+const PROVIDERS = [
+  { key: "sarvam", name: "Sarvam AI (speech)", env: "SARVAM_API_KEY" },
+  { key: "anthropic", name: "Claude API (understanding)", env: "ANTHROPIC_API_KEY" },
+] as const;
+
+export default async function Home() {
+  const providers = providerStatus();
+  // The landing page must render even when the database is down.
+  const user = await currentUser().catch(() => null);
+
+  return (
+    <>
+      <header>
+        <h1 className="text-4xl font-bold">Saathi</h1>
+        <p className="text-xl text-stone-700">Always a voice away.</p>
+      </header>
+
+      <section className="card" aria-labelledby="providers-heading">
+        <h2 id="providers-heading" className="mb-2 text-lg font-bold">Service status</h2>
+        <ul className="flex flex-col gap-2">
+          {PROVIDERS.map((p) => {
+            const s = providers[p.key];
+            return (
+              <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{p.name}</span>
+                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.configured ? "bg-amber-100 text-amber-950" : "bg-red-100 text-red-900"}`}>
+                  {s.configured ? s.label : `${p.env} not set`}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-sm text-stone-700">Voice features are not available in this build yet (Phase 2).</p>
+      </section>
+
+      {user && (
+        <section className="card">
+          <p>
+            This device is signed in as <strong>{user.displayName}</strong>.{" "}
+            <Link className="font-semibold text-blue-800 underline" href={user.role === "elder" ? "/elder" : "/caregiver"}>
+              Continue
+            </Link>
+          </p>
+        </section>
+      )}
+
+      <section className="card flex flex-col gap-3" aria-labelledby="demo-heading">
+        <h2 id="demo-heading" className="text-lg font-bold">Try the demo</h2>
+        <p className="text-stone-700">Creates a private, synthetic household that expires after 24 hours. No real health data.</p>
+        <StartDemoButton />
+      </section>
+
+      <section className="card flex flex-col gap-3" aria-labelledby="pair-heading">
+        <h2 id="pair-heading" className="text-lg font-bold">Pair this device</h2>
+        <p className="text-stone-700">Enter the one-time code shown on the caregiver&apos;s screen.</p>
+        <PairForm />
+      </section>
+    </>
+  );
+}

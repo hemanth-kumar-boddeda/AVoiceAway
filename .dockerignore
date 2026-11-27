@@ -1,0 +1,11 @@
+.git
+.claude
+node_modules
+.next
+.env
+.env.*
+playwright-report
+test-results
+docs
+setup-skills.sh
+*.md

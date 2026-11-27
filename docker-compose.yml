@@ -1,0 +1,36 @@
+name: saathi
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: saathi
+      # Local-only development credential; the port is bound to 127.0.0.1. Use managed Postgres in production.
+      POSTGRES_PASSWORD: saathi_local_dev
+      POSTGRES_DB: saathi
+    ports:
+      - "127.0.0.1:${DB_PORT:-54329}:5432"
+    volumes:
+      - saathi-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saathi -d saathi"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://saathi:saathi_local_dev@db:5432/saathi
+      # Empty by default: the app starts and reports "key not set".
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    restart: unless-stopped
+
+volumes:
+  saathi-db:

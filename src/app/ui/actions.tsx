@@ -1,0 +1,155 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+type ApiResult<T> = { ok: true; data: T } | { ok: false; message: string };
+
+async function postJson<T>(url: string, body?: unknown): Promise<ApiResult<T>> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, message: json?.error?.message ?? `Request failed (${res.status}).` };
+    return { ok: true, data: json as T };
+  } catch {
+    return { ok: false, message: "Network error. Check your connection and try again." };
+  }
+}
+
+function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run<T>(fn: () => Promise<ApiResult<T>>, onOk: (data: T) => void) {
+    setBusy(true);
+    setError(null);
+    const result = await fn();
+    setBusy(false);
+    if (result.ok) onOk(result.data);
+    else setError(result.message);
+  }
+  const errorView = error ? (
+    <p role="alert" className="text-red-800">
+      {error}
+    </p>
+  ) : null;
+  return { busy, run, errorView };
+}
+
+export function StartDemoButton() {
+  const router = useRouter();
+  const { busy, run, errorView } = useAction();
+  return (
+    <div className="flex flex-col gap-2">
+      <button className="btn-primary" disabled={busy} onClick={() => run(() => postJson("/api/demo"), () => router.push("/caregiver"))}>
+        {busy ? "Creating…" : "Start synthetic demo as caregiver"}
+      </button>
+      {errorView}
+    </div>
+  );
+}
+
+export function PairForm() {
+  const router = useRouter();
+  const { busy, run, errorView } = useAction();
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(
+          () => postJson<{ role: string }>("/api/pair", { code, displayName: name || undefined }),
+          (data) => router.push(data.role === "elder" ? "/elder" : "/caregiver"),
+        );
+      }}
+    >
+      <label className="flex flex-col gap-1 font-semibold">
+        Pairing code
+        <input
+          className="min-h-12 rounded-xl border-2 border-stone-500 px-3 text-xl tracking-widest uppercase"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          autoComplete="one-time-code"
+          placeholder="XXXX-XXXX"
+          required
+        />
+      </label>
+      <label className="flex flex-col gap-1 font-semibold">
+        Your name <span className="font-normal text-stone-600">(only for caregiver codes)</span>
+        <input className="min-h-12 rounded-xl border-2 border-stone-500 px-3" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+      </label>
+      <button className="btn-secondary" disabled={busy} type="submit">
+        {busy ? "Pairing…" : "Pair this device"}
+      </button>
+      {errorView}
+    </form>
+  );
+}
+
+export function InviteButton({ role, label }: { role: "elder" | "caregiver"; label: string }) {
+  const { busy, run, errorView } = useAction();
+  const [invite, setInvite] = useState<{ code: string; expiresAt: string } | null>(null);
+  return (
+    <div className="flex flex-col gap-2">
+      <button className="btn-secondary" disabled={busy} onClick={() => run(() => postJson<{ code: string; expiresAt: string }>("/api/invites", { role }), setInvite)}>
+        {label}
+      </button>
+      {invite && (
+        <p aria-live="polite">
+          Code: <strong data-testid={`invite-code-${role}`} className="font-mono text-2xl tracking-widest">{invite.code}</strong>
+          <br />
+          <span className="text-sm text-stone-700">Single use · expires at {new Date(invite.expiresAt).toLocaleTimeString()}</span>
+        </p>
+      )}
+      {errorView}
+    </div>
+  );
+}
+
+export function ConsentToggle({ granted }: { granted: boolean }) {
+  const router = useRouter();
+  const { busy, run, errorView } = useAction();
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        className={granted ? "btn-secondary" : "btn-primary"}
+        disabled={busy}
+        onClick={() => run(() => postJson("/api/consents", { granted: !granted }), () => router.refresh())}
+      >
+        {granted ? "Stop sharing with my family" : "Yes, share with my family"}
+      </button>
+      {errorView}
+    </div>
+  );
+}
+
+export function RevokeDeviceButton({ sessionId, label }: { sessionId: string; label: string }) {
+  const router = useRouter();
+  const { busy, run, errorView } = useAction();
+  return (
+    <span className="flex flex-col gap-1">
+      <button className="btn-secondary min-h-10 py-1 text-sm" disabled={busy} onClick={() => run(() => postJson(`/api/devices/${sessionId}/revoke`), () => router.refresh())}>
+        {label}
+      </button>
+      {errorView}
+    </span>
+  );
+}
+
+export function SignOutButton() {
+  const router = useRouter();
+  const { busy, run, errorView } = useAction();
+  return (
+    <div className="flex flex-col gap-2">
+      <button className="btn-secondary" disabled={busy} onClick={() => run(() => postJson("/api/auth/logout"), () => router.push("/"))}>
+        Sign out this device
+      </button>
+      {errorView}
+    </div>
+  );
+}
