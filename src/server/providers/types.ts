@@ -1,0 +1,37 @@
+export type ProviderName = "sarvam" | "anthropic";
+
+/**
+ * kind: not_configured (no key), rejected (the provider refused this request — bad key, bad input),
+ * unavailable (5xx, 429, network), timeout, aborted (the caller cancelled).
+ * Messages are safe to show to users: they never contain keys or provider response bodies.
+ */
+export class ProviderError extends Error {
+  constructor(
+    readonly provider: ProviderName,
+    readonly kind: "not_configured" | "rejected" | "unavailable" | "timeout" | "aborted",
+    message: string,
+  ) {
+    super(message);
+    this.name = "ProviderError";
+  }
+}
+
+export type CallOptions = { signal?: AbortSignal };
+
+export interface SttProvider {
+  transcribe(wav: Uint8Array, opts?: CallOptions): Promise<{ text: string; languageCode: string | null; languageProbability: number | null }>;
+}
+
+export interface TtsProvider {
+  speak(text: string, languageCode: string, opts?: CallOptions): Promise<{ audio: Uint8Array; contentType: "audio/wav" }>;
+}
+
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export interface ChatProvider {
+  reply(input: { system: string; messages: ChatMessage[]; signal?: AbortSignal }): Promise<string>;
+}
+
+export type VoiceProviders = { stt: SttProvider; tts: TtsProvider; chat: ChatProvider };
+
+export type VerificationResult = { ok: boolean; at: string; message?: string };

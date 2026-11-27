@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { providerStatus } from "@/server/env";
+import { currentProviderStatus } from "@/server/env";
 import { currentUser } from "@/server/http";
 import { PairForm, StartDemoButton } from "./ui/actions";
 
@@ -11,7 +11,7 @@ const PROVIDERS = [
 ] as const;
 
 export default async function Home() {
-  const providers = providerStatus();
+  const providers = currentProviderStatus();
   // The landing page must render even when the database is down.
   const user = await currentUser().catch(() => null);
 
@@ -30,14 +30,16 @@ export default async function Home() {
             return (
               <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
                 <span>{p.name}</span>
-                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.configured ? "bg-amber-100 text-amber-950" : "bg-red-100 text-red-900"}`}>
+                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.verified ? "bg-green-100 text-green-900" : s.configured ? "bg-amber-100 text-amber-950" : "bg-red-100 text-red-900"}`}>
                   {s.configured ? s.label : `${p.env} not set`}
                 </span>
               </li>
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-stone-700">Voice features are not available in this build yet (Phase 2).</p>
+        <p className="mt-3 text-sm text-stone-700">
+          Voice needs both keys. &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
+        </p>
       </section>
 
       {user && (

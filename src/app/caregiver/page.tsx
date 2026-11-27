@@ -3,7 +3,7 @@ import { listDevices } from "@/server/auth/sessions";
 import { getCareSummary } from "@/server/care/summary";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
-import { InviteButton, RevokeDeviceButton, SignOutButton } from "../ui/actions";
+import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton } from "../ui/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +72,12 @@ export default async function CaregiverPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="card flex flex-col gap-2" aria-labelledby="providers-heading">
+        <h2 id="providers-heading" className="text-lg font-bold">Voice services</h2>
+        <p className="text-sm text-stone-700">Makes a few tiny real calls to confirm the keys work. Limited to 6 checks per hour.</p>
+        <VerifyProvidersButton />
       </section>
 
       <SignOutButton />

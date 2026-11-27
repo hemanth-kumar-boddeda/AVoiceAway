@@ -1,0 +1,278 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { encodeWav16kMono } from "@/lib/wav";
+
+type Phase = "idle" | "listening" | "thinking" | "speaking";
+type Exchange = { transcript: string; reply: string; language: string };
+type Pending = { key: string; body: BodyInit; headers?: Record<string, string> };
+
+const MAX_RECORD_MS = 28_000; // the server rejects recordings over 30 s
+
+function errorMessage(err: unknown): string {
+  if (err instanceof DOMException) {
+    if (err.name === "NotAllowedError" || err.name === "SecurityError") return "The microphone is blocked. Allow it in your browser settings, or type your message below.";
+    if (err.name === "NotFoundError" || err.name === "OverconstrainedError") return "No microphone was found. You can type your message below.";
+    if (err.name === "NotReadableError") return "The microphone is being used by another app.";
+  }
+  return err instanceof Error ? err.message : "Something went wrong.";
+}
+
+async function apiMessage(res: Response): Promise<string> {
+  const json = await res.json().catch(() => null);
+  return json?.error?.message ?? `Request failed (${res.status}).`;
+}
+
+async function decodeToWav(blob: Blob): Promise<Uint8Array> {
+  const ctx = new AudioContext();
+  try {
+    const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const mono = new Float32Array(audio.length);
+    for (let c = 0; c < audio.numberOfChannels; c++) {
+      const data = audio.getChannelData(c);
+      for (let i = 0; i < mono.length; i++) mono[i] += data[i] / audio.numberOfChannels;
+    }
+    return encodeWav16kMono(mono, audio.sampleRate);
+  } finally {
+    void ctx.close();
+  }
+}
+
+export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvailable: boolean; textAvailable: boolean; missing: string[] }) {
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [exchange, setExchange] = useState<Exchange | null>(null);
+  const [speechNote, setSpeechNote] = useState<string | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [text, setText] = useState("");
+
+  const recorder = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const player = useRef<HTMLAudioElement | null>(null);
+  const discard = useRef(false);
+
+  const releaseMic = useCallback(() => {
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+  }, []);
+
+  const stopPlayback = useCallback(() => {
+    player.current?.pause();
+    if (player.current?.src.startsWith("blob:")) URL.revokeObjectURL(player.current.src);
+    player.current = null;
+  }, []);
+
+  useEffect(
+    () => () => {
+      discard.current = true;
+      abort.current?.abort();
+      if (recorder.current?.state === "recording") recorder.current.stop();
+      releaseMic();
+      stopPlayback();
+    },
+    [releaseMic, stopPlayback],
+  );
+
+  const speak = useCallback(
+    async (turnId: string, signal: AbortSignal) => {
+      setSpeechNote(null);
+      try {
+        const res = await fetch(`/api/voice/tts?turn=${encodeURIComponent(turnId)}`, { signal });
+        if (!res.ok) throw new Error(await apiMessage(res));
+        const url = URL.createObjectURL(await res.blob());
+        const audio = new Audio(url);
+        player.current = audio;
+        setPhase("speaking");
+        await new Promise<void>((resolve, reject) => {
+          audio.onended = () => resolve();
+          audio.onerror = () => reject(new Error("The reply could not be played."));
+          signal.addEventListener("abort", () => resolve(), { once: true });
+          audio.play().catch(reject);
+        });
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        if (!signal.aborted) setSpeechNote(`Saathi could not speak this reply: ${errorMessage(err)}`);
+      } finally {
+        player.current = null;
+      }
+    },
+    [],
+  );
+
+  const send = useCallback(
+    async (job: Pending) => {
+      setPending(job);
+      setError(null);
+      setPhase("thinking");
+      const ctrl = new AbortController();
+      abort.current = ctrl;
+      try {
+        const res = await fetch("/api/voice/turn", { method: "POST", body: job.body, headers: { "idempotency-key": job.key, ...job.headers }, signal: ctrl.signal });
+        if (!res.ok) throw new Error(await apiMessage(res));
+        const data = await res.json();
+        setPending(null);
+        if (data.status === "no_speech") {
+          setError(data.message);
+          setPhase("idle");
+          return;
+        }
+        setExchange({ transcript: data.transcript, reply: data.reply, language: data.language });
+        if (micAvailable) await speak(data.turnId, ctrl.signal);
+      } catch (err) {
+        if (!ctrl.signal.aborted) setError(errorMessage(err));
+        else setPending(null);
+      } finally {
+        if (abort.current === ctrl) abort.current = null;
+        setPhase("idle");
+      }
+    },
+    [micAvailable, speak],
+  );
+
+  const finishRecording = useCallback(async () => {
+    const parts = chunks.current;
+    chunks.current = [];
+    releaseMic();
+    if (discard.current || parts.length === 0) {
+      discard.current = false;
+      setPhase("idle");
+      return;
+    }
+    setPhase("thinking");
+    try {
+      const wav = await decodeToWav(new Blob(parts, { type: parts[0].type }));
+      const form = new FormData();
+      form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
+      await send({ key: crypto.randomUUID(), body: form });
+    } catch (err) {
+      setError(`Could not read the recording: ${errorMessage(err)}`);
+      setPhase("idle");
+    }
+  }, [releaseMic, send]);
+
+  async function startRecording() {
+    setError(null);
+    setSpeechNote(null);
+    setPending(null);
+    stopPlayback();
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("This browser cannot record audio. You can type your message below.");
+      return;
+    }
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      stream.current = media;
+      const rec = new MediaRecorder(media);
+      recorder.current = rec;
+      chunks.current = [];
+      discard.current = false;
+      rec.ondataavailable = (e) => e.data.size > 0 && chunks.current.push(e.data);
+      rec.onstop = () => void finishRecording();
+      rec.start();
+      stopTimer.current = setTimeout(() => rec.state === "recording" && rec.stop(), MAX_RECORD_MS);
+      setPhase("listening");
+    } catch (err) {
+      releaseMic();
+      setError(errorMessage(err));
+      setPhase("idle");
+    }
+  }
+
+  function cancel() {
+    discard.current = true;
+    abort.current?.abort();
+    if (recorder.current?.state === "recording") recorder.current.stop();
+    else discard.current = false;
+    releaseMic();
+    stopPlayback();
+    setPhase("idle");
+  }
+
+  function onTalk() {
+    if (phase === "idle") void startRecording();
+    else if (phase === "listening") recorder.current?.stop();
+    else if (phase === "speaking") cancel();
+  }
+
+  const talkLabel = { idle: "Talk", listening: "Tap to send", thinking: "Thinking…", speaking: "Stop" }[phase];
+  const status = {
+    idle: micAvailable ? "Tap Talk and speak in Telugu, Hindi or English." : `Voice needs ${missing.join(" and ")}.`,
+    listening: "Listening… tap again when you finish.",
+    thinking: "Saathi is thinking…",
+    speaking: "Saathi is speaking.",
+  }[phase];
+  const busy = phase !== "idle";
+
+  return (
+    <section className="card flex flex-col items-center gap-4 text-center" aria-labelledby="voice-heading">
+      <h2 id="voice-heading" className="sr-only">Talk to Saathi</h2>
+      <button
+        type="button"
+        onClick={onTalk}
+        disabled={!micAvailable || phase === "thinking"}
+        aria-pressed={phase === "listening"}
+        className={`h-40 w-40 rounded-full text-xl font-bold text-white disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-700 ${phase === "listening" ? "bg-red-700" : "bg-blue-800"}`}
+      >
+        {talkLabel}
+      </button>
+      <p id="voice-status" role="status" data-testid="voice-status" className="text-stone-700">{status}</p>
+      {busy && (
+        <button type="button" className="btn-secondary" onClick={cancel}>
+          Cancel
+        </button>
+      )}
+
+      <div aria-live="polite" className="w-full text-left" data-testid="exchange">
+        {exchange && (
+          <>
+            <p className="text-stone-600">You said</p>
+            <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
+            <p className="text-stone-600">Saathi</p>
+            <p lang={exchange.language} className="text-xl font-semibold" data-testid="reply">{exchange.reply}</p>
+          </>
+        )}
+        {speechNote && <p className="mt-2 text-amber-900" data-testid="speech-note">{speechNote}</p>}
+      </div>
+
+      {error && (
+        <div role="alert" className="w-full rounded-xl bg-red-50 p-3 text-left text-red-900" data-testid="voice-error">
+          <p>{error}</p>
+          {pending && !busy && (
+            <button type="button" className="btn-secondary mt-2" onClick={() => void send(pending)}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+
+      <form
+        className="flex w-full flex-col gap-2 text-left"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const message = text.trim();
+          if (!message || busy) return;
+          setText("");
+          stopPlayback();
+          void send({ key: crypto.randomUUID(), body: JSON.stringify({ text: message }), headers: { "content-type": "application/json" } });
+        }}
+      >
+        <label className="font-semibold" htmlFor="typed-message">Or type a message</label>
+        <div className="flex gap-2">
+          <input id="typed-message" className="min-h-12 flex-1 rounded-xl border-2 border-stone-500 px-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} disabled={!textAvailable} />
+          <button type="submit" className="btn-primary" disabled={!textAvailable || busy || !text.trim()}>
+            Send
+          </button>
+        </div>
+        {!textAvailable && <p className="text-sm text-stone-700">Typing also needs ANTHROPIC_API_KEY, which is not set.</p>}
+      </form>
+
+      <p className="text-sm text-stone-700">
+        In this version Saathi can chat, but it cannot save medicine reports or contact your family yet.
+      </p>
+    </section>
+  );
+}

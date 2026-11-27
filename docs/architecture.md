@@ -61,8 +61,28 @@ TypeScript 7 was deliberately not used, because Next 15 tooling targets TS 5.
 
 ## Provider status
 - `GET /api/health` reports `db` plus each provider's `{configured, verified, label}`.
-- A key that's set gives `configured: true`, `verified: false`, label `"configured — connectivity not verified"`. `verified` becomes true only after a real connectivity check, which is Phase 2.
+- A key that's set gives `configured: true`, `verified: false`, label `"configured — connectivity not verified"`.
+- `POST /api/providers/verify` (any signed-in device, 6 per hour per household) makes tiny real calls: a one-word Claude reply, a Sarvam transcription of 0.2 s of silence, and a Sarvam synthesis of "ok". Only if they succeed does the status become `verified <timestamp>`. A failure shows a safe message such as `Sarvam rejected the request (401).`
+- The result is kept in server memory, so `verified` means "verified since this server process started". A removed key always shows "key not set".
 - A missing key never throws.
+
+## Voice turn (Phase 2)
+```
+elder taps Talk → MediaRecorder → decode → 16 kHz mono WAV (browser)
+POST /api/voice/turn  (multipart "audio" or JSON {text}; Idempotency-Key header)
+  1. role = elder; replay if this elder already stored this key (no provider call, no rate-limit spend)
+  2. rate limits: 60 / household / hour, DAILY_VOICE_TURN_CAP / day globally
+  3. Sarvam saaras:v4, language_code=unknown → transcript + detected language
+     (language outside te/hi/en → the household's language)
+  4. empty transcript → fixed "I couldn't hear you" text, nothing stored, no Claude call
+  5. Claude (claude-haiku-5-5, effort low, thinking off) with the last 8 stored messages
+  6. one transaction: store elder turn + assistant turn (+ a care event holding ids only)
+GET /api/voice/tts?turn=<id>  → Sarvam bulbul:v3 speaks the stored reply (owner only)
+```
+- Raw audio is never stored. Transcripts are stored as `conversation_turns`; the shared `care_events` feed never contains what was said.
+- Phase 2 has **no care tools**: nothing in this path can create medicine, wellness or alert records. Medication parsing starts in Phase 3.
+- Providers sit behind small interfaces (`SttProvider`, `TtsProvider`, `ChatProvider` in `src/server/providers/types.ts`). Tests inject stubs; there is no "fake mode" in the running app.
+- Errors map to: `503 provider_not_configured` (names the missing key), `502 provider_rejected` or `provider_unavailable`, `504 provider_timeout`, `499 cancelled`.
 
 ## Realtime (planned, Phase 4)
 - Clients will poll `care_events` by cursor every ~2 s, plus on focus. This works the same on Docker and serverless hosts.

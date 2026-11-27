@@ -3,10 +3,16 @@ import { defineConfig, devices } from "@playwright/test";
 export const E2E_DATABASE_URL =
   process.env.E2E_DATABASE_URL ?? "postgres://saathi:saathi_local_dev@localhost:54329/saathi_e2e";
 const PORT = 3100;
-// E2E_BASE_URL targets an already-running server (e.g. the Docker stack) instead of starting one.
+const VOICE_PORT = 3101;
+// E2E_BASE_URL targets an already-running server (e.g. the Docker stack) instead of starting servers.
 // It must point at a disposable database: the suite truncates E2E_DATABASE_URL.
 const EXTERNAL = process.env.E2E_BASE_URL;
 export const BASE_URL = EXTERNAL ?? `http://localhost:${PORT}`;
+// A second server with PLACEHOLDER keys, only so the elder page renders its microphone UI.
+// Its browser calls to /api/voice/* are intercepted by the tests; no provider is ever contacted.
+export const VOICE_UI_BASE_URL = `http://localhost:${VOICE_PORT}`;
+
+const serverCommand = (port: number) => `node scripts/create-db.mjs && node scripts/migrate.mjs && npx next start -p ${port}`;
 
 // Default: runs the production build (`npm run build` first) against a disposable saathi_e2e
 // database, with AI keys forced empty so the keyless path is what gets tested.
@@ -16,13 +22,35 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: { baseURL: BASE_URL, trace: "retain-on-failure" },
-  // PLAYWRIGHT_CHANNEL=msedge (or chrome) reuses an installed browser instead of Playwright's download.
-  projects: [{ name: "mobile-chromium", use: { ...devices["Pixel 7"], channel: process.env.PLAYWRIGHT_CHANNEL || undefined } }],
-  webServer: EXTERNAL ? undefined : {
-    command: `node scripts/create-db.mjs && node scripts/migrate.mjs && npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}/api/health`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: { DATABASE_URL: E2E_DATABASE_URL, ANTHROPIC_API_KEY: "", SARVAM_API_KEY: "" },
-  },
+  projects: [
+    {
+      name: "mobile-chromium",
+      use: {
+        ...devices["Pixel 7"],
+        // PLAYWRIGHT_CHANNEL=msedge (or chrome) reuses an installed browser instead of Playwright's download.
+        channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+        permissions: ["microphone"],
+        // Chromium's built-in fake microphone (a test tone). Real-microphone checks are manual and reported separately.
+        launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] },
+      },
+    },
+  ],
+  webServer: EXTERNAL
+    ? undefined
+    : [
+        {
+          command: serverCommand(PORT),
+          url: `http://localhost:${PORT}/api/health`,
+          reuseExistingServer: false,
+          timeout: 120_000,
+          env: { DATABASE_URL: E2E_DATABASE_URL, ANTHROPIC_API_KEY: "", SARVAM_API_KEY: "" },
+        },
+        {
+          command: `npx next start -p ${VOICE_PORT}`,
+          url: `${VOICE_UI_BASE_URL}/api/health`,
+          reuseExistingServer: false,
+          timeout: 120_000,
+          env: { DATABASE_URL: E2E_DATABASE_URL, ANTHROPIC_API_KEY: "placeholder-not-a-real-key", SARVAM_API_KEY: "placeholder-not-a-real-key" },
+        },
+      ],
 });

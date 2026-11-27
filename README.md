@@ -2,7 +2,7 @@
 
 A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "Build for Bharat" hackathon (Round 2).
 
-> **Status:** Phase 1 (foundation). Voice conversation is **not** available in this build. All data is synthetic. This is not a medical device or an emergency service.
+> **Status:** Phase 2 (voice) code is in, but it has **not yet been tested against the real Sarvam and Claude services or a real microphone**. Saathi can chat by voice or text; it **cannot save medicine reports or contact family yet** (Phase 3). All data is synthetic. This is not a medical device or an emergency service.
 
 ## Quick start (Docker)
 ```bash
@@ -16,6 +16,19 @@ Open http://localhost:3000. No API keys are needed. The status panel shows `SARV
 4. On the elder screen, choose **Yes, share with my family**. The caregiver view then shows the medicine schedule. Before consent, it shows nothing.
 
 **Health check:** `curl http://localhost:3000/api/health`
+
+## Voice setup (optional; the app starts without it)
+Put your keys in a local `.env` file (git-ignored; see `.env.example`). Never commit keys or paste them into chat or screenshots.
+
+| Variable | Needed for | Default |
+|---|---|---|
+| `SARVAM_API_KEY` | speaking to Saathi and hearing replies (speech-to-text and text-to-speech) | none: voice is disabled with "key not set" |
+| `ANTHROPIC_API_KEY` | Saathi's replies, including the typed fallback | none: disabled with "key not set" |
+| `CLAUDE_MODEL` | override the model | `claude-haiku-5-5` |
+| `SARVAM_TTS_SPEAKER` | override the Sarvam voice | `shubh` |
+| `DAILY_VOICE_TURN_CAP` | global cap on voice turns per day (cost guard) | `500` |
+
+A key being present only shows as "configured". To confirm it works, sign in as the caregiver and press **Check Sarvam and Claude connection**; the status shows "verified" only after real calls succeed. The microphone works on `localhost` or over HTTPS only (not on a phone via a plain LAN IP).
 
 **Ports** can be overridden with `APP_PORT` (default 3000) and `DB_PORT` (default 54329, bound to 127.0.0.1).
 
@@ -32,9 +45,9 @@ npm run dev
 | Command | What it covers |
 |---|---|
 | `npm run lint` and `npm run typecheck` | Static checks |
-| `npm run test:unit` | Provider status, tokens, cookie flags |
+| `npm run test:unit` | Provider status and verification, tokens, cookie flags, WAV encoding, Sarvam and Claude request shapes (stubbed `fetch`), language fallback, prompt safety rules |
 | `npm run test:integration` | Real Postgres, disposable `saathi_test` database: constraints, household isolation, invites, sessions, consent, rate limits. Needs `docker compose up -d db`. |
-| `npm run build` then `npm run test:e2e` | Playwright against the production build and a disposable `saathi_e2e` database, with AI keys forced empty |
+| `npm run build` then `npm run test:e2e` | Playwright against the production build and a disposable `saathi_e2e` database. The main server has AI keys forced empty; a second server with **placeholder** keys renders the microphone UI, which is tested with Chromium's fake microphone and mocked `/api/voice/*` responses (no real provider is contacted). |
 
 If Playwright's own Chromium isn't installed, add `PLAYWRIGHT_CHANNEL=msedge` (or `chrome`) to use an installed browser.
 

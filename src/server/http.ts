@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { AppError } from "@/server/errors";
+import { ProviderError } from "@/server/providers/types";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
 import { resolveSession, SESSION_TTL_DAYS, type Role, type SessionUser } from "@/server/auth/sessions";
 
@@ -50,13 +51,18 @@ export function apiError(status: number, code: string, message: string, headers?
 }
 
 /** Wraps a route: origin check on mutations, AppError/zod mapping, no internal details leaked. */
-export function route<C>(handler: (req: NextRequest, ctx: C) => Promise<NextResponse>) {
+export function route<C>(handler: (req: NextRequest, ctx: C) => Promise<Response>) {
   return async (req: NextRequest, ctx: C) => {
     try {
       if (req.method !== "GET" && req.method !== "HEAD") assertSameOrigin(req);
       return await handler(req, ctx);
     } catch (err) {
       if (err instanceof AppError) return apiError(err.status, err.code, err.message);
+      if (err instanceof ProviderError) {
+        const mapped = { not_configured: [503, "provider_not_configured"], rejected: [502, "provider_rejected"], unavailable: [502, "provider_unavailable"], timeout: [504, "provider_timeout"], aborted: [499, "cancelled"] } as const;
+        const [status, code] = mapped[err.kind];
+        return apiError(status, code, err.message);
+      }
       if (err instanceof ZodError || err instanceof SyntaxError) return apiError(400, "bad_request", "Invalid request.");
       console.error("[api] unhandled error", err instanceof Error ? err.message : err);
       return apiError(500, "internal", "Something went wrong.");
