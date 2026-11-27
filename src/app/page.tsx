@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { currentProviderStatus } from "@/server/env";
+import { selectLlm } from "@/server/providers";
 import { currentUser } from "@/server/http";
 import { PairForm, StartDemoButton } from "./ui/actions";
 
@@ -8,10 +9,12 @@ export const dynamic = "force-dynamic";
 const PROVIDERS = [
   { key: "sarvam", name: "Sarvam AI (speech)", env: "SARVAM_API_KEY" },
   { key: "anthropic", name: "Claude API (understanding)", env: "ANTHROPIC_API_KEY" },
+  { key: "gemini", name: "Gemini API (understanding)", env: "GEMINI_API_KEY" },
 ] as const;
 
 export default async function Home() {
   const providers = currentProviderStatus();
+  const llm = selectLlm();
   // The landing page must render even when the database is down.
   const user = await currentUser().catch(() => null);
 
@@ -29,7 +32,10 @@ export default async function Home() {
             const s = providers[p.key];
             return (
               <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{p.name}</span>
+                <span>
+                  {p.name}
+                  {llm.provider === p.key && <strong className="ml-2 text-sm text-blue-900">(in use)</strong>}
+                </span>
                 <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.verified ? "bg-green-100 text-green-900" : s.configured ? "bg-amber-100 text-amber-950" : "bg-red-100 text-red-900"}`}>
                   {s.configured ? s.label : `${p.env} not set`}
                 </span>
@@ -38,7 +44,7 @@ export default async function Home() {
           })}
         </ul>
         <p className="mt-3 text-sm text-stone-700">
-          Voice needs both keys. &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
+          Voice needs Sarvam plus one conversation provider (Claude or Gemini; set LLM_PROVIDER to choose). &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
         </p>
       </section>
 

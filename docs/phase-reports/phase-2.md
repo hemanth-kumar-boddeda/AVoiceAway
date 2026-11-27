@@ -2,6 +2,8 @@
 
 **Date:** 2026-11-27. **Branch:** `phase-2-voice` (cut from `phase-1-foundation`), **not committed**.
 
+**Update:** live verification with real Sarvam and Gemini was done afterwards; see `phase-2-live.md`. The text below describes the state before that run.
+
 **Status: code complete and tested without real keys. NOT verified against real Sarvam or Claude, and NOT tested with a real microphone.** No API keys were available in this session, so every provider call in the tests goes to a stub or a mocked response. Do not read the passing tests as proof that the live voice path works. See "Not verified" below.
 
 ## What was built

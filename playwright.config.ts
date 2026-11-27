@@ -12,6 +12,10 @@ export const BASE_URL = EXTERNAL ?? `http://localhost:${PORT}`;
 // Its browser calls to /api/voice/* are intercepted by the tests; no provider is ever contacted.
 export const VOICE_UI_BASE_URL = `http://localhost:${VOICE_PORT}`;
 
+// next start reads the developer's .env, so every provider variable is set explicitly (blank = not set).
+const NO_PROVIDERS = { ANTHROPIC_API_KEY: "", SARVAM_API_KEY: "", GEMINI_API_KEY: "", LLM_PROVIDER: "", CLAUDE_MODEL: "", GEMINI_MODEL: "", SARVAM_TTS_SPEAKER: "", DAILY_VOICE_TURN_CAP: "" };
+const PLACEHOLDER_PROVIDERS = { ...NO_PROVIDERS, ANTHROPIC_API_KEY: "placeholder-not-a-real-key", SARVAM_API_KEY: "placeholder-not-a-real-key" };
+
 const serverCommand = (port: number) => `node scripts/create-db.mjs && node scripts/migrate.mjs && npx next start -p ${port}`;
 
 // Default: runs the production build (`npm run build` first) against a disposable saathi_e2e
@@ -43,14 +47,14 @@ export default defineConfig({
           url: `http://localhost:${PORT}/api/health`,
           reuseExistingServer: false,
           timeout: 120_000,
-          env: { DATABASE_URL: E2E_DATABASE_URL, ANTHROPIC_API_KEY: "", SARVAM_API_KEY: "" },
+          env: { DATABASE_URL: E2E_DATABASE_URL, ...NO_PROVIDERS },
         },
         {
           command: `npx next start -p ${VOICE_PORT}`,
           url: `${VOICE_UI_BASE_URL}/api/health`,
           reuseExistingServer: false,
           timeout: 120_000,
-          env: { DATABASE_URL: E2E_DATABASE_URL, ANTHROPIC_API_KEY: "placeholder-not-a-real-key", SARVAM_API_KEY: "placeholder-not-a-real-key" },
+          env: { DATABASE_URL: E2E_DATABASE_URL, ...PLACEHOLDER_PROVIDERS },
         },
       ],
 });

@@ -9,7 +9,7 @@ export type ProviderStatus = {
 };
 
 type Env = Record<string, string | undefined>;
-type Verifications = Partial<Record<"sarvam" | "anthropic", VerificationResult>>;
+type Verifications = Partial<Record<"sarvam" | "anthropic" | "gemini", VerificationResult>>;
 
 function status(value: string | undefined, result?: VerificationResult): ProviderStatus {
   if (!value?.trim()) return { configured: false, verified: false, label: "key not set" };
@@ -23,6 +23,7 @@ export function providerStatus(env: Env = process.env, verifications: Verificati
   return {
     sarvam: status(env.SARVAM_API_KEY, verifications.sarvam),
     anthropic: status(env.ANTHROPIC_API_KEY, verifications.anthropic),
+    gemini: status(env.GEMINI_API_KEY, verifications.gemini),
   };
 }
 

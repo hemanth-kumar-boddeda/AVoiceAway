@@ -141,7 +141,7 @@ export function RevokeDeviceButton({ sessionId, label }: { sessionId: string; la
   );
 }
 
-type ProviderLabels = Record<"sarvam" | "anthropic", { configured: boolean; verified: boolean; label: string }>;
+type ProviderLabels = Record<"sarvam" | "anthropic" | "gemini", { configured: boolean; verified: boolean; label: string }>;
 
 /** Runs the real connectivity check (a few tiny calls) and shows what each provider answered. */
 export function VerifyProvidersButton() {
@@ -156,6 +156,7 @@ export function VerifyProvidersButton() {
         <ul aria-live="polite" data-testid="verify-result" className="text-sm">
           <li>Sarvam (speech): {result.sarvam.label}</li>
           <li>Claude (understanding): {result.anthropic.label}</li>
+          <li>Gemini (understanding): {result.gemini.label}</li>
         </ul>
       )}
       {errorView}

@@ -15,3 +15,32 @@ function match(code: string | null | undefined): VoiceLanguage | null {
 export function resolveLanguage(detected: string | null | undefined, fallback: string): VoiceLanguage {
   return match(detected) ?? match(fallback) ?? "en-IN";
 }
+
+/**
+ * Language by writing system. Telugu and Devanagari letters identify Telugu and Hindi; Latin letters cannot
+ * (English, romanized Telugu and romanized Hindi look alike), so Latin text returns null: "not detected".
+ */
+export function languageFromScript(text: string): VoiceLanguage | null {
+  let telugu = 0;
+  let devanagari = 0;
+  let latin = 0;
+  for (const ch of text) {
+    if (/[ఀ-౿]/.test(ch)) telugu++;
+    else if (/[ऀ-ॿ]/.test(ch)) devanagari++;
+    else if (/[A-Za-z]/.test(ch)) latin++;
+  }
+  if (telugu === 0 && devanagari === 0) return null;
+  if (telugu >= devanagari && telugu >= latin) return "te-IN";
+  if (devanagari > telugu && devanagari >= latin) return "hi-IN";
+  return null;
+}
+
+const DIRECTIVE_TARGET: Record<VoiceLanguage, string> = { "te-IN": "Telugu, in Telugu script", "hi-IN": "Hindi, in Devanagari script", "en-IN": "English" };
+
+/**
+ * Appended to the latest message sent to the model (never stored). Live testing showed a system-prompt rule alone
+ * lets earlier turns in another language pull the reply into that language; a reminder next to the message does not.
+ */
+export function replyDirective(language: VoiceLanguage | null): string {
+  return language ? `[Reply in ${DIRECTIVE_TARGET[language]}.]` : "[Reply in the same language as the message above.]";
+}

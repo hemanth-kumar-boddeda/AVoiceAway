@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/server/db";
 import { currentProviderStatus } from "@/server/env";
+import { selectLlm } from "@/server/providers";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function GET() {
     db = "unavailable";
   }
   return NextResponse.json(
-    { status: db === "ok" ? "ok" : "degraded", db, providers: currentProviderStatus() },
+    { status: db === "ok" ? "ok" : "degraded", db, providers: currentProviderStatus(), llm: selectLlm() },
     { status: db === "ok" ? 200 : 503, headers: { "cache-control": "no-store" } },
   );
 }

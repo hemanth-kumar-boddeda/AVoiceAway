@@ -28,6 +28,15 @@ describe("verifyProviders", () => {
   });
 });
 
+describe("verifyProviders with Gemini as the chat provider", () => {
+  it("reports the chat result under the chosen provider name", async () => {
+    const result = await verifyProviders(ok, "gemini");
+    expect(result.gemini).toMatchObject({ ok: true });
+    expect(result).not.toHaveProperty("anthropic");
+    expect(result.sarvam).toMatchObject({ ok: true });
+  });
+});
+
 describe("providerStatus with verification results", () => {
   const keys = { SARVAM_API_KEY: "x", ANTHROPIC_API_KEY: "y" };
 

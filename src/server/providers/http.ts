@@ -1,6 +1,6 @@
 import { ProviderError, type ProviderName } from "./types";
 
-const DISPLAY: Record<ProviderName, string> = { sarvam: "Sarvam", anthropic: "Anthropic" };
+const DISPLAY: Record<ProviderName, string> = { sarvam: "Sarvam", anthropic: "Anthropic", gemini: "Gemini" };
 
 /**
  * One place that turns fetch failures into ProviderErrors: caller cancel, timeout, network, HTTP status.
@@ -25,6 +25,7 @@ export async function providerFetch(
     throw new ProviderError(provider, "unavailable", `${name} could not be reached.`);
   }
   if (res.ok) return res;
+  if (res.status === 429) throw new ProviderError(provider, "unavailable", `${name} is busy (rate limit reached). Please wait a minute and try again.`);
   const rejected = [400, 401, 403, 404, 422].includes(res.status);
   throw new ProviderError(provider, rejected ? "rejected" : "unavailable", rejected ? `${name} rejected the request (${res.status}).` : `${name} is unavailable (${res.status}).`);
 }

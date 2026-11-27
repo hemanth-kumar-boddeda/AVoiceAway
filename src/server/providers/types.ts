@@ -1,4 +1,5 @@
-export type ProviderName = "sarvam" | "anthropic";
+export type ProviderName = "sarvam" | "anthropic" | "gemini";
+export type LlmName = "anthropic" | "gemini";
 
 /**
  * kind: not_configured (no key), rejected (the provider refused this request — bad key, bad input),

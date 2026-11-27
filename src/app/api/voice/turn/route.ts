@@ -22,7 +22,7 @@ export const POST = route(async (req) => {
 
   let input: { wav: Uint8Array } | { text: string };
   if ((req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
-    requireConfigured(["sarvam", "anthropic"]);
+    requireConfigured(["sarvam", "llm"]);
     const file = (await req.formData()).get("audio");
     if (!(file instanceof File) || file.size === 0 || file.size > MAX_BODY_BYTES) throw new AppError(400, "bad_audio", "Send a WAV recording in the 'audio' field.");
     const wav = new Uint8Array(await file.arrayBuffer());
@@ -34,7 +34,7 @@ export const POST = route(async (req) => {
     }
     input = { wav };
   } else {
-    requireConfigured(["anthropic"]);
+    requireConfigured(["llm"]);
     input = { text: TextBody.parse(await req.json()).text };
   }
 

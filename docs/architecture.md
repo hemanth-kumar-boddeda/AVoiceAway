@@ -81,6 +81,9 @@ GET /api/voice/tts?turn=<id>  → Sarvam bulbul:v3 speaks the stored reply (owne
 ```
 - Raw audio is never stored. Transcripts are stored as `conversation_turns`; the shared `care_events` feed never contains what was said.
 - Phase 2 has **no care tools**: nothing in this path can create medicine, wellness or alert records. Medication parsing starts in Phase 3.
+- **Conversation provider is selectable:** `LLM_PROVIDER=anthropic|gemini` (`selectLlm()` in `src/server/providers/index.ts`). Unset means the first provider with a key (Anthropic preferred). An explicit choice whose key is missing fails with that key's name; it never falls back silently. Both adapters implement the same `ChatProvider` interface.
+- **Gemini adapter** (`gemini.ts`): `POST /v1beta/models/{model}:generateContent`, key in the `x-goog-api-key` header (never the URL), `systemInstruction`, `thinkingConfig.thinkingLevel: MINIMAL`. It uses `generateContent`, which Google calls "legacy but fully supported"; Google's newer Interactions API is the recommended path for new work, but its stateless multi-turn request and response shapes were not documented clearly enough to build against, while `generateContent` was proven live.
+- **Language rules:** detected language comes from Sarvam for speech. Typed text gets a language only from its script (Telugu or Devanagari letters); Latin text is "not detected" and the prompt says so. The spoken language of a reply follows the reply's own script (Telugu, Devanagari, else English), so an English question may be answered in Telugu and still be spoken correctly.
 - Providers sit behind small interfaces (`SttProvider`, `TtsProvider`, `ChatProvider` in `src/server/providers/types.ts`). Tests inject stubs; there is no "fake mode" in the running app.
 - Errors map to: `503 provider_not_configured` (names the missing key), `502 provider_rejected` or `provider_unavailable`, `504 provider_timeout`, `499 cancelled`.
 

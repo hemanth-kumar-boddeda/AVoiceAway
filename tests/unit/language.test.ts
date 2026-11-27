@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveLanguage } from "@/server/voice/language";
+import { languageFromScript, replyDirective, resolveLanguage } from "@/server/voice/language";
 
 describe("resolveLanguage", () => {
   it("keeps supported detected languages", () => {
@@ -20,5 +20,35 @@ describe("resolveLanguage", () => {
 
   it("ends at English when even the fallback is unsupported", () => {
     expect(resolveLanguage("ta-IN", "ta-IN")).toBe("en-IN");
+  });
+});
+
+describe("languageFromScript", () => {
+  it("recognises Telugu and Devanagari text", () => {
+    expect(languageFromScript("నమస్తే, మీరు ఎలా ఉన్నారు?")).toBe("te-IN");
+    expect(languageFromScript("नमस्ते, आप कैसे हैं?")).toBe("hi-IN");
+  });
+
+  it("goes by the majority script when English words are mixed in", () => {
+    expect(languageFromScript("నేను మార్నింగ్ BP tablet వేసుకున్నా, టైర్డ్ గా ఉంది")).toBe("te-IN");
+  });
+
+  it("returns null for Latin text (English, Tenglish and Hinglish cannot be told apart by script), empty text and digits", () => {
+    expect(languageFromScript("I took my tablet")).toBeNull();
+    expect(languageFromScript("Nenu morning BP tablet vesukunna")).toBeNull();
+    expect(languageFromScript("")).toBeNull();
+    expect(languageFromScript("112 !!!")).toBeNull();
+  });
+});
+
+describe("replyDirective", () => {
+  it("names the language and script for detected languages", () => {
+    expect(replyDirective("en-IN")).toBe("[Reply in English.]");
+    expect(replyDirective("te-IN")).toBe("[Reply in Telugu, in Telugu script.]");
+    expect(replyDirective("hi-IN")).toBe("[Reply in Hindi, in Devanagari script.]");
+  });
+
+  it("falls back to 'same language as the message' when nothing was detected", () => {
+    expect(replyDirective(null)).toBe("[Reply in the same language as the message above.]");
   });
 });

@@ -2,7 +2,7 @@
   "name": "saathi-voice-care",
   "version": "0.1.0",
   "private": true,
-  "description": "Saathi — Always a voice away. Voice-first eldercare prototype.",
+  "description": "Saathi \u2014 Always a voice away. Voice-first eldercare prototype.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -18,7 +18,8 @@
     "test": "npm run test:unit",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:live": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

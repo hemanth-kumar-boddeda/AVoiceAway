@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { appendCareEvent } from "@/server/events";
 import { consumeRateLimit } from "@/server/rate-limit";
 import type { ChatMessage, TtsProvider, VoiceProviders } from "@/server/providers/types";
-import { resolveLanguage, type VoiceLanguage } from "./language";
+import { languageFromScript, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
 import { buildSystemPrompt } from "./prompt";
 
 export type { VoiceProviders };
@@ -20,7 +20,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
 };
 
 export type TurnResult =
-  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; reply: string; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
+  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
 
 // Fixed text, not model output: used when nothing intelligible was heard.
@@ -42,7 +42,8 @@ async function findReplay(elderId: string, idempotencyKey: string) {
     status: "ok" as const,
     turnId: assistantTurn.id,
     transcript: elderTurn.text,
-    language: resolveLanguage(assistantTurn.language, "en-IN"),
+    language: resolveLanguage(elderTurn.language, "en-IN"),
+    replyLanguage: resolveLanguage(assistantTurn.language, "en-IN"),
     reply: assistantTurn.text,
     replayed: true,
     latencyMs: (assistantTurn.latencyMs ?? {}) as { stt?: number; llm?: number },
@@ -94,7 +95,8 @@ export async function runVoiceTurn(args: {
   const startedAt = new Date();
   const latency: { stt?: number; llm?: number } = {};
   let transcript: string;
-  let language: VoiceLanguage;
+  // null = the language could not be detected (typed Latin text): never guess the household language for it.
+  let language: VoiceLanguage | null;
   if ("wav" in input) {
     const t0 = performance.now();
     const heard = await providers.stt.transcribe(input.wav, { signal });
@@ -103,18 +105,25 @@ export async function runVoiceTurn(args: {
     language = resolveLanguage(heard.languageCode, elder.preferredLanguage);
   } else {
     transcript = input.text.trim();
-    language = resolveLanguage(null, elder.preferredLanguage);
+    language = languageFromScript(transcript);
   }
-  if (!transcript) return { status: "no_speech", language, message: NO_SPEECH[language] };
+  if (!transcript) {
+    const fallback = language ?? resolveLanguage(null, elder.preferredLanguage);
+    return { status: "no_speech", language: fallback, message: NO_SPEECH[fallback] };
+  }
 
   const history = await loadHistory(actor.userId);
   const t1 = performance.now();
   const reply = await providers.chat.reply({
     system: buildSystemPrompt({ elderName: elder.displayName, language }),
-    messages: [...history, { role: "user", content: transcript }],
+    messages: [...history, { role: "user", content: `${transcript}
+
+${replyDirective(language)}` }],
     signal,
   });
   latency.llm = Math.round(performance.now() - t1);
+  // The spoken language follows the reply's own script, not the input's: an English question may get a Telugu answer.
+  const replyLanguage = languageFromScript(reply) ?? "en-IN";
 
   const stored = await db.transaction(async (tx) => {
     const [elderTurn] = await tx
@@ -126,10 +135,10 @@ export async function runVoiceTurn(args: {
     const repliedAt = new Date(Math.max(Date.now(), startedAt.getTime() + 1));
     const [assistantTurn] = await tx
       .insert(schema.conversationTurns)
-      .values({ householdId: actor.householdId, elderId: actor.userId, role: "assistant", text: reply, language, idempotencyKey, latencyMs: latency, createdAt: repliedAt })
+      .values({ householdId: actor.householdId, elderId: actor.userId, role: "assistant", text: reply, language: replyLanguage, idempotencyKey, latencyMs: latency, createdAt: repliedAt })
       .returning({ id: schema.conversationTurns.id });
     // Ids and language only: the words themselves never go into the shared event feed.
-    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language } });
+    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language: replyLanguage } });
     return assistantTurn.id;
   });
 
@@ -138,7 +147,7 @@ export async function runVoiceTurn(args: {
     if (winner) return winner;
     throw new AppError(409, "turn_in_progress", "This message is already being processed.");
   }
-  return { status: "ok", turnId: stored, transcript, language, reply, replayed: false, latencyMs: latency };
+  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, replayed: false, latencyMs: latency };
 }
 
 /** Speaks a stored assistant reply. Only the elder who owns the turn can fetch it; anything else is "not found". */

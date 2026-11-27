@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { CARE_SHARING_CONSENT } from "@/server/consent";
 import { providerStatus } from "@/server/env";
+import { selectLlm } from "@/server/providers";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
 import { ConsentToggle, SignOutButton } from "../ui/actions";
@@ -14,7 +15,8 @@ export default async function ElderPage() {
   if (user.role !== "elder") redirect("/caregiver");
   const overview = await getHouseholdOverview(user);
   const providers = providerStatus();
-  const missing = [!providers.sarvam.configured && "SARVAM_API_KEY", !providers.anthropic.configured && "ANTHROPIC_API_KEY"].filter(Boolean) as string[];
+  const llm = selectLlm();
+  const missing = [!providers.sarvam.configured && "SARVAM_API_KEY not set", !llm.provider && llm.problem].filter(Boolean) as string[];
 
   return (
     <>
@@ -22,7 +24,7 @@ export default async function ElderPage() {
         <h1 className="text-3xl font-bold">Namaste, {user.displayName}</h1>
       </header>
 
-      <VoicePanel micAvailable={missing.length === 0} textAvailable={providers.anthropic.configured} missing={missing.map((m) => `${m} not set`)} />
+      <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} />
 
       <section className="card flex flex-col gap-3" aria-labelledby="consent-heading">
         <h2 id="consent-heading" className="text-lg font-bold">Sharing with family</h2>

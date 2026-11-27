@@ -28,6 +28,12 @@ services:
       # Empty by default: the app starts and reports "key not set".
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-}
+      DAILY_VOICE_TURN_CAP: ${DAILY_VOICE_TURN_CAP:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     restart: unless-stopped

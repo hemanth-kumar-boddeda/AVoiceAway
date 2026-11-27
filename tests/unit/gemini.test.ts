@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { createGeminiChat } from "@/server/providers/gemini";
+import { ProviderError } from "@/server/providers/types";
+
+type Call = { url: string; init: RequestInit };
+function fakeFetch(respond: () => Response) {
+  const calls: Call[] = [];
+  const f = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return respond();
+  }) as typeof fetch;
+  return { f, calls };
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const reply = (text: string) => ({ candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }] });
+const input = { system: "be kind", messages: [{ role: "user" as const, content: "hi" }] };
+
+describe("rate limiting", () => {
+  it("explains a 429 as a rate limit the user can wait out, for any provider", async () => {
+    const { f } = fakeFetch(() => json({ error: { message: "quota" } }, 429));
+    const err = await createGeminiChat({ apiKey: "k", fetch: f }).reply(input).catch((e) => e);
+    expect(err).toMatchObject({ provider: "gemini", kind: "unavailable", message: "Gemini is busy (rate limit reached). Please wait a minute and try again." });
+  });
+});
+
+describe("Gemini chat adapter", () => {
+  it("sends a generateContent request with the key in a header, never in the URL", async () => {
+    const { f, calls } = fakeFetch(() => json(reply("నమస్తే అమ్మా")));
+    const text = await createGeminiChat({ apiKey: "test-key-123", fetch: f }).reply({
+      system: "be kind",
+      messages: [
+        { role: "user", content: "hi" },
+        { role: "assistant", content: "hello" },
+        { role: "user", content: "how are you" },
+      ],
+    });
+
+    expect(text).toBe("నమస్తే అమ్మా");
+    expect(calls[0].url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
+    expect(calls[0].url).not.toContain("test-key-123");
+    const headers = calls[0].init.headers as Record<string, string>;
+    expect(headers["x-goog-api-key"]).toBe("test-key-123");
+    expect(headers["content-type"]).toBe("application/json");
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.systemInstruction).toEqual({ parts: [{ text: "be kind" }] });
+    expect(body.contents).toEqual([
+      { role: "user", parts: [{ text: "hi" }] },
+      { role: "model", parts: [{ text: "hello" }] },
+      { role: "user", parts: [{ text: "how are you" }] },
+    ]);
+    expect(body.generationConfig.maxOutputTokens).toBeGreaterThan(0);
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: "MINIMAL" });
+  });
+
+  it("uses GEMINI_MODEL when provided", async () => {
+    const { f, calls } = fakeFetch(() => json(reply("ok")));
+    await createGeminiChat({ apiKey: "k", fetch: f, model: "gemini-3.8-flash" }).reply(input);
+    expect(calls[0].url).toContain("/models/gemini-3.8-flash:generateContent");
+  });
+
+  it("joins text parts and drops thought parts", async () => {
+    const { f } = fakeFetch(() => json({ candidates: [{ content: { parts: [{ text: "secret reasoning", thought: true }, { text: "a" }, { text: "b" }] } }] }));
+    expect(await createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).toBe("a b");
+  });
+
+  it("returns text even when the answer was cut off by the token limit", async () => {
+    const { f } = fakeFetch(() => json({ candidates: [{ content: { parts: [{ text: "partial" }] }, finishReason: "MAX_TOKENS" }] }));
+    expect(await createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).toBe("partial");
+  });
+
+  it("treats a blocked prompt as rejected, with the reason", async () => {
+    const { f } = fakeFetch(() => json({ promptFeedback: { blockReason: "SAFETY" } }));
+    await expect(createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).rejects.toMatchObject({ provider: "gemini", kind: "rejected", message: "Gemini blocked this request (SAFETY)." });
+  });
+
+  it("treats a candidate stopped for safety with no text as rejected", async () => {
+    const { f } = fakeFetch(() => json({ candidates: [{ finishReason: "SAFETY" }] }));
+    await expect(createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).rejects.toMatchObject({ kind: "rejected" });
+  });
+
+  it("treats a reply with no text as unavailable", async () => {
+    const { f } = fakeFetch(() => json({ candidates: [{ content: { parts: [] }, finishReason: "STOP" }] }));
+    await expect(createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).rejects.toMatchObject({ kind: "unavailable" });
+  });
+
+  it.each([
+    [400, "rejected"],
+    [401, "rejected"],
+    [403, "rejected"],
+    [404, "rejected"],
+    [429, "unavailable"],
+    [503, "unavailable"],
+  ])("maps HTTP %i to %s without leaking the key", async (status, kind) => {
+    const { f } = fakeFetch(() => json({ error: { message: "x" } }, status));
+    const err = await createGeminiChat({ apiKey: "secret-key-123", fetch: f }).reply(input).catch((e) => e);
+    expect(err).toBeInstanceOf(ProviderError);
+    expect(err).toMatchObject({ provider: "gemini", kind });
+    expect(String(err.message)).toContain("Gemini");
+    expect(String(err.message)).not.toContain("secret-key-123");
+  });
+});

@@ -21,7 +21,9 @@ test("health reports database ok and both providers 'key not set'", async ({ req
     providers: {
       sarvam: { configured: false, verified: false, label: "key not set" },
       anthropic: { configured: false, verified: false, label: "key not set" },
+      gemini: { configured: false, verified: false, label: "key not set" },
     },
+    llm: { provider: null, problem: "ANTHROPIC_API_KEY or GEMINI_API_KEY not set" },
   });
 });
 
@@ -30,6 +32,7 @@ test("landing renders without keys and says so", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Saathi" })).toBeVisible();
   await expect(page.getByTestId("provider-sarvam")).toContainText("SARVAM_API_KEY not set");
   await expect(page.getByTestId("provider-anthropic")).toContainText("ANTHROPIC_API_KEY not set");
+  await expect(page.getByTestId("provider-gemini")).toContainText("GEMINI_API_KEY not set");
 });
 
 test("demo → pair elder → consent gates caregiver view → code cannot be reused", async ({ browser }) => {
@@ -50,6 +53,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   await caregiver.getByRole("button", { name: "Check Sarvam and Claude connection" }).click();
   await expect(caregiver.getByTestId("verify-result")).toContainText("Sarvam (speech): key not set");
   await expect(caregiver.getByTestId("verify-result")).toContainText("Claude (understanding): key not set");
+  await expect(caregiver.getByTestId("verify-result")).toContainText("Gemini (understanding): key not set");
   await expect(caregiver.getByTestId("verify-result")).not.toContainText("verified");
 
   await caregiver.getByRole("button", { name: /Pair Lakshmi/ }).click();
@@ -63,13 +67,13 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   await expect(elder).toHaveURL(/\/elder$/);
   await expect(elder.getByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
   await expect(elder.getByRole("button", { name: "Talk" })).toBeDisabled();
-  await expect(elder.getByTestId("voice-status")).toContainText("SARVAM_API_KEY not set and ANTHROPIC_API_KEY not set");
+  await expect(elder.getByTestId("voice-status")).toContainText("SARVAM_API_KEY not set and ANTHROPIC_API_KEY or GEMINI_API_KEY not set");
   await expect(elder.getByLabel("Or type a message")).toBeDisabled();
 
   // Keyless voice API: a clear 503 naming the missing key, and nothing stored.
   const keyless = await elder.request.post("/api/voice/turn", { headers: { origin: BASE_URL, "idempotency-key": "keyless-test-1", "content-type": "application/json" }, data: { text: "hello" } });
   expect(keyless.status()).toBe(503);
-  expect((await keyless.json()).error).toEqual({ code: "provider_not_configured", message: "ANTHROPIC_API_KEY not set" });
+  expect((await keyless.json()).error).toEqual({ code: "provider_not_configured", message: "ANTHROPIC_API_KEY or GEMINI_API_KEY not set" });
   const keylessTts = await elder.request.get("/api/voice/tts?turn=11111111-1111-4111-8111-111111111111");
   expect(keylessTts.status()).toBe(503);
 
@@ -79,6 +83,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   const { providers } = await verify.json();
   expect(providers.sarvam).toEqual({ configured: false, verified: false, label: "key not set" });
   expect(providers.anthropic).toEqual({ configured: false, verified: false, label: "key not set" });
+  expect(providers.gemini).toEqual({ configured: false, verified: false, label: "key not set" });
   await expect(elder.getByTestId("consent-state")).toHaveText("You are not sharing yet.");
 
   await elder.getByRole("button", { name: "Yes, share with my family" }).click();
