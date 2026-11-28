@@ -1,0 +1,96 @@
+import { expect, test, type Browser } from "@playwright/test";
+import postgres from "postgres";
+import { BASE_URL, E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
+const origin = { origin: BASE_URL };
+const out = "docs/phase-reports/phase-6-screens";
+test.afterAll(async () => { await sql.end(); });
+
+async function pair(browser: Browser, w: number, h: number) {
+  await sql`truncate households, rate_limits restart identity cascade`;
+  const cg = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  await cg.request.post(`${BASE_URL}/api/demo`, { headers: origin });
+  const { code } = await (await cg.request.post(`${BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } })).json();
+  const el = await browser.newContext({ viewport: { width: w, height: h }, permissions: ["microphone"], deviceScaleFactor: 2 });
+  await el.request.post(`${BASE_URL}/api/pair`, { headers: origin, data: { code } });
+  await el.request.post(`${BASE_URL}/api/consents`, { headers: origin, data: { granted: true } });
+  return { cg, el };
+}
+
+test("shots", async ({ browser }) => {
+  const { cg, el } = await pair(browser, 390, 844);
+  const p = await el.newPage();
+  await p.goto(`${VOICE_UI_BASE_URL}/elder`);
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: `${out}/01-elder-home-mobile-first-run.png` });
+  await p.screenshot({ path: `${out}/02-elder-home-mobile-full.png`, fullPage: true });
+  await p.getByTestId("ob-start").click();
+  await p.getByTestId("onboarding").screenshot({ path: `${out}/03-onboarding-language.png` });
+  await p.getByTestId("ob-lang-te-IN").click();
+  await p.getByTestId("ob-next").click();
+  await p.getByTestId("onboarding").screenshot({ path: `${out}/04-onboarding-voice.png` });
+  await p.getByTestId("ob-next").click();
+  await p.getByTestId("onboarding").screenshot({ path: `${out}/05-onboarding-address.png` });
+  await p.getByTestId("ob-next").click();
+  await p.getByTestId("onboarding").screenshot({ path: `${out}/06-onboarding-sharing.png` });
+  await p.getByTestId("ob-done").click();
+  await expect(p.getByTestId("onboarding")).toHaveCount(0);
+  await p.evaluate(() => window.scrollTo(0, 0));
+  // Orb states: real listening via the browser's fake microphone; thinking/speaking states shown by holding the turn response.
+  await p.getByRole("button", { name: "Talk" }).click();
+  await expect(p.getByTestId("orb")).toHaveAttribute("data-state", "listening");
+  await p.waitForTimeout(1200);
+  await p.screenshot({ path: `${out}/07-orb-listening.png` });
+  await p.route("**/api/voice/turn", async () => { await new Promise((r) => setTimeout(r, 15000)); });
+  await p.getByRole("button", { name: /Tap to send/ }).click();
+  await expect(p.getByTestId("orb")).toHaveAttribute("data-state", "thinking");
+  await p.waitForTimeout(1200);
+  await p.screenshot({ path: `${out}/08-orb-thinking.png` });
+  await p.getByRole("button", { name: "Cancel" }).click();
+
+  // Small phone and SOS
+  const s = await (await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 }));
+  await s.addCookies(await el.cookies());
+  const sp = await s.newPage();
+  await sp.goto(`${BASE_URL}/elder`);
+  await sp.waitForTimeout(800);
+  await sp.screenshot({ path: `${out}/09-elder-small-phone-360x640.png` });
+  await sp.getByTestId("sos").click();
+  await sp.screenshot({ path: `${out}/10-sos-confirm.png` });
+  await sp.getByTestId("sos-yes").click();
+  await expect(sp.getByTestId("alert-status")).toBeVisible();
+  await sp.waitForTimeout(500);
+  await sp.screenshot({ path: `${out}/11-sos-sent-status.png` });
+
+  // No WebGL + reduced motion
+  const f = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+  await f.addCookies(await el.cookies());
+  const fp = await f.newPage();
+  await fp.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await fp.goto(`${VOICE_UI_BASE_URL}/elder`);
+  await fp.waitForTimeout(800);
+  await fp.screenshot({ path: `${out}/12-orb-no-webgl-reduced-motion.png` });
+
+  // Desktop elder
+  const d = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await d.addCookies(await el.cookies());
+  const dp = await d.newPage();
+  await dp.goto(`${VOICE_UI_BASE_URL}/elder`);
+  await dp.waitForTimeout(1200);
+  await dp.screenshot({ path: `${out}/13-elder-desktop.png` });
+
+  // Caregiver with the alert
+  const c = await cg.newPage();
+  await c.goto(`${BASE_URL}/caregiver`);
+  await expect(c.getByTestId("alert")).toBeVisible();
+  await expect(c.getByTestId("delivery").first()).toContainText("Delivered", { timeout: 15000 });
+  await c.waitForTimeout(800);
+  await c.screenshot({ path: `${out}/14-caregiver-desktop-alert.png`, fullPage: true });
+  const cm = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await cm.addCookies(await cg.cookies());
+  const cmp = await cm.newPage();
+  await cmp.goto(`${BASE_URL}/caregiver`);
+  await expect(cmp.getByTestId("alert")).toBeVisible();
+  await cmp.waitForTimeout(800);
+  await cmp.screenshot({ path: `${out}/15-caregiver-mobile-alert.png`, fullPage: true });
+});

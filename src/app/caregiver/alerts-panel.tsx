@@ -85,10 +85,13 @@ export function AlertsPanel() {
       <h2 id="alerts-heading" className="text-lg font-bold">Alerts</h2>
       {error && <p role="alert" className="text-amber-900" data-testid="alerts-stale">{error}</p>}
       {data && data.alerts.length === 0 && <p data-testid="no-alerts">No alerts in the last 24 hours.</p>}
+      <p className="muted text-sm" data-testid="reminder-disclosure">
+        Medicine reminders and check-ins reach your family member only while Saathi is open on their phone. There is no push notification yet. If they have not answered, you are told here.
+      </p>
       {data?.alerts.map((a) => {
         const live = a.state === "open" || a.state === "escalated";
         return (
-          <article key={a.id} className="rounded-xl border border-stone-300 p-3" data-testid="alert" data-state={a.state}>
+          <article key={a.id} className="rounded-2xl border-2 p-4" style={{ borderColor: live ? "var(--danger)" : "var(--line)", background: live ? "#fff5f4" : undefined }} data-testid="alert" data-state={a.state}>
             <p className="text-lg font-bold" data-testid="alert-title">
               {a.source === "sos_button" ? "Pressed the alert button" : "Asked for urgent help by voice"}
               {a.state === "closed" && " (the elder says it was a false alarm; still worth a call)"}
@@ -97,17 +100,18 @@ export function AlertsPanel() {
             {a.state === "acknowledged" && <p data-testid="alert-acked">{a.acknowledgedBy ?? "A family member"} saw this alert. That does not mean help is on the way.</p>}
             {a.state === "escalated" && <p className="font-semibold">Nobody has acknowledged yet. Phone calls are being tried.</p>}
             {a.unreached && <p className="font-semibold text-red-900" data-testid="alert-unreached">No one has acknowledged this alert after 10 minutes. Please call them now.</p>}
-            <ul className="mt-2 text-sm">
+            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
               {a.deliveries.map((d) => (
-                <li key={d.id} data-testid="delivery" data-state={d.state}>
-                  {d.recipient} · {CHANNEL[d.channel] ?? d.channel}: <span className="font-semibold">{STATE[d.state] ?? d.state}</span>
-                  {d.state === "failed" && d.error ? ` (${why(d.error)})` : ""}
+                <li key={d.id} data-testid="delivery" data-state={d.state} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>{d.recipient} · {CHANNEL[d.channel] ?? d.channel}:</span>
+                  <span className={`chip ${d.state === "delivered" || d.state === "acknowledged" ? "chip-ok" : d.state === "failed" ? "chip-bad" : "chip-warn"}`}>{STATE[d.state] ?? d.state}</span>
+                  {d.state === "failed" && d.error ? <span>({why(d.error)})</span> : null}
                 </li>
               ))}
               {a.deliveries.length === 0 && <li>The elder has not agreed to share with family, so nobody was notified.</li>}
             </ul>
             {live && (
-              <button type="button" className="btn mt-2" onClick={() => void acknowledge(a.id)} data-testid="ack">I have seen this alert</button>
+              <button type="button" className="btn-primary mt-2 w-full" onClick={() => void acknowledge(a.id)} data-testid="ack">I have seen this alert</button>
             )}
             <p className="mt-1 text-sm text-stone-700">Saathi cannot call emergency services. If you cannot reach them, call 112.</p>
           </article>

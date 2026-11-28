@@ -166,7 +166,8 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
                 key={t.date}
                 onClick={() => choose(t.date)}
                 aria-pressed={(date ?? data.today) === t.date}
-                className={`min-h-11 rounded-full px-4 text-sm font-semibold ${(date ?? data.today) === t.date ? "bg-teal-800 text-white" : "border border-stone-400 bg-white text-stone-900"}`}
+                className={`min-h-12 rounded-full px-5 text-base font-semibold ${(date ?? data.today) === t.date ? "text-white" : "border-2 bg-white"}`}
+                style={(date ?? data.today) === t.date ? { background: "var(--accent)" } : { borderColor: "var(--ink-soft)", color: "var(--ink)" }}
               >
                 {t.label}
               </button>
@@ -174,7 +175,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
           </nav>
 
           {data.newSince > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-teal-300 bg-teal-50 p-3" data-testid="new-updates">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-300 bg-indigo-50 p-3" data-testid="new-updates">
               <span>
                 {data.newSince} new {data.newSince === 1 ? "update" : "updates"} since you last looked
               </span>
@@ -190,18 +191,18 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
             </p>
           )}
 
-          <article className="rounded-3xl bg-gradient-to-br from-teal-800 to-teal-700 p-5 text-white shadow-sm" aria-labelledby="summary-heading">
-            <h2 id="summary-heading" className="text-sm font-semibold uppercase tracking-wide text-teal-100">
+          <article className="rounded-3xl p-5 text-white shadow-sm" style={{ background: "linear-gradient(135deg, #2d2375, #4b3bb0)" }} aria-labelledby="summary-heading">
+            <h2 id="summary-heading" className="text-sm font-semibold uppercase tracking-wide text-indigo-100">
               {data.date === data.today ? "Today at a glance" : "That day at a glance"}
             </h2>
             <ul className="mt-2 flex flex-col gap-2" data-testid="summary">
               {data.summary.map((line, i) => (
-                <li key={i} className={i === data.summary.length - 1 ? "text-sm text-teal-100" : "text-lg leading-snug"}>
+                <li key={i} className={i === data.summary.length - 1 ? "text-sm text-indigo-100" : "text-lg leading-snug"}>
                   {line}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-teal-100" data-testid="last-conversation">
+            <p className="mt-3 text-xs text-indigo-100" data-testid="last-conversation">
               {data.lastConversationAt ? `Last conversation with Saathi: ${new Date(data.lastConversationAt).toLocaleString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}` : "No conversation with Saathi yet."}
             </p>
           </article>

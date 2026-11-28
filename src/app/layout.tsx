@@ -12,10 +12,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <div role="note" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">
+        <div role="note" className="px-4 py-1.5 text-center text-sm" style={{ background: "#fdeccd", color: "#4a2c00" }}>
           Hackathon prototype · synthetic demo data only · not a medical or emergency service
         </div>
-        <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">{children}</main>
+        <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">{children}</main>
       </body>
     </html>
   );

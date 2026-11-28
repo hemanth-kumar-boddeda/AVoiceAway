@@ -50,6 +50,13 @@
       "when": 1795860322956,
       "tag": "0006_phase5_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795862077327,
+      "tag": "0007_onboarding",
+      "breakpoints": true
     }
   ]
 }

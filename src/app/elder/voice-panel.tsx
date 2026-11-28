@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeWav16kMono } from "@/lib/wav";
+import { Orb } from "../ui/orb";
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 type Exchange = { transcript: string; reply: string; language: string; replyLanguage: string; fixedGuidance: boolean };
@@ -59,11 +60,51 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
   const [canReplay, setCanReplay] = useState(false);
   const discard = useRef(false);
 
+  // Real microphone level (0 to 1) for the orb, read from the same stream that is being recorded.
+  const level = useRef(0);
+  const meter = useRef<{ ctx: AudioContext; raf: number } | null>(null);
+
+  const stopMeter = useCallback(() => {
+    if (meter.current) {
+      cancelAnimationFrame(meter.current.raf);
+      void meter.current.ctx.close().catch(() => undefined);
+      meter.current = null;
+    }
+    level.current = 0;
+  }, []);
+
+  const startMeter = useCallback(
+    (media: MediaStream) => {
+      stopMeter();
+      try {
+        const ctx = new AudioContext();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        ctx.createMediaStreamSource(media).connect(analyser);
+        const data = new Uint8Array(analyser.fftSize);
+        const m = { ctx, raf: 0 };
+        const tick = () => {
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (const v of data) sum += ((v - 128) / 128) ** 2;
+          level.current = Math.min(1, Math.sqrt(sum / data.length) * 4);
+          m.raf = requestAnimationFrame(tick);
+        };
+        m.raf = requestAnimationFrame(tick);
+        meter.current = m;
+      } catch {
+        /* no level meter: the orb still shows "listening" */
+      }
+    },
+    [stopMeter],
+  );
+
   const releaseMic = useCallback(() => {
     if (stopTimer.current) clearTimeout(stopTimer.current);
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
-  }, []);
+    stopMeter();
+  }, [stopMeter]);
 
   // One audio element for the whole visit, unlocked by the first tap, so later replies are allowed to play on every browser.
   const audioElement = useCallback(() => {
@@ -235,6 +276,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
       stream.current = media;
+      startMeter(media);
       const rec = new MediaRecorder(media);
       recorder.current = rec;
       chunks.current = [];
@@ -292,25 +334,27 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
   const busy = phase !== "idle";
 
   return (
-    <section className="card flex flex-col items-center gap-4 text-center" aria-labelledby="voice-heading">
+    <section className="flex flex-col items-center gap-3 text-center" aria-labelledby="voice-heading">
       <h2 id="voice-heading" className="sr-only">Talk to Saathi</h2>
       <button
         type="button"
         onClick={onTalk}
         disabled={!micAvailable || phase === "thinking"}
         aria-pressed={phase === "listening"}
-        className={`h-40 w-40 rounded-full text-xl font-bold text-white disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-700 ${phase === "listening" ? "bg-red-700" : "bg-blue-800"}`}
+        className="orb-stage"
+        data-testid="talk"
       >
-        {talkLabel}
+        <Orb state={phase} levelRef={level} />
+        <span className="orb-label">{talkLabel}</span>
       </button>
-      <p id="voice-status" role="status" data-testid="voice-status" className="text-stone-700">{status}</p>
+      <p id="voice-status" role="status" data-testid="voice-status" className="text-xl font-medium" style={{ color: "var(--ink-soft)" }}>{status}</p>
       {busy && (
         <button type="button" className="btn-secondary" onClick={cancel}>
           Cancel
         </button>
       )}
 
-      <div aria-live="polite" className="w-full text-left" data-testid="exchange">
+      <div aria-live="polite" className={`w-full text-left ${exchange || speechNote ? "card" : ""}`} data-testid="exchange">
         {exchange && (
           <>
             <p className="text-stone-600">You said</p>
@@ -345,7 +389,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       )}
 
       <form
-        className="flex w-full flex-col gap-2 text-left"
+        className="card flex w-full flex-col gap-2 text-left"
         onSubmit={(e) => {
           e.preventDefault();
           const message = text.trim();
@@ -358,7 +402,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       >
         <label className="font-semibold" htmlFor="typed-message">Or type a message</label>
         <div className="flex gap-2">
-          <input id="typed-message" className="min-h-12 flex-1 rounded-xl border-2 border-stone-500 px-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} disabled={!textAvailable} />
+          <input id="typed-message" className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-500 px-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} disabled={!textAvailable} />
           <button type="submit" className="btn-primary" disabled={!textAvailable || busy || !text.trim()}>
             Send
           </button>
@@ -367,7 +411,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       </form>
 
       <p className="text-sm text-stone-700">
-        Saathi notes a medicine only after you say yes to it. It cannot call or message your family yet.
+        Saathi notes a medicine only after you say yes to it.
       </p>
     </section>
   );

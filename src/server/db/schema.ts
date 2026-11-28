@@ -56,6 +56,8 @@ export const users = pgTable(
     companionStyle: text("companion_style").notNull().default("friend"),
     // How Saathi addresses the elder: respectful (name and గారు / जी), or affectionate (అమ్మా / నాన్నగారు). The elder's own choice.
     companionAddress: text("companion_address").notNull().default("respectful"),
+    // When the elder finished (or skipped) the first-run setup. Null = not yet; the home screen offers it, never forces it.
+    onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
     // A caregiver's own phone number (E.164), entered by that caregiver. Used only for emergency SMS and call attempts.
     phone: text("phone"),
     createdAt: createdAt(),

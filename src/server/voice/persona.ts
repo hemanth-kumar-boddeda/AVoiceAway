@@ -26,3 +26,20 @@ export async function setPersona(userId: string, change: Partial<Persona>): Prom
   await getDb().update(schema.users).set({ companionVoice: next.voice, companionStyle: next.style, companionAddress: next.address }).where(eq(schema.users.id, userId));
   return next;
 }
+
+// ── first-run setup ──────────────────────────────────────────────────────────────────────────────────────────────
+export const SETUP_LANGUAGES = ["te-IN", "hi-IN", "en-IN"] as const;
+export type SetupLanguage = (typeof SETUP_LANGUAGES)[number];
+
+export async function getSetup(userId: string): Promise<{ language: SetupLanguage; onboarded: boolean }> {
+  const [u] = await getDb().select({ language: schema.users.preferredLanguage, at: schema.users.onboardedAt }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  return { language: pick(SETUP_LANGUAGES, u?.language, "te-IN"), onboarded: Boolean(u?.at) };
+}
+
+export async function setSetup(userId: string, change: { language?: SetupLanguage; onboarded?: true }) {
+  const set: Partial<typeof schema.users.$inferInsert> = {};
+  if (change.language) set.preferredLanguage = change.language;
+  if (change.onboarded) set.onboardedAt = new Date();
+  if (Object.keys(set).length) await getDb().update(schema.users).set(set).where(eq(schema.users.id, userId));
+  return getSetup(userId);
+}
