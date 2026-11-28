@@ -7,7 +7,7 @@ import { AppError } from "@/server/errors";
 import { appendCareEvent } from "@/server/events";
 import { ProviderError } from "@/server/providers/types";
 import { asLanguage, elderAlertLine, family } from "./messages";
-import { E164, mapStatus, type Channel, type Telephony } from "./telephony";
+import { E164, callTwiml, mapStatus, twimlToken, type Channel, type Telephony } from "./telephony";
 
 /**
  * The alert state machine. Rules this file keeps:
@@ -88,6 +88,38 @@ async function setState(db: Db | Tx, id: string, householdId: string, to: Delive
   await appendCareEvent(db, { householdId, type: "notification.state", payload: { notificationId: id, state: to } });
 }
 
+/** The words a family member receives, from the same source for a text and for a call (the call fetches them again when answered). */
+async function familyText(db: Db | Tx, n: { household_id: string; alert_id: string | null; prompt_id: string | null; kind: string }, language: ReturnType<typeof asLanguage>): Promise<string> {
+  const [elder] = await db.select({ name: schema.users.displayName }).from(schema.users).where(and(eq(schema.users.householdId, n.household_id), eq(schema.users.role, "elder")));
+  const name = elder?.name ?? "Your family member";
+  if (n.kind === "alert") {
+    const [a] = n.alert_id ? await db.select({ uncertain: schema.alerts.uncertain }).from(schema.alerts).where(eq(schema.alerts.id, n.alert_id)) : [];
+    return (a?.uncertain ? family.alertUncertain : family.alert)(language, name);
+  }
+  const [p] = n.prompt_id ? await db.select({ kind: schema.proactivePrompts.kind, slot: schema.proactivePrompts.slot }).from(schema.proactivePrompts).where(eq(schema.proactivePrompts.id, n.prompt_id)) : [];
+  return family.noResponse(language, name, p?.kind === "medicine_reminder" ? "medicine" : "checkin", p?.slot ?? undefined);
+}
+
+/**
+ * The TwiML for an answered alert call, rebuilt from the database (nothing is trusted from the request but the id).
+ * Null when the id is not a call notification. Words are the same as the text would carry; if the alert was handled
+ * meanwhile the call says so instead of repeating the alert.
+ */
+export async function callTwimlFor(notificationId: string, baseUrl: string, authToken: string): Promise<string | null> {
+  const db = getDb();
+  const [n] = await db.select().from(schema.notifications).where(eq(schema.notifications.id, notificationId));
+  if (!n || n.channel !== "call" || n.state === "failed") return null;
+  const [who] = await db.select({ language: schema.users.preferredLanguage }).from(schema.users).where(and(eq(schema.users.id, n.recipientUserId), eq(schema.users.householdId, n.householdId)));
+  const language = asLanguage(who?.language);
+  const spoken = language === "hi-IN" ? "hi-IN" : "en-IN";
+  if (n.alertId) {
+    const [a] = await db.select({ state: schema.alerts.state }).from(schema.alerts).where(and(eq(schema.alerts.id, n.alertId), eq(schema.alerts.householdId, n.householdId)));
+    if (!a || a.state === "acknowledged" || a.state === "closed") return `<Response><Say language="en-IN">This alert has already been handled. Thank you.</Say></Response>`;
+  }
+  const text = await familyText(db, { household_id: n.householdId, alert_id: n.alertId, prompt_id: n.promptId, kind: n.kind }, language);
+  return callTwiml(text, spoken, `${baseUrl}/api/telephony/gather?n=${n.id}&t=${twimlToken(authToken, n.id)}`);
+}
+
 /**
  * Sends everything that is due. A row is leased (its next attempt moved forward) before the provider is called, so two
  * instances never send the same row at once. Crash after sending but before saving means one more send after the lease
@@ -102,12 +134,9 @@ export async function dispatchDue(telephony: Telephony, now = new Date(), env: R
   const out = { sent: 0, failed: 0, retrying: 0 };
   for (const n of claimed) {
     const fail = async (why: string) => (await setState(db, n.id, n.household_id, "failed", { evidence: "not_sent", lastError: why, nextAttemptAt: null }), void out.failed++);
-    let uncertain = false;
     const [who] = await db.select({ name: schema.users.displayName, phone: schema.users.phone, language: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.id, n.recipient_user_id));
-    const [elder] = await db.select({ name: schema.users.displayName }).from(schema.users).where(and(eq(schema.users.householdId, n.household_id), eq(schema.users.role, "elder")));
     if (n.alert_id) {
-      const [a] = await db.select({ state: schema.alerts.state, uncertain: schema.alerts.uncertain }).from(schema.alerts).where(eq(schema.alerts.id, n.alert_id));
-      uncertain = Boolean(a?.uncertain);
+      const [a] = await db.select({ state: schema.alerts.state }).from(schema.alerts).where(eq(schema.alerts.id, n.alert_id));
       if (!a || a.state === "acknowledged" || a.state === "closed") {
         await fail("stopped_alert_already_handled");
         continue;
@@ -117,12 +146,7 @@ export async function dispatchDue(telephony: Telephony, now = new Date(), env: R
     if (!(await telephonyAllowed(db, n.household_id, env))) { await fail("blocked_synthetic_household"); continue; }
     if (!telephony.configured) { await fail("provider_not_configured"); continue; }
     const language = asLanguage(who.language);
-    let text: string;
-    if (n.kind === "alert") text = (uncertain ? family.alertUncertain : family.alert)(language, elder?.name ?? "Your family member");
-    else {
-      const [p] = n.prompt_id ? await db.select({ kind: schema.proactivePrompts.kind, slot: schema.proactivePrompts.slot }).from(schema.proactivePrompts).where(eq(schema.proactivePrompts.id, n.prompt_id)) : [];
-      text = family.noResponse(language, elder?.name ?? "Your family member", p?.kind === "medicine_reminder" ? "medicine" : "checkin", p?.slot ?? undefined);
-    }
+    const text = await familyText(db, n, language);
     try {
       const { providerRef } = await telephony.send({ channel: n.channel as Channel, to: who.phone, text, spokenLanguage: language === "hi-IN" ? "hi-IN" : "en-IN", notificationId: n.id });
       await setState(db, n.id, n.household_id, "provider_accepted", { providerRef, evidence: telephony.receipts ? "provider_accepted: waiting for the provider's receipt" : "provider_accepted: no receipts configured, delivery cannot be confirmed", lastError: null, nextAttemptAt: null });

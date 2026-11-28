@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { asLanguage, elderAlertLine, family, prompts } from "@/server/alerts/messages";
-import { callTwiml, createTwilio, E164, mapStatus, telephonyFromEnv, twilioSignature, verifyTwilioSignature } from "@/server/alerts/telephony";
+import { callTwiml, createTwilio, E164, mapStatus, telephonyFromEnv, twilioSignature, twimlToken, verifyTwilioSignature, verifyTwimlToken } from "@/server/alerts/telephony";
 import { detectAmbiguousDistress, detectUrgent } from "@/server/voice/urgent";
 
 describe("Twilio request signature", () => {
@@ -126,4 +126,39 @@ describe("fixed wording", () => {
     expect(prompts.wellnessCheckin("hi-IN", 10)).toContain("जी");
   });
   it("unknown languages fall back to English", () => expect(asLanguage("mr-IN")).toBe("en-IN"));
+});
+
+describe("trial accounts: call words served from our URL instead of inline TwiML", () => {
+  const run = async (twimlUrl: boolean, baseUrl: string | null) => {
+    let form = new URLSearchParams();
+    const t = createTwilio({ accountSid: "ACx", authToken: "tok", from: "+15005550006", baseUrl, twimlUrl, fetch: (async (_u: string, init: RequestInit) => ((form = new URLSearchParams(String(init.body))), new Response(JSON.stringify({ sid: "CA1" }), { status: 201 }))) as unknown as typeof fetch });
+    await t.send({ channel: "call", to: "+919876543210", text: "secret words", spokenLanguage: "en-IN", notificationId: "nid" });
+    return form;
+  };
+  it("sends a Url and no Twiml (the words never travel in the request)", async () => {
+    const f = await run(true, "https://s.example");
+    expect(f.get("Url")).toBe(`https://s.example/api/telephony/twiml?n=nid&t=${twimlToken("tok", "nid")}`);
+    expect(f.has("Twiml")).toBe(false);
+    expect(f.get("StatusCallback")).toBe("https://s.example/api/telephony/status?n=nid");
+  });
+  it("without a public address it cannot serve a Url, so it keeps the inline words", async () => {
+    const f = await run(true, null);
+    expect(f.has("Url")).toBe(false);
+    expect(f.get("Twiml")).toContain("secret words");
+  });
+  it("default mode is unchanged", async () => {
+    const f = await run(false, "https://s.example");
+    expect(f.get("Twiml")).toContain("Press 1");
+    expect(f.has("Url")).toBe(false);
+  });
+});
+
+describe("per-call TwiML token", () => {
+  it("is stable, scoped to one id and one secret, and checks in constant shape", () => {
+    expect(twimlToken("tok", "a")).toBe(twimlToken("tok", "a"));
+    expect(twimlToken("tok", "a")).not.toBe(twimlToken("tok", "b"));
+    expect(twimlToken("tok", "a")).not.toBe(twimlToken("tok2", "a"));
+    expect(verifyTwimlToken("tok", "a", twimlToken("tok", "a"))).toBe(true);
+    for (const bad of [null, "", "short", twimlToken("tok", "b"), twimlToken("tok", "a") + "x"]) expect(verifyTwimlToken("tok", "a", bad)).toBe(false);
+  });
 });

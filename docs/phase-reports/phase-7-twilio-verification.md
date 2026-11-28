@@ -51,17 +51,34 @@ Per step: pass / fail / not reachable, the time it took, and a screenshot of the
 
 ## 5. Live results, 28 Nov 2026 (real Twilio trial account, own verified Indian number, synthetic household)
 
-Setup observed: account Trial, active; inbound tunnel (ngrok free) reached the app; signed Twilio callback accepted (HTTP 200); unsigned or forged callbacks rejected (403); tick endpoint 401 without secret.
+Setup observed: account Trial, active; ngrok free tunnel reached the app; forged or unsigned callbacks rejected (403); tick endpoint 401 without the secret.
 
+### Round 1: inline TwiML (original design)
 | Check | Result |
 |---|---|
-| SMS | **FAILED at Twilio, HTTP 400, code 572006**: "Trial accounts can only use predefined SMS templates." Saathi records `failed / provider_rejected / not_sent`, not "sent". Trial limitation, not a Saathi fault. |
-| Call from Saathi's alert workflow | **FAILED at Twilio, HTTP 400, code 0**: "trial accounts have limited parameter access". Saathi sends the spoken text as inline `Twiml`; the trial rejects that parameter. Saathi records `failed / provider_rejected / not_sent`; the 2-minute escalation to level 1 fired on time (alert `open` -> `escalated`). |
-| Call accepted when sent with `Url` + `StatusCallback` (diagnostic probe, Twilio demo message, not Saathi's text) | **Accepted (201), answered, 13 s, completed.** One signed status callback reached `/api/telephony/status`, HTTP 200. Proves the tunnel, signature check and callback path; does not prove Saathi's own call text. |
-| Custom TwiML as written by Saathi | **NOT VERIFIED.** Cannot run on this trial as built. |
-| Press-1 acknowledgement | **NOT VERIFIED.** Needs Saathi's own TwiML (Gather) to be served. |
-| Delivery receipt `delivered` | **NOT VERIFIED** for SMS (SMS rejected). Call callback path verified only for the probe. |
-| 5 and 10 minute escalation | Level 1 at ~2 min observed. Later steps not recorded. |
-| Elder still told to call 112; no claim of delivery | Verified: elder text says family alert is being attempted, not known to have arrived. |
+| SMS | **Rejected by Twilio**, HTTP 400, code 572006: "Trial accounts can only use predefined SMS templates." |
+| Call with inline `Twiml` | **Rejected by Twilio**, HTTP 400, code 0: "trial accounts have limited parameter access." |
+| Saathi's recording | `failed / provider_rejected / not_sent` for both. Nothing was claimed as sent. Escalation to level 1 fired at ~2 min. |
 
-Finding: trial accounts reject inline `Twiml` and free-text SMS. To make Saathi's calls work on a trial, serve the TwiML from an app URL (`Url=PUBLIC_BASE_URL/...`). That is a code change to the adapter plus one route; **awaiting approval**.
+### Fix (approved): `TWILIO_TWIML_MODE=url`
+The call carries `Url=PUBLIC_BASE_URL/api/telephony/twiml?n=<notification id>&t=<token>`. Twilio fetches the spoken words when the call is answered. The words are rebuilt from the database (same text source as SMS); nothing in the request changes what is said. Default mode (inline `Twiml`) is unchanged for accounts that allow it.
+
+**Security finding, real:** the first Url-mode attempt returned **403**, because Twilio's TwiML fetch on this trial account arrived with **no `X-Twilio-Signature` header** (user agent `TwilioProxy/1.1`). A route that demanded a signature could therefore never work here. Fix: the URL carries a per-call token, `HMAC-SHA256(auth token, "twiml:" + notification id)`, valid for exactly one notification. Rule on `/twiml` and `/gather`: a signature that is present must be correct; a missing signature is accepted only with a valid token; no token and no signature is refused. The status callbacks on this account **were** signed and are still verified by signature only.
+
+### Round 2: Saathi-triggered call in Url mode
+| Check | Result |
+|---|---|
+| Saathi's alert created, SMS | SMS again rejected by Twilio (trial), recorded `failed / not_sent`. Truthful. |
+| Call at escalation | Level-1 call created at ~115 s, accepted by Twilio (`provider_accepted`), answered ~5 s later: `delivered` with evidence "provider receipt: call answered (could be voicemail)". |
+| TwiML fetch | `POST /api/telephony/twiml` HTTP 200, no signature, valid token. |
+| Press 1 | `POST /api/telephony/gather` HTTP 200 (token). Alert became `acknowledged` by the caregiver; evidence `keypress: pressed 1 during the call`; in-app and call rows both `acknowledged`. Elapsed ~25 s after the call was answered. |
+| Status callbacks | Three signed callbacks, all HTTP 200. Twilio recorded the call as completed, 30 s. |
+| Dashboard | Caregiver alert list showed each transition above, read from the live API (not mocked). |
+| Spoken wording heard on the phone | **To be confirmed by the phone owner.** The server shows Twilio fetched the text and pressing 1 worked; what the voice actually said is not machine-checked. |
+| Still not verified | 5- and 10-minute escalation steps; SMS delivery receipt (SMS impossible on trial); `Press 1` voice in Telugu (Twilio has no Telugu voice: English/Hindi only). |
+
+### Limits that remain on a trial account
+SMS to free text is refused (templates only; India also needs DLT). Calls reach verified numbers only, play a trial message first, 10 min and 75 min caps. A paid account was not created and nothing was bought.
+
+### Tests after the fix
+unit 507, integration 245, e2e 37 = **789** (772 + 17 new: Url mode, token scoping, signature rules, gather acknowledgement, household isolation, uncertain wording, handled alert, failed notification). All pass; lint 0 errors.

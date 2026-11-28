@@ -17,7 +17,15 @@ export interface Telephony {
 }
 
 type Env = Record<string, string | undefined>;
-export type TelephonyConfig = { accountSid: string; authToken: string; from: string; baseUrl: string | null; fetch?: typeof fetch };
+export type TelephonyConfig = {
+  accountSid: string;
+  authToken: string;
+  from: string;
+  baseUrl: string | null;
+  /** Trial accounts refuse inline Twiml. With this on (and baseUrl set) the call carries a signed-fetch Url instead and Twilio asks /api/telephony/twiml for the words. */
+  twimlUrl?: boolean;
+  fetch?: typeof fetch;
+};
 
 export const E164 = /^\+[1-9]\d{7,14}$/;
 
@@ -43,7 +51,8 @@ export function createTwilio(cfg: TelephonyConfig): Telephony {
       if (input.channel === "sms") {
         form.set("Body", input.text);
       } else {
-        form.set("Twiml", callTwiml(input.text, input.spokenLanguage, cfg.baseUrl ? `${cfg.baseUrl}/api/telephony/gather?n=${input.notificationId}` : null));
+        if (cfg.twimlUrl && cfg.baseUrl) form.set("Url", `${cfg.baseUrl}/api/telephony/twiml?n=${input.notificationId}&t=${twimlToken(cfg.authToken, input.notificationId)}`);
+        else form.set("Twiml", callTwiml(input.text, input.spokenLanguage, cfg.baseUrl ? `${cfg.baseUrl}/api/telephony/gather?n=${input.notificationId}` : null));
         form.append("StatusCallbackEvent", "ringing");
         form.append("StatusCallbackEvent", "answered");
         form.append("StatusCallbackEvent", "completed");
@@ -87,7 +96,7 @@ export function telephonyFromEnv(env: Env = process.env, fetchImpl?: typeof fetc
     };
   }
   const baseUrl = env.PUBLIC_BASE_URL?.trim().replace(/\/+$/, "") || null;
-  return createTwilio({ accountSid: sid.trim(), authToken: token.trim(), from: from.trim(), baseUrl, fetch: fetchImpl });
+  return createTwilio({ accountSid: sid.trim(), authToken: token.trim(), from: from.trim(), baseUrl, twimlUrl: env.TWILIO_TWIML_MODE?.trim() === "url", fetch: fetchImpl });
 }
 
 /** Twilio signs the full callback URL plus the sorted form fields with the account's auth token (HMAC-SHA1, base64). */
@@ -100,6 +109,20 @@ export function verifyTwilioSignature(authToken: string, url: string, params: Re
   if (!header) return false;
   const a = Buffer.from(twilioSignature(authToken, url, params));
   const b = Buffer.from(header);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Scope for the TwiML fetch. Twilio does not always sign the request for a call's Url (seen on a trial account: no
+ * X-Twilio-Signature header), so the URL itself carries a token that only this server can make and that fits ONE notification.
+ */
+export function twimlToken(authToken: string, notificationId: string): string {
+  return createHmac("sha256", authToken).update(`twiml:${notificationId}`, "utf8").digest("base64url").slice(0, 32);
+}
+export function verifyTwimlToken(authToken: string, notificationId: string, token: string | null): boolean {
+  if (!token) return false;
+  const a = Buffer.from(twimlToken(authToken, notificationId));
+  const b = Buffer.from(token);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 

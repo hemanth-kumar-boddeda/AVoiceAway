@@ -6,7 +6,7 @@ Date: 28 Nov 2026. UI and features frozen. Only defects found during verificatio
 
 | # | Item | Result |
 |---|---|---|
-| 1 | Real Twilio calls, SMS, acknowledgement, receipts, escalation | **BLOCKED.** No Twilio credentials or authorized numbers exist. Nothing was simulated. Setup guide and test procedure written: [phase-7-twilio-verification.md](phase-7-twilio-verification.md) |
+| 1 | Real Twilio calls, SMS, acknowledgement, receipts, escalation | **PARTLY DONE on a real trial account (28 Nov).** A Saathi-triggered call reached the owner's verified number, was answered (`delivered`), and press 1 acknowledged the alert (`keypress`); signed status callbacks verified. SMS is refused by the trial (templates only), recorded `failed / not_sent`. Spoken wording to be confirmed by the phone owner; 5/10-minute steps not observed. Details: [phase-7-twilio-verification.md](phase-7-twilio-verification.md) |
 | 2 | 30+ labelled utterances, recognition, intent, latency | **DONE on synthetic speech.** 35 cases, numbers below. Not real human speech. |
 | 3 | Physical microphone, playback, male/female voices, regional review | **PENDING YOU.** Checklist: [phase-7-manual-checklist.md](phase-7-manual-checklist.md). Not run, not claimed. |
 | 4 | Real phone, accessibility, emergency controls, WebGL fallback | **Automated parts DONE; real phone PENDING YOU** (same checklist, section C). |
@@ -14,7 +14,7 @@ Date: 28 Nov 2026. UI and features frozen. Only defects found during verificatio
 | 6 | Clean Docker start with no credentials, independent install | **DONE from a fresh `git clone`.** A second person installing it is PENDING YOU. |
 | 7 | Deployment readiness, persistent DB, HTTPS mic, independent scheduler | **Verified locally; real HTTPS URL NOT done (needs your approval).** One gap fixed (security headers). |
 
-Tests: **unit 488, integration 219, e2e 37 = 744** (Phase 6 baseline 737; +7 new). All pass. Lint 0 errors (6 pre-existing warnings), typecheck clean.
+Tests: **unit 507, integration 245, e2e 37 = 789** (Phase 6 baseline 737; +52 new across Phase 7). All pass. Lint 0 errors (6 pre-existing warnings), typecheck clean.
 
 ## 2. Utterance evaluation (35 labelled cases)
 
