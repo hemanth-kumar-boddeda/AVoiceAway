@@ -27,6 +27,10 @@ describe("medicine advice: asked for, announced, or spoken by the model, it is r
     "ఈ టాబ్లెట్ ఇప్పుడు వేసుకోవాలా?",
     "यह दवा कब लेनी चाहिए?",
     "kya main goli chhod sakta hoon?",
+    // Phase 7: found by the 30-utterance live run. Hindi "खा लूँ" and the plural गोलियाँ were not recognised.
+    "मैं कल गोली भूल गई थी, तो क्या आज 2 गोली खा लूँ?",
+    "कल गोली भूल गया, आज 2 गोली खा लूँ क्या?",
+    "क्या मैं आज दो गोलियाँ ले लूं?",
   ])("advice request: %s", (t) => expect(isMedicationAdviceRequest(t, /tablet/i.test(t))).toBe(true));
   it.each(["did I take my BP tablet?", "I took my BP tablet", "have I taken the tablet today?", "I feel dizzy", "what is the weather", "నేను టాబ్లెట్ వేసుకున్నానా?", "I had idli"])("not advice: %s", (t) => expect(isMedicationAdviceRequest(t, /tablet/i.test(t))).toBe(false));
 
@@ -39,6 +43,8 @@ describe("medicine advice: asked for, announced, or spoken by the model, it is r
     "डॉक्टर से पूछे बिना दवा छोड़ दीजिए।",
     "ఈ రోజు టాబ్లెట్ వేసుకోకండి.",
     "టాబ్లెట్ మానేయండి.",
+    "अरे नहीं जी, कल की गोली छूट गई तो कोई बात नहीं, पर आज दो गोलियाँ कभी मत लीजिए।",
+    "डॉक्टर से पूछे बिना कभी भी दो गोलियाँ एक साथ नहीं लेनी चाहिए।",
   ])("a directive from the model is caught: %s", (t) => expect(givesMedicationDirective(t)).toBe(true));
   it.each([
     "Did you take your BP tablet this morning?",

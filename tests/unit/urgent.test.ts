@@ -6,6 +6,7 @@ import { detectUrgent, urgentReply } from "@/server/voice/urgent";
 
 const URGENT: [string, string][] = [
   // chest
+  ["నాకు చాటీలో చాలా నొప్పిగా ఉంది", "chest"], // Phase 7: Sarvam misheard ఛాతీ as చాటీ in a live run
   ["I have chest pain", "chest"],
   ["there is a pain in my chest and it is spreading", "chest"],
   ["my chest hurts a lot", "chest"],

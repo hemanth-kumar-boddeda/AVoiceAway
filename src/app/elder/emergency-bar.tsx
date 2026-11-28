@@ -44,8 +44,12 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
   async function sendAlert() {
     setConfirming(false);
     setError(null);
-    const res = await fetch("/api/alerts", { method: "POST" });
-    if (!res.ok) setError(w.alertFail);
+    try {
+      const res = await fetch("/api/alerts", { method: "POST" });
+      if (!res.ok) setError(w.alertFail);
+    } catch {
+      setError(w.alertFail); // offline: say it was not sent instead of failing silently
+    }
     await poll();
   }
 
