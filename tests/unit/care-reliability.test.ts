@@ -53,7 +53,7 @@ describe("medicine advice: asked for, announced, or spoken by the model, it is r
     expect(noMedicineAdvice("en-IN")).toMatch(/can't tell you whether to take, skip or change/);
     expect(noMedicineAdvice("en-IN")).toMatch(/doctor or pharmacist/);
     expect(noMedicineAdvice("te-IN")).toMatch(/నేను చెప్పలేను/);
-    expect(noMedicineAdvice("hi-IN")).toMatch(/नहीं बता सकती/);
+    expect(noMedicineAdvice("hi-IN")).toMatch(/बस में नहीं/);
     expect(givesMedicationDirective(noMedicineAdvice("en-IN"))).toBe(false);
     expect(givesMedicationDirective(noMedicineAdvice("te-IN"))).toBe(false);
     expect(givesMedicationDirective(noMedicineAdvice("hi-IN"))).toBe(false);

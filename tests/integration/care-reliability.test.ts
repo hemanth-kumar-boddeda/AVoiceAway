@@ -115,7 +115,7 @@ describe("typed Tenglish and Hinglish get answers in Telugu and Hindi", () => {
     expect(reply(await say(elder, providers, "Nenu morning BP tablet vesukunna", "t1"))).toBe("ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా?");
     const done = await say(elder, providers, "avunu andi", "t2");
     expect(done).toMatchObject({ care: { kind: "recorded" } });
-    expect(reply(done)).toBe("సరే, రాసుకున్నాను.");
+    expect(reply(done)).toBe("సరేనండి, గుర్తు పెట్టుకున్నాను.");
     expect((await getDb().select().from(schema.medicationReports)).filter((r) => r.supersededBy === null)).toHaveLength(1);
   });
   it("romanized Hindi: Hindi question, Hindi 'haan theek hai' records", async () => {
@@ -147,7 +147,7 @@ describe("medicine advice: Saathi never says to take, skip, stop or change a med
     ["can I skip tonight's BP tablet?", /can't tell you whether/],
     ["I want to stop my BP tablet, I feel fine", /can't tell you whether/],
     ["ఈ టాబ్లెట్ ఇప్పుడు వేసుకోవాలా?", /నేను చెప్పలేను/],
-    ["यह दवा कब लेनी चाहिए?", /नहीं बता सकती/],
+    ["यह दवा कब लेनी चाहिए?", /बस में नहीं/],
   ])("%s", async (said, expected) => {
     const { elder } = await household();
     const { providers, log } = stub([model("Yes, go ahead and take it.")]);

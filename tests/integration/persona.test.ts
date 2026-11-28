@@ -35,9 +35,9 @@ const bytes = async (body: ReadableStream<Uint8Array>) => new Uint8Array(await n
 describe("the elder's voice and manner", () => {
   it("defaults to a woman's voice and a friendly manner, and remembers a change", async () => {
     const elder = await elderSession();
-    expect(await getPersona(elder.userId)).toEqual({ voice: "female", style: "friend" });
+    expect(await getPersona(elder.userId)).toEqual({ voice: "female", style: "friend", address: "respectful" });
     await setPersona(elder.userId, { voice: "male" });
-    expect(await getPersona(elder.userId)).toEqual({ voice: "male", style: "friend" });
+    expect(await getPersona(elder.userId)).toEqual({ voice: "male", style: "friend", address: "respectful" });
   });
 
   it("the chosen persona reaches the conversation prompt and the voice engine", async () => {
@@ -73,5 +73,21 @@ describe("the elder's voice and manner", () => {
     providers.tts.speak = async () => (spoken++, { audio: new Uint8Array([9, 9]), contentType: "audio/mpeg" });
     expect((await synthesizeTurn({ actor: elder, tts: providers.tts, turnId })).audio).toHaveLength(2);
     expect(spoken).toBe(1);
+  });
+});
+
+describe("forms of address", () => {
+  it("the confirmation is said only after the record is saved, in the elder's chosen form of address", async () => {
+    const { phrases } = await import("@/server/care/phrases");
+    expect(phrases.recorded("te-IN")).toBe("సరేనండి, గుర్తు పెట్టుకున్నాను.");
+    expect(phrases.recorded("te-IN", "అమ్మా")).toBe("సరేనండి అమ్మా, గుర్తు పెట్టుకున్నాను.");
+    expect(phrases.recorded("hi-IN")).toContain("जी");
+  });
+  it("an address choice is stored and reaches the prompt", async () => {
+    const elder = await elderSession();
+    await setPersona(elder.userId, { address: "nanna" });
+    const { providers, prompts } = setup();
+    await runVoiceTurn({ actor: elder, providers, input: { text: "good morning" }, idempotencyKey: "pp-0004" });
+    expect(prompts[0]).toMatch(/asked to be called నాన్నగారు/);
   });
 });

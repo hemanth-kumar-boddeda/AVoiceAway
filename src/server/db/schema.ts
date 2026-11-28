@@ -51,6 +51,8 @@ export const users = pgTable(
     // The elder's choice of how Saathi sounds (female|male) and how it speaks (friend|family). Only meaningful for the elder.
     companionVoice: text("companion_voice").notNull().default("female"),
     companionStyle: text("companion_style").notNull().default("friend"),
+    // How Saathi addresses the elder: respectful (name and గారు / जी), or affectionate (అమ్మా / నాన్నగారు). The elder's own choice.
+    companionAddress: text("companion_address").notNull().default("respectful"),
     createdAt: createdAt(),
   },
   (t) => [

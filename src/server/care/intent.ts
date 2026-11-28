@@ -31,7 +31,10 @@ export const NOT_A_REPORT =
   /(?<![a-z])(if|what\s+if|suppose|imagine|should\s+i|shall\s+i|when\s+should|remind|he|she|they|his|her|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister))(?![a-z])|ఒకవేళ|ఆయన|ఆవిడ|అతను|ఆమె|वो|उन्होंने|अगर|मान\s+लो|उनकी/iu;
 export const QUESTION = /[?？]\s*$|(?<![a-z])(did\s+i|have\s+i|do\s+i|was\s+it|kya\s+maine|maine\s+li\s+kya)(?![a-z])|కదా\s*\?|నేనా|వేసుకున్నానా|తీసుకున్నానా|क्या\s+मैंने|मैंने\s+ली\s+क्या/iu;
 
-const MEDICINE_WORD = /(tablet|tablets|goli|gollu|medicine|medicines|dawa|dawai|davai|pill|టాబ్లెట్|మాత్ర|మందు|గోలీ|गोली|दवा|दवाई|टैबलेट)/iu;
+// Everyday words for a medicine, as older speakers and speech recognition write them: Telugu మాత్ర/బిళ్ళ/మందు and the
+// spellings టాబ్లెట్/టేబ్లెట్/ట్యాబ్లెట్, Hindi गोली/दवा/टैबलेट, and the same words typed in Latin letters.
+const MEDICINE_WORD =
+  /(tablet|tab(?=let)|goli|gollu|golli|medicine|medicin|matra|mathra|maatra|billa|billalu|mandu|mandulu|dawa|dawai|davai|dava|pill|capsule|syrup|టాబ్లె|టేబ్లె|ట్యాబ్లె|టాబ్లేట్|టేబుల్|మాత్ర|బిళ్ళ|బిళ్ల|బిల్ల|మందు|మెడిసిన్|క్యాప్సూల్|గోలీ|గోళీ|గోలి|గోళి|गोली|गोलि|दवा|दवाई|टैबलेट|टेबलेट|कैप्सूल|मेडिसिन)/iu;
 const ADVICE =
   /(?<![a-z])(should|shall|can\s+i|may\s+i|must|need\s+to|when\s+(do|should|can)|how\s+(much|many)|which|kab|kitni|kitna)(?![a-z])|వేసుకోవాలా|తీసుకోవాలా|लेनी\s+चाहिए|लेना\s+चाहिए|कब\s+लूँ/iu;
 const HISTORY_QUESTION =

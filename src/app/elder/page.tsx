@@ -30,7 +30,7 @@ export default async function ElderPage() {
 
       <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} />
 
-      <CompanionChoices voice={persona.voice} style={persona.style} />
+      <CompanionChoices voice={persona.voice} style={persona.style} address={persona.address} />
 
       <section className="card flex flex-col gap-3" aria-labelledby="consent-heading">
         <h2 id="consent-heading" className="text-lg font-bold">Sharing with family</h2>

@@ -34,18 +34,22 @@ export const phrases = {
     was === "taken"
       ? T(l, `${w} ${name} వేసుకున్నారని ముందు రాశాను. ఇప్పుడు వేసుకోలేదని మార్చమంటారా?`, `${w} की ${name} पहले "ली" लिखी थी। अब "नहीं ली" कर दूँ?`, `I had noted that you took your ${name} ${w}. Shall I change it to not taken?`)
       : T(l, `${w} ${name} వేసుకోలేదని ముందు రాశాను. ఇప్పుడు వేసుకున్నారని మార్చమంటారా?`, `${w} की ${name} पहले "नहीं ली" लिखी थी। अब "ली" कर दूँ?`, `I had noted that you did not take your ${name} ${w}. Shall I change it to taken?`),
-  recorded: (l: VoiceLanguage) => T(l, "సరే, రాసుకున్నాను.", "ठीक है, लिख लिया।", "Done, I've noted it."),
-  changed: (l: VoiceLanguage) => T(l, "సరే, మార్చాను.", "ठीक है, बदल दिया।", "Done, I've changed it."),
+  // Said only after the record has really been saved. `addr` is the elder's chosen form of address ("" for the respectful default).
+  recorded: (l: VoiceLanguage, addr = "") => T(l, `సరేనండి${addr ? " " + addr : ""}, గుర్తు పెట్టుకున్నాను.`, "ठीक है जी, लिख लिया।", "Done, I've noted it."),
+  changed: (l: VoiceLanguage, addr = "") => T(l, `సరేనండి${addr ? " " + addr : ""}, మార్చాను.`, "ठीक है जी, बदल दिया।", "Done, I've changed it."),
   declined: (l: VoiceLanguage) => T(l, "సరే, రాయలేదు. సరిగ్గా ఏమైందో చెప్పండి.", "ठीक है, नहीं लिखा। सही क्या है, बताइए।", "Okay, I haven't noted it. Tell me what's right."),
   already: (l: VoiceLanguage, status: Status) =>
     status === "taken"
       ? T(l, "అది ఇప్పటికే వేసుకున్నారని రాసి ఉంది.", "यह पहले ही \"ली\" लिखा हुआ है।", "That's already noted as taken.")
       : T(l, "అది ఇప్పటికే వేసుకోలేదని రాసి ఉంది.", "यह पहले ही \"नहीं ली\" लिखा हुआ है।", "That's already noted as not taken."),
   askWhich: (l: VoiceLanguage, names: string[]) => T(l, `ఏ టాబ్లెట్? ${names.join(" లేదా ")}?`, `कौन सी? ${names.join(" या ")}?`, `Which one: ${names.join(" or ")}?`),
+  // The elder said they took "a tablet" without saying which: one warm question, naming their own medicines.
+  askWhichTaken: (l: VoiceLanguage, names: string[], addr = "") =>
+    T(l, `సరేనండి${addr ? " " + addr : ""}! ఏ మాత్ర వేసుకున్నారు అండి? ${names.join(" లేదా ")}?`, `ठीक है जी! कौन सी दवा ली आपने? ${names.join(" या ")}?`, `Okay! Which one did you take: ${names.join(" or ")}?`),
   askSlot: (l: VoiceLanguage, name: string, slots: Slot[]) =>
     T(l, `${name} ఏ సమయానికి? ${slots.map((s) => SLOT[l][s]).join(" లేదా ")}?`, `${name} किस समय की? ${slots.map((s) => SLOT[l][s]).join(" या ")}?`, `Which time for your ${name}: ${slots.map((s) => SLOT[l][s]).join(" or ")}?`),
   clarifyStatus: (l: VoiceLanguage) => T(l, "వేసుకున్నారా, వేసుకోలేదా? ఒకసారి స్పష్టంగా చెప్పండి.", "ली या नहीं ली? एक बार साफ़ बताइए।", "Did you take it or not? Please tell me clearly."),
-  tooOld: (l: VoiceLanguage) => T(l, "ఈ రోజు లేదా నిన్నటి గురించి మాత్రమే రాయగలను.", "मैं सिर्फ़ आज या कल की बात लिख सकती हूँ।", "I can only note today or yesterday."),
+  tooOld: (l: VoiceLanguage) => T(l, "ఈ రోజు లేదా నిన్నటి గురించి మాత్రమే రాయగలను.", "सिर्फ़ आज या कल की बात ही लिखी जा सकती है जी।", "I can only note today or yesterday."),
   noMedicines: (l: VoiceLanguage) => T(l, "మీ మందుల జాబితాలో ఇంకా ఏమీ లేదు. కుటుంబ సభ్యులు చేర్చాలి.", "आपकी दवाओं की सूची में अभी कुछ नहीं है। परिवार का कोई सदस्य जोड़ सकता है।", "I don't have any medicines on your list yet. A family member can add them."),
   couldNotNote: (l: VoiceLanguage) =>
     T(l, "మీరు చెప్పింది ఇప్పుడు రాసుకోలేకపోయాను. కాసేపటి తర్వాత మళ్ళీ చెప్పండి.", "आपने जो बताया, वह मैं अभी लिख नहीं पाई। थोड़ी देर बाद फिर बताइए।", "I couldn't note that down just now. Please tell me again in a little while."),
@@ -57,6 +61,11 @@ export const phrases = {
   heardNothing: (l: VoiceLanguage, name: string, w: string) =>
     T(l, `${w} ${name} గురించి మీరు నాకు ఏమీ చెప్పలేదు.`, `${w} की ${name} के बारे में आपने मुझे कुछ नहीं बताया।`, `You haven't told me anything about your ${name} ${w}.`),
   noNoteMeansNothing: (l: VoiceLanguage) =>
-    T(l, "నా దగ్గర రాసి లేదు, అంతే. వేసుకోలేదని కాదు.", "मेरे पास लिखा नहीं है, बस इतना। इसका मतलब यह नहीं कि नहीं ली।", "I just don't have a note. That doesn't mean you didn't take it."),
+    T(
+      l,
+      "నా దగ్గర రాసి లేదు అండి, అంతే. వేసుకోలేదని కాదు. కాస్త గుర్తు చేసుకోండి, టాబ్లెట్ల డబ్బా దగ్గర ఉందా? ఖచ్చితంగా తెలియకపోతే కుటుంబ సభ్యులనో డాక్టర్‌నో అడగండి అండి.",
+      "मेरे पास लिखा नहीं है जी, बस इतना। इसका मतलब यह नहीं कि नहीं ली। ज़रा याद कीजिए, दवा का डिब्बा पास में है क्या? पक्का न पता हो तो परिवार या डॉक्टर से पूछ लीजिए जी।",
+      "I just don't have a note. That doesn't mean you didn't take it. Try to recall, is your medicine box nearby? If you're not sure, please ask a family member or your doctor.",
+    ),
   nothingYet: (l: VoiceLanguage) => T(l, "ఇంకా ఏ టాబ్లెట్ సమయం రాలేదు.", "अभी किसी दवा का समय नहीं हुआ है।", "No medicine time has come yet."),
 };

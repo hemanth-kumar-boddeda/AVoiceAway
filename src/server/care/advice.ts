@@ -34,7 +34,7 @@ export const givesMedicationDirective = (reply: string): boolean => {
 
 const SAY: Record<VoiceLanguage, string> = {
   "te-IN": "ఏ టాబ్లెట్ ఎప్పుడు, ఎంత వేసుకోవాలో నేను చెప్పలేను. డాక్టర్‌ని లేదా మందుల షాపు వాళ్ళని అడగండి. ఒంట్లో బాగాలేకపోతే నాకు చెప్పండి.",
-  "hi-IN": "कौन सी दवा कब और कितनी लेनी है, यह मैं नहीं बता सकती। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
+  "hi-IN": "कौन सी दवा कब और कितनी लेनी है, यह बताना मेरे बस में नहीं है जी। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
   "en-IN": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
 };
 export const noMedicineAdvice = (l: VoiceLanguage) => SAY[l];

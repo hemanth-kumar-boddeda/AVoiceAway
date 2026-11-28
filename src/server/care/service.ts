@@ -34,7 +34,7 @@ export type CarePlan = {
   appendNote?: string;
 };
 
-type Ctx = { db: Db | Tx; householdId: string; elderId: string; timeZone: string; now: Date; language: VoiceLanguage; transcript: string };
+type Ctx = { db: Db | Tx; householdId: string; elderId: string; timeZone: string; now: Date; language: VoiceLanguage; transcript: string; /** Elder's chosen form of address, used in the fixed confirmation sentences. */ address?: string };
 type Status = "taken" | "not_taken";
 type Payload = { medicationId: string; name: string; slot: Slot; localDate: string; status: Status; supersedes: string | null; excerpt: string; /** When the person said it (the proposal), not when they confirmed. */ reportedAt: string };
 export type PendingRow = { id: string; payload: Payload; expiresAt: Date };
@@ -87,7 +87,7 @@ export async function planConfirmation(c: Ctx, pending: PendingRow, answer: "yes
   }
   const changing = p.supersedes !== null;
   return {
-    reply: say(changing ? phrases.changed(l) : phrases.recorded(l)),
+    reply: say(changing ? phrases.changed(l, c.address) : phrases.recorded(l, c.address)),
     outcome: { kind: changing ? "changed" : "recorded", detail: { medicationId: p.medicationId, slot: p.slot, localDate: p.localDate, status: p.status } },
     apply: async (tx, { turnId }) => {
       const claimed = await tx
@@ -174,8 +174,10 @@ export async function planCare(c: Ctx, care: CareIntent | null, clarifyStatus = 
   }
 
   if (care.action === "report_medication" && care.status) {
-    const m = matchMedication(meds, care.medication, c.transcript);
-    if (!m.med) return clarify(phrases.askWhich(l, m.candidates.map(displayName)), { reason: "which_medicine" });
+    let m = matchMedication(meds, care.medication, c.transcript);
+    // "I took my tablet" with exactly one medicine on the list: no need to ask which. It is still confirmed by name before anything is written.
+    if (!m.med && m.reason === "none" && meds.length === 1) m = { med: meds[0] };
+    if (!m.med) return clarify(phrases.askWhichTaken(l, m.candidates.map(displayName), c.address), { reason: "which_medicine" });
     const med = m.med;
     const day = care.day ?? "today";
     const date = day === "today" ? today : addDays(today, -1);

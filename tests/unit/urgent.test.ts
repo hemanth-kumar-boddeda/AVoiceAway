@@ -132,13 +132,14 @@ describe("urgentReply", () => {
     const reply = urgentReply(lang);
     expect(reply).not.toMatch(/help is (coming|on the way)|informed|notified|alerted|has been (called|contacted)/i);
     // Each language says explicitly that Saathi cannot phone anyone.
-    expect(reply).toMatch(/can't call anyone|ఎవరికీ కాల్ చేయలేను|किसी को फ़ोन नहीं कर सकती/);
+    expect(reply).toMatch(/can't call anyone|ఎవరికీ కాల్ చేయలేను|किसी को फ़ोन लगाना मेरे बस में नहीं है/);
   });
 
-  it("is written in the person's language and script, with feminine Hindi", () => {
+  it("is written in the person's language and script, with Hindi that fits either voice", () => {
     expect(urgentReply("te-IN")).toMatch(/[ఀ-౿]/);
     expect(urgentReply("hi-IN")).toMatch(/[ऀ-ॿ]/);
-    expect(urgentReply("hi-IN")).toContain("सकती");
+    expect(urgentReply("hi-IN")).not.toMatch(/सकती|सकता/);
+    expect(urgentReply("hi-IN")).toContain("जी");
     expect(urgentReply("en-IN")).toMatch(/^[\x00-\x7F’]+$/);
     expect(urgentReply(null)).toBe(urgentReply("en-IN"));
   });

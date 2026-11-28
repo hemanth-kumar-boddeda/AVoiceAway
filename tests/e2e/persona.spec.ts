@@ -22,14 +22,16 @@ test("the elder chooses a man's voice and a family manner, it is remembered afte
   await expect(page.getByTestId("style-friend")).toBeChecked();
   await page.getByTestId("voice-male").click();
   await expect(page.getByTestId("voice-male")).toBeChecked();
+  await page.getByTestId("address-amma").click();
+  await expect(page.getByTestId("address-amma")).toBeChecked();
   await page.getByTestId("style-family").click();
   await expect(page.getByTestId("style-family")).toBeChecked();
 
   await page.reload();
   await expect(page.getByTestId("voice-male")).toBeChecked();
   await expect(page.getByTestId("style-family")).toBeChecked();
-  const [row] = await sql`select companion_voice as v, companion_style as s from users where role = 'elder'`;
-  expect(row).toEqual({ v: "male", s: "family" });
+  const [row] = await sql`select companion_voice as v, companion_style as s, companion_address as a from users where role = 'elder'`;
+  expect(row).toEqual({ v: "male", s: "family", a: "amma" });
 
   // Only the elder's own session may change it; the caregiver gets a refusal and nothing changes.
   const refused = await caregiverCtx.request.post(`${BASE_URL}/api/voice/preferences`, { headers: origin, data: { voice: "female" } });

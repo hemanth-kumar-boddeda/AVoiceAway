@@ -360,7 +360,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       </form>
 
       <p className="text-sm text-stone-700">
-        In this version Saathi can chat, but it cannot save medicine reports or contact your family yet.
+        Saathi notes a medicine only after you say yes to it. It cannot call or message your family yet.
       </p>
     </section>
   );

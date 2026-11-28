@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "companion_address" text DEFAULT 'respectful' NOT NULL;

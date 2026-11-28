@@ -41,6 +41,20 @@ Unit 407 (+9), integration 162 (+4), browser 21 (+1): **590 pass** (all 576 earl
 - The daily credit guard still blocks the voice when spent. The default is unchanged (600 a day, 2,500 over 30 days); raise `ELEVENLABS_DAILY_CREDITS` in `.env` if you want longer demos. The real remaining ElevenLabs balance cannot be read with this key.
 - A voice or manner change applies from the next reply; earlier stored replies keep their wording.
 
+## Correction: everyday medicine words and natural clarification (28 Nov 2026)
+Owner's request before accepting Phase 4. Confirmation, consent, persistence and advice rules are unchanged: a report is still written only after a plain yes.
+
+| Change | Detail |
+|---|---|
+| Vocabulary | The "this is about a medicine" word list now covers మాత్ర/మాత్రలు, బిళ్ళ/బిళ్ల/బిల్ల, మందు, టాబ్లెట్ with its spellings (టేబ్లెట్, ట్యాబ్లెట్), గోలి/గోళీ, క్యాప్సూల్; Hindi गोली/गोलियाँ, दवा/दवाई, टैबलेट/टेबलेट; and Latin-letter forms (matra, billa, mandu, goli, dawai, tab). The narrow follow-up model prompt carries the same words and examples |
+| Fewer questions | A clear report with one medicine on the list no longer asks "which?" (it still asks "shall I note...?"). A report with a time of day, or one scheduled time, goes straight to that confirmation |
+| One warm question | "ఈరోజు మాత్ర వేసుకున్నా అమ్మా" with several medicines gets one question naming the elder's own medicines: "సరేనండి అమ్మా! ఏ మాత్ర వేసుకున్నారు అండి? BP tablet లేదా sugar tablet?" (Hindi and English equivalents; the address follows the elder's choice). The answer is understood in context because the last Saathi question is given to the follow-up |
+| No record | The "no note" answer now adds a recall prompt and "if you're not sure, ask a family member or your doctor". It never says to take another dose; "no note" still never means "missed" |
+| Caregiver dashboard | Unchanged and re-checked by test: the stored record has the confirmed medicine id, scheduled time of day, report time (when the elder said it), status, and source `elder_voice`; the dashboard shows it as self-reported |
+| Roadmap | Camera-assisted identification with packaging OCR against the confirmed list is saved as a later feature. No camera code was written |
+
+Tests: unit 432 (+25), integration 172 (+5 new; 3 old wording expectations updated), typecheck clean, lint 0 errors. The new tests cover 21 regional and code-mixed phrasings, the one-question clarification in Telugu/Hindi/Tenglish, the chosen address, the clarification-then-yes path, and the no-history reply. Browser and Docker runs were not repeated for this wording-only change. The reply wording and the ability of the model to classify real elders' speech are not verified by native speakers.
+
 ## What exists now
 | Area | What the user gets |
 |---|---|

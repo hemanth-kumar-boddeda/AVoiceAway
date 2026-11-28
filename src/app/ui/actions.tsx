@@ -156,10 +156,10 @@ export function SharingChoices({ medication, wellness }: { medication: boolean; 
 }
 
 /** The elder chooses how Saathi sounds and how it talks. Applies to later replies; Saathi stays an AI either way. */
-export function CompanionChoices({ voice, style }: { voice: "female" | "male"; style: "friend" | "family" }) {
+export function CompanionChoices({ voice, style, address }: { voice: "female" | "male"; style: "friend" | "family"; address: "respectful" | "amma" | "nanna" }) {
   const router = useRouter();
   const { busy, run, errorView } = useAction();
-  const group = <K extends "voice" | "style">(key: K, legend: string, current: string, options: [string, string][]) => (
+  const group = <K extends "voice" | "style" | "address">(key: K, legend: string, current: string, options: [string, string][]) => (
     <fieldset className="flex flex-col gap-1">
       <legend className="font-semibold">{legend}</legend>
       {options.map(([value, label]) => (
@@ -175,6 +175,7 @@ export function CompanionChoices({ voice, style }: { voice: "female" | "male"; s
       <h2 id="companion-heading" className="text-lg font-bold">How Saathi talks to you</h2>
       {group("voice", "Voice", voice, [["female", "A woman's voice"], ["male", "A man's voice"]])}
       {group("style", "Manner", style, [["friend", "Like a friendly friend"], ["family", "Like a caring younger member of the family, respectful and warm"]])}
+      {group("address", "How Saathi calls you", address, [["respectful", "Respectfully, by name, with గారు or जी"], ["amma", "Affectionately, as Amma (అమ్మా)"], ["nanna", "Affectionately, as Nannagaru (నాన్నగారు)"]])}
       <p className="text-sm text-stone-700">Saathi is always an AI. It does not pretend to be one of your relatives. The change applies from the next reply.</p>
       {errorView}
     </section>

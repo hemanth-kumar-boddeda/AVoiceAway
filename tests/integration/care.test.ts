@@ -177,7 +177,7 @@ describe("clarification instead of guessing", () => {
     const { providers } = stubProviders([model("సరే.", { action: "report_medication", status: "taken" }), model("సరే.", { action: "report_medication", medication: "sugar tablet", status: "taken" })]);
     const which = await say(elder, providers, "I took my tablet", "q1", MORNING);
     expect(which).toMatchObject({ care: { kind: "clarify", detail: { reason: "which_medicine" } } });
-    expect(reply(which)).toBe("Which one: BP tablet or sugar tablet?");
+    expect(reply(which)).toBe("Okay! Which one did you take: BP tablet or sugar tablet?");
     const slot = await say(elder, providers, "I took my sugar tablet", "q2", AFTERNOON);
     expect(slot).toMatchObject({ care: { kind: "clarify", detail: { reason: "which_slot" } } });
     expect(await pendingRows()).toHaveLength(0);
@@ -200,7 +200,7 @@ describe("asking what was recorded", () => {
     const { providers } = stubProviders([model("సరే.", ask), model("సరే.", bp), model("సరే.", ask)]);
     const none = await say(elder, providers, "did I take my BP tablet?", "a1", MORNING);
     expect(none).toMatchObject({ care: { kind: "answered" } });
-    expect(reply(none)).toBe("You haven't told me anything about your BP tablet this morning. I just don't have a note. That doesn't mean you didn't take it.");
+    expect(reply(none)).toMatch(/^You haven't told me anything about your BP tablet this morning. I just don't have a note. That doesn't mean you didn't take it. Try to recall/);
     expect(reply(none)).not.toMatch(/missed/i);
     await say(elder, providers, "BP tablet vesukunna", "a2", MORNING);
     await say(elder, providers, "yes", "a3", MORNING);
@@ -340,7 +340,7 @@ describe("language switching and the voice path", () => {
     expect(reply(q)).toBe("ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా?");
     const done = await say(elder, providers, "అవును", "te2", MORNING);
     expect(done).toMatchObject({ care: { kind: "recorded" } });
-    expect(reply(done)).toBe("సరే, రాసుకున్నాను.");
+    expect(reply(done)).toBe("సరేనండి, గుర్తు పెట్టుకున్నాను.");
     expect(await active()).toHaveLength(1);
   });
 
@@ -353,7 +353,7 @@ describe("language switching and the voice path", () => {
     const wav = new Uint8Array(100);
     const run = async (key: string) => { const r = await runVoiceTurn({ actor: elder, providers, input: { wav }, idempotencyKey: key, now: MORNING }); n++; return r; };
     expect(reply(await run("hi1"))).toBe("आज सुबह की BP tablet ले ली, ऐसा लिख लूँ?");
-    expect(reply(await run("hi2"))).toBe("ठीक है, लिख लिया।");
+    expect(reply(await run("hi2"))).toBe("ठीक है जी, लिख लिया।");
     expect(reply(await run("hi3"))).toBe("You told me you took your BP tablet this morning, at 8:15.");
     expect(await active()).toHaveLength(1);
   });

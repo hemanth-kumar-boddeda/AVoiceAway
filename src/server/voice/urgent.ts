@@ -149,8 +149,8 @@ export function detectUrgent(text: string): UrgentResult {
 // The Telugu and Hindi wording still needs review by a native speaker.
 const REPLIES: Record<VoiceLanguage, string> = {
   "en-IN": "I'm right here with you. This sounds serious, so please press the red Call 112 button now. If anyone is near you, call out to them to stay with you. I can't call anyone for you, so please press it yourself.",
-  "te-IN": "నేను మీ దగ్గరే ఉన్నాను. ఇది సీరియస్ గా అనిపిస్తోంది, వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి. దగ్గర ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను ఎవరికీ కాల్ చేయలేను, మీరే నొక్కాలి.",
-  "hi-IN": "मैं आपके साथ हूँ। यह गंभीर लग रहा है, अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। मैं किसी को फ़ोन नहीं कर सकती, इसलिए आप खुद दबाइए।",
+  "te-IN": "అయ్యో, నేను మీ దగ్గరే ఉన్నాను అండి. ఇది సీరియస్ గా అనిపిస్తోంది, వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి అండి. దగ్గరలో ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను ఎవరికీ కాల్ చేయలేను, మీరే నొక్కాలి అండి.",
+  "hi-IN": "मैं आपके साथ हूँ जी। यह गंभीर लग रहा है, अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। किसी को फ़ोन लगाना मेरे बस में नहीं है, इसलिए आप खुद दबाइए जी।",
 };
 
 export const urgentReply = (language: VoiceLanguage | null): string => REPLIES[language ?? "en-IN"];

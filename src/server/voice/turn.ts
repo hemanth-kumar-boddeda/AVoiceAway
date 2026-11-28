@@ -7,7 +7,7 @@ import { consumeRateLimit } from "@/server/rate-limit";
 import type { ChatMessage, Emotion, TtsProvider, VoiceProviders } from "@/server/providers/types";
 import { languageFromRomanized, languageFromScript, languageFromText, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
 import { buildSystemPrompt } from "./prompt";
-import { getPersona } from "./persona";
+import { addressWord, getPersona } from "./persona";
 import { endedWithQuestion, parseStructuredReply, shapeReply, type Mode } from "./reply-contract";
 import { detectConfirmation, gateCare, inferQuery, mentionsMedicineWord, NOT_A_REPORT, parseCare, QUESTION, type CareIntent } from "@/server/care/intent";
 import { extractMedicationReport } from "@/server/care/extract";
@@ -164,7 +164,8 @@ export async function runVoiceTurn(args: {
     const household = await db.query.households.findFirst({ where: (h, { eq }) => eq(h.id, actor.householdId) });
     // Language of the fixed care sentences: the detected language, else romanized Telugu or Hindi typed in Latin letters, else English.
     const careLanguage: VoiceLanguage = language ?? languageFromRomanized(transcript) ?? "en-IN";
-    const careCtx = { db, householdId: actor.householdId, elderId: actor.userId, timeZone: household?.timezone ?? "Asia/Kolkata", now, language: careLanguage, transcript };
+    const persona = await getPersona(actor.userId);
+    const careCtx = { address: addressWord(persona.address), db, householdId: actor.householdId, elderId: actor.userId, timeZone: household?.timezone ?? "Asia/Kolkata", now, language: careLanguage, transcript };
     const answer = pending ? detectConfirmation(transcript) : null;
     const meds = await loadMedications(db, actor.householdId, actor.userId);
     const named = mentionsMedication(meds, transcript);
@@ -181,7 +182,7 @@ export async function runVoiceTurn(args: {
     const history = await loadHistory(actor.userId);
     const t1 = performance.now();
     const raw = await providers.chat.reply({
-      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx), persona: await getPersona(actor.userId) }),
+      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx), persona }),
       messages: [...history, { role: "user", content: `${transcript}
 
 ${replyDirective(language)}` }],
@@ -210,7 +211,7 @@ ${replyDirective(language)}` }],
       else if ((named || mentionsMedicineWord(transcript)) && statement) {
         // They named a medicine but the reply carried no proposal: one narrow follow-up question to the model. Failure just means no proposal.
         const t2 = performance.now();
-        const extra = await extractMedicationReport(providers.chat, transcript, meds, signal).catch(() => ((checkFailed = true), null));
+        const extra = await extractMedicationReport(providers.chat, transcript, meds, signal, lastSaathi?.content).catch(() => ((checkFailed = true), null));
         latency.llm = (latency.llm ?? 0) + Math.round(performance.now() - t2);
         gated = gateCare(transcript, extra);
       } else if (statement && looksLikeWellnessNote(transcript)) {

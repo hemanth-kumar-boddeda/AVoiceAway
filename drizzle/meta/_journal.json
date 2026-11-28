@@ -36,6 +36,13 @@
       "when": 1795844118024,
       "tag": "0004_companion_voice",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795845640729,
+      "tag": "0005_companion_address",
+      "breakpoints": true
     }
   ]
 }

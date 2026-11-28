@@ -36,3 +36,25 @@ describe("buildSystemPrompt: the elder's choice of voice and manner", () => {
     expect(buildSystemPrompt(base)).toMatch(/SOUNDING NATURAL/);
   });
 });
+
+describe("buildSystemPrompt: forms of address", () => {
+  const base = { elderName: "Lakshmi", language: "te-IN" as const };
+  it("calls the elder అమ్మా or నాన్నగారు only when they chose it", () => {
+    expect(buildSystemPrompt(base)).toMatch(/Do not call them అమ్మా or నాన్నా unless they ask/);
+    expect(buildSystemPrompt({ ...base, persona: { address: "amma" } })).toMatch(/asked to be called అమ్మా/);
+    expect(buildSystemPrompt({ ...base, persona: { address: "nanna" } })).toMatch(/asked to be called నాన్నగారు/);
+  });
+  it("always uses आप and जी in Hindi, and never invents family actions", () => {
+    for (const address of ["respectful", "amma", "nanna"] as const) {
+      const p = buildSystemPrompt({ ...base, persona: { address } });
+      expect(p).toMatch(/always use आप and जी/);
+      expect(p).toMatch(/never invent what a family member did/i);
+      expect(p).toMatch(/not a relative/i);
+    }
+  });
+  it("carries the founder's example sentences as style references, not as fixed replies", () => {
+    const p = buildSystemPrompt(base);
+    expect(p).toContain("అయ్యో అమ్మా! ఒంటరిగా అనిపిస్తోందా అండి?");
+    expect(p).toMatch(/not lines to copy/);
+  });
+});
