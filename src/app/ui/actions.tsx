@@ -155,6 +155,32 @@ export function SharingChoices({ medication, wellness }: { medication: boolean; 
   );
 }
 
+/** The elder chooses how Saathi sounds and how it talks. Applies to later replies; Saathi stays an AI either way. */
+export function CompanionChoices({ voice, style }: { voice: "female" | "male"; style: "friend" | "family" }) {
+  const router = useRouter();
+  const { busy, run, errorView } = useAction();
+  const group = <K extends "voice" | "style">(key: K, legend: string, current: string, options: [string, string][]) => (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="font-semibold">{legend}</legend>
+      {options.map(([value, label]) => (
+        <label key={value} className="flex min-h-12 items-center gap-3">
+          <input type="radio" name={key} className="h-6 w-6" checked={current === value} disabled={busy} data-testid={`${key}-${value}`} onChange={() => run(() => postJson("/api/voice/preferences", { [key]: value }), () => router.refresh())} />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+  return (
+    <section className="card flex flex-col gap-3" aria-labelledby="companion-heading">
+      <h2 id="companion-heading" className="text-lg font-bold">How Saathi talks to you</h2>
+      {group("voice", "Voice", voice, [["female", "A woman's voice"], ["male", "A man's voice"]])}
+      {group("style", "Manner", style, [["friend", "Like a friendly friend"], ["family", "Like a caring younger member of the family, respectful and warm"]])}
+      <p className="text-sm text-stone-700">Saathi is always an AI. It does not pretend to be one of your relatives. The change applies from the next reply.</p>
+      {errorView}
+    </section>
+  );
+}
+
 export function RevokeDeviceButton({ sessionId, label }: { sessionId: string; label: string }) {
   const router = useRouter();
   const { busy, run, errorView } = useAction();

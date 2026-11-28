@@ -7,6 +7,7 @@ import { consumeRateLimit } from "@/server/rate-limit";
 import type { ChatMessage, Emotion, TtsProvider, VoiceProviders } from "@/server/providers/types";
 import { languageFromRomanized, languageFromScript, languageFromText, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
 import { buildSystemPrompt } from "./prompt";
+import { getPersona } from "./persona";
 import { endedWithQuestion, parseStructuredReply, shapeReply, type Mode } from "./reply-contract";
 import { detectConfirmation, gateCare, inferQuery, mentionsMedicineWord, NOT_A_REPORT, parseCare, QUESTION, type CareIntent } from "@/server/care/intent";
 import { extractMedicationReport } from "@/server/care/extract";
@@ -180,7 +181,7 @@ export async function runVoiceTurn(args: {
     const history = await loadHistory(actor.userId);
     const t1 = performance.now();
     const raw = await providers.chat.reply({
-      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx) }),
+      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx), persona: await getPersona(actor.userId) }),
       messages: [...history, { role: "user", content: `${transcript}
 
 ${replyDirective(language)}` }],
@@ -300,10 +301,26 @@ async function loadReplyToSpeak(args: { actor: SessionUser; turnId: string }): P
   return { text: turn.text, language: resolveLanguage(turn.language, "en-IN"), emotion: (turn.emotion ?? "neutral") as Emotion };
 }
 
-/** Speaks a stored assistant reply as one whole WAV file. */
+// Audio already made for a reply, kept in memory for a few minutes. When the stream is cut or the browser asks again
+// (a fallback download, "Play again"), the clip is served from here instead of being made, and charged for, a second time.
+const CLIP_LIMIT = 40;
+const clips = new Map<string, { audio: Uint8Array; contentType: string }>();
+function remember(key: string, clip: { audio: Uint8Array; contentType: string }) {
+  clips.delete(key);
+  clips.set(key, clip);
+  while (clips.size > CLIP_LIMIT) clips.delete(clips.keys().next().value!);
+}
+
+/** Speaks a stored assistant reply as one whole audio file. */
 export async function synthesizeTurn(args: { actor: SessionUser; tts: TtsProvider; turnId: string; signal?: AbortSignal }) {
   const { text, language, emotion } = await loadReplyToSpeak(args);
-  return args.tts.speak(text, language, { signal: args.signal, emotion });
+  const { voice } = await getPersona(args.actor.userId);
+  const key = `${args.turnId}:${voice}`;
+  const hit = clips.get(key);
+  if (hit) return hit;
+  const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice });
+  remember(key, whole);
+  return whole;
 }
 
 /**
@@ -316,7 +333,32 @@ export async function synthesizeTurnStream(args: { actor: SessionUser; tts: TtsP
   // It is labelled as prerecorded to the caller; it is never passed off as a live reply.
   const clip = await readCachedClip(text);
   if (clip) return { body: new Response(clip as BodyInit).body!, contentType: "audio/mpeg", prerecorded: true };
-  if (args.tts.stream) return args.tts.stream(text, language, { signal: args.signal, emotion });
-  const whole = await args.tts.speak(text, language, { signal: args.signal, emotion });
-  return { body: new Response(whole.audio as BodyInit).body!, contentType: whole.contentType };
+  const { voice } = await getPersona(args.actor.userId);
+  const key = `${args.turnId}:${voice}`;
+  const hit = clips.get(key);
+  if (hit) return { body: new Response(hit.audio as BodyInit).body!, contentType: hit.contentType };
+  if (!args.tts.stream) {
+    const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice });
+    remember(key, whole);
+    return { body: new Response(whole.audio as BodyInit).body!, contentType: whole.contentType };
+  }
+  const live = await args.tts.stream(text, language, { signal: args.signal, emotion, voice });
+  // One copy goes to the listener, one is collected. Only a complete clip is kept, so a cut stream is never replayed as a short one.
+  const [toListener, toCache] = live.body.tee();
+  void (async () => {
+    try {
+      const parts: Uint8Array[] = [];
+      for (const r = toCache.getReader(); ; ) {
+        const { done, value } = await r.read();
+        if (done) break;
+        parts.push(value);
+      }
+      const audio = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+      parts.reduce((at, p) => (audio.set(p, at), at + p.length), 0);
+      if (audio.length > 0) remember(key, { audio, contentType: live.contentType });
+    } catch {
+      /* cut or cancelled: nothing is kept */
+    }
+  })();
+  return { body: toListener, contentType: live.contentType };
 }

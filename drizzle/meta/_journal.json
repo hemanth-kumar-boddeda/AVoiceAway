@@ -29,6 +29,13 @@
       "when": 1795814815932,
       "tag": "0003_shiny_black_cat",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795844118024,
+      "tag": "0004_companion_voice",
+      "breakpoints": true
     }
   ]
 }

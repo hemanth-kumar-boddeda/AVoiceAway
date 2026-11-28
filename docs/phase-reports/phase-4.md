@@ -21,6 +21,26 @@ Status: **built and verified; one acceptance item (physical microphone with a pe
 ### Manual microphone test (needs a person)
 Run the app (`docker compose up -d`), open `http://localhost:3000`, start the demo as caregiver in one window and pair the elder in a second window on the same machine. In the elder window allow the microphone, tap Talk, and say in your own voice "నేను ఈ రోజు ఉదయం BP టాబ్లెట్ వేసుకున్నాను" (or the same in Hindi or English), then tap to send. Check: (a) "You said" matches what you said; (b) Saathi asks the confirmation question naming the medicine and the time of day; (c) the caregiver window still shows "No report"; (d) say "అవును"; (e) the caregiver window shows "Reported taken" within about 3 s. Note anything misheard. Do not call this passed until a person has done it.
 
+## Correction after the owner's physical-microphone test (28 Nov 2026)
+The owner reports that they completed the physical microphone test: speech recognition, medicine confirmation, history retrieval and emergency recognition worked. This is the owner's report; I did not witness it, so the table above still shows item 6 as it was recorded by me. Two problems remained and were fixed in a focused change. Nothing in the care, confirmation, consent or persistence logic was altered.
+
+| Problem | Cause found | Fix |
+|---|---|---|
+| Replies sounded robotic | The persona prompt had rules but no model of how spoken replies should sound, and no way to choose a voice or manner | A "sounding natural" section with four short examples (Telugu, English, Hindi, no-question comment) and two stiff replies to avoid; an elder-chosen **voice** (woman or man) and **manner** (friend, or the manner of a caring younger family member). The family manner is a tone only: the prompt forbids calling itself or the elder by any relative title, claiming a family, or imitating a real person. Male voice uses masculine Hindi for itself; neither voice assumes the elder's gender |
+| Spoken audio unreliable | (1) The ElevenLabs daily credit guard was already spent (1449 of 600 counted) so replies were text only with "voice is resting" until 19:50 UTC; (2) a cut or refused stream fell back to a second download that **made and charged the reply again**; (3) a transient 5xx ended the reply with no retry; (4) the page created a new audio element for every reply, which iOS-type browsers may refuse, and gave no way to hear a reply again | One quick retry after a passing error (credits reserved once); each reply's audio is made once, kept in memory, and the fallback download or **Play again** is served from it (a cut stream is never kept); one audio element unlocked by the tap; a 10 s start timeout falls back to the whole clip; a blocked-autoplay message with a Play again button |
+
+### Playback evidence (`scripts/verify-playback.mjs`, `phase-4-playback.json`)
+A visible Edge window against the Docker stack, real Gemini and real ElevenLabs, typed input, with the daily guard raised for this run only (`ELEVENLABS_DAILY_CREDITS=3000`; the 30-day guard of 2,500 was kept and about 110 credits were used). Three cases, all passed: woman and friend (English), man and family (Telugu), man and friend (Hindi). In each, the browser's audio element fired `playing`, played the whole clip (4.4 s, 6.5 s, 4.8 s, no errors), and **Play again** played it again for **0 extra credits**. The replies were natural-reading one-liners with no question stacking. The speakers were on, but I cannot judge how good they sound: that needs your ears.
+
+### Tests
+Unit 407 (+9), integration 162 (+4), browser 21 (+1): **590 pass** (all 576 earlier kept). Typecheck clean, lint 0 errors, production build, keyless Docker (5 migrations; a caregiver gets 403 on the voice preference).
+
+### Not done or not verified
+- **Your "supplied conversation examples" did not reach me in this session** (only the plan in `docs/plans/voice-quality-plan.md` section 5). I wrote four examples of my own; please send yours and I will use them as the style guide and the test set (roadmap, Phase 5 and 7).
+- The male voice is the premade "Brian", chosen without a listening test. The "family" manner in Telugu and Hindi is not reviewed by a native speaker. Whether replies now feel less robotic is a listening judgement I cannot make.
+- The daily credit guard still blocks the voice when spent. The default is unchanged (600 a day, 2,500 over 30 days); raise `ELEVENLABS_DAILY_CREDITS` in `.env` if you want longer demos. The real remaining ElevenLabs balance cannot be read with this key.
+- A voice or manner change applies from the next reply; earlier stored replies keep their wording.
+
 ## What exists now
 | Area | What the user gets |
 |---|---|

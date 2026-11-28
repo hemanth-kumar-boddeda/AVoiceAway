@@ -1,0 +1,54 @@
+{
+  "ranAt": "2026-11-28T05:46:30.406Z",
+  "method": "visible Edge window, Docker stack, real Gemini + ElevenLabs, typed input; audio played through the speakers; sound quality not judged by this script",
+  "results": [
+    {
+      "voice": "female",
+      "style": "friend",
+      "typed": "Good morning! I went for a nice walk today.",
+      "reply": "Oh, how wonderful! Early morning walks feel so fresh, don't they?",
+      "replyReadyMs": 33479,
+      "played": true,
+      "secondsPlayed": 4.41,
+      "clipSeconds": 4.41,
+      "errors": [],
+      "speechNote": null,
+      "creditsForThisReply": 33,
+      "replayPlayed": true,
+      "creditsForReplay": 0,
+      "pass": true
+    },
+    {
+      "voice": "male",
+      "style": "family",
+      "typed": "ఈ రోజు పొద్దున్నే నడకకు వెళ్ళాను.",
+      "reply": "అవునా... పొద్దున్నే చక్కగా నడకకు వెళ్ళొచ్చారా. చల్లటి గాలి ఎలా అనిపించింది అండీ?",
+      "replyReadyMs": 32487,
+      "played": true,
+      "secondsPlayed": 6.5,
+      "clipSeconds": 6.5,
+      "errors": [],
+      "speechNote": null,
+      "creditsForThisReply": 40,
+      "replayPlayed": true,
+      "creditsForReplay": 0,
+      "pass": true
+    },
+    {
+      "voice": "male",
+      "style": "friend",
+      "typed": "आज मैंने चाय पी और अखबार पढ़ा।",
+      "reply": "अरे... सुबह की चाय और अखबार के साथ दिन की शुरुआत कितनी अच्छी होती है।",
+      "replyReadyMs": 33495,
+      "played": true,
+      "secondsPlayed": 4.81,
+      "clipSeconds": 4.81,
+      "errors": [],
+      "speechNote": null,
+      "creditsForThisReply": 35,
+      "replayPlayed": true,
+      "creditsForReplay": 0,
+      "pass": true
+    }
+  ]
+}

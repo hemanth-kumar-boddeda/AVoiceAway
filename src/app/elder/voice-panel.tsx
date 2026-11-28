@@ -8,6 +8,9 @@ type Exchange = { transcript: string; reply: string; language: string; replyLang
 type Pending = { key: string; body: BodyInit; headers?: Record<string, string> };
 
 const MAX_RECORD_MS = 28_000; // the server rejects recordings over 30 s
+const START_TIMEOUT_MS = 10_000; // no sound this long after asking: treat the stream as failed and fetch the whole clip
+// A silent clip played inside the tap. Browsers (iOS Safari especially) only let a page play sound that a tap "unlocked".
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 function errorMessage(err: unknown): string {
   if (err instanceof DOMException) {
@@ -52,6 +55,8 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abort = useRef<AbortController | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
+  const lastTurn = useRef<string | null>(null);
+  const [canReplay, setCanReplay] = useState(false);
   const discard = useRef(false);
 
   const releaseMic = useCallback(() => {
@@ -60,16 +65,34 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
     stream.current = null;
   }, []);
 
+  // One audio element for the whole visit, unlocked by the first tap, so later replies are allowed to play on every browser.
+  const audioElement = useCallback(() => {
+    if (!player.current) {
+      const a = new Audio();
+      a.preload = "auto";
+      player.current = a;
+    }
+    return player.current;
+  }, []);
+
+  const unlockAudio = useCallback(() => {
+    const a = audioElement();
+    if (a.paused && !a.src) {
+      a.src = SILENCE;
+      void a.play().catch(() => undefined);
+    }
+  }, [audioElement]);
+
   const stopPlayback = useCallback(() => {
     const audio = player.current;
     if (audio) {
       audio.pause();
       if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
       // Dropping the source also closes a streaming download that is still in progress.
+      audio.onplaying = audio.onended = audio.onerror = null;
       audio.removeAttribute("src");
       audio.load();
     }
-    player.current = null;
   }, []);
 
   useEffect(
@@ -86,22 +109,34 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
   // Plays an audio source to the end (or until cancelled). `url` may be a streaming endpoint: playback begins as soon
   // as the first bytes arrive, about a quarter of a second after the request, instead of after the whole clip.
   const playUrl = useCallback(async (url: string, signal: AbortSignal) => {
-    const audio = new Audio();
-    audio.preload = "auto";
-    player.current = audio;
+    const audio = audioElement();
+    audio.pause();
     await new Promise<void>((resolve, reject) => {
-      audio.onplaying = () => setPhase("speaking");
-      audio.onended = () => resolve();
-      audio.onerror = () => reject(new Error("The reply could not be played."));
-      signal.addEventListener("abort", () => resolve(), { once: true });
+      const giveUp = setTimeout(() => reject(new Error("The reply took too long to start.")), START_TIMEOUT_MS);
+      const done = () => clearTimeout(giveUp);
+      audio.onplaying = () => {
+        done();
+        setPhase("speaking");
+      };
+      audio.onended = () => {
+        done();
+        resolve();
+      };
+      audio.onerror = () => {
+        done();
+        reject(new Error("The reply could not be played."));
+      };
+      signal.addEventListener("abort", () => (done(), resolve()), { once: true });
       audio.src = url;
-      audio.play().catch(reject);
+      audio.play().catch((e) => (done(), reject(e)));
     });
-  }, []);
+  }, [audioElement]);
 
   const speak = useCallback(
     async (turnId: string, signal: AbortSignal) => {
       setSpeechNote(null);
+      lastTurn.current = turnId;
+      setCanReplay(true);
       const base = `/api/voice/tts?turn=${encodeURIComponent(turnId)}`;
       try {
         try {
@@ -121,7 +156,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           }
         }
       } catch (err) {
-        if (!signal.aborted) setSpeechNote(`Saathi could not speak this reply: ${errorMessage(err)}`);
+        if (!signal.aborted) setSpeechNote(err instanceof DOMException && err.name === "NotAllowedError" ? "Your browser did not let the reply play by itself. Tap Play again to hear it." : `Saathi could not speak this reply: ${errorMessage(err)}`);
       } finally {
         stopPlayback();
       }
@@ -181,6 +216,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
   }, [releaseMic, send]);
 
   async function startRecording() {
+    unlockAudio();
     setError(null);
     setSpeechNote(null);
     setPending(null);
@@ -204,6 +240,21 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
     } catch (err) {
       releaseMic();
       setError(errorMessage(err));
+      setPhase("idle");
+    }
+  }
+
+  async function replay() {
+    const turn = lastTurn.current;
+    if (!turn || phase !== "idle") return;
+    unlockAudio();
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    setPhase("thinking");
+    try {
+      await speak(turn, ctrl.signal);
+    } finally {
+      if (abort.current === ctrl) abort.current = null;
       setPhase("idle");
     }
   }
@@ -263,6 +314,11 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           </>
         )}
         {speechNote && <p className="mt-2 text-amber-900" data-testid="speech-note">{speechNote}</p>}
+        {exchange && canReplay && micAvailable && phase === "idle" && (
+          <button type="button" className="btn-secondary mt-2" onClick={() => void replay()} data-testid="replay">
+            Play again
+          </button>
+        )}
       </div>
 
       {error && (
@@ -288,6 +344,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           const message = text.trim();
           if (!message || busy) return;
           setText("");
+          unlockAudio();
           stopPlayback();
           void send({ key: crypto.randomUUID(), body: JSON.stringify({ text: message }), headers: { "content-type": "application/json" } });
         }}

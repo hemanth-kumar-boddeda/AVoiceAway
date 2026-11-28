@@ -77,6 +77,7 @@ export function getProviders(env: Env = process.env): VoiceProviders {
     ? createElevenLabsTts({
         apiKey: env.ELEVENLABS_API_KEY!.trim(),
         voiceId: env.ELEVENLABS_VOICE_ID?.trim() || undefined,
+        maleVoiceId: env.ELEVENLABS_VOICE_ID_MALE?.trim() || undefined,
         model: env.ELEVENLABS_MODEL?.trim() || undefined,
         speed: ranged(env.ELEVENLABS_SPEED, 0.7, 1.2) ?? 0.9,
         // Credits are counted in Postgres (daily and 30-day totals) so the free allowance cannot be spent by accident.

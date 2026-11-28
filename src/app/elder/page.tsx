@@ -5,7 +5,8 @@ import { selectLlm } from "@/server/providers";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
 import { getSharing } from "@/server/consent";
-import { ConsentToggle, SharingChoices, SignOutButton } from "../ui/actions";
+import { CompanionChoices, ConsentToggle, SharingChoices, SignOutButton } from "../ui/actions";
+import { getPersona } from "@/server/voice/persona";
 import { VoicePanel } from "./voice-panel";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function ElderPage() {
   if (user.role !== "elder") redirect("/caregiver");
   const overview = await getHouseholdOverview(user);
   const sharing = await getSharing(user.householdId);
+  const persona = await getPersona(user.userId);
   const providers = providerStatus();
   const llm = selectLlm();
   const missing = [!providers.sarvam.configured && "SARVAM_API_KEY not set", !llm.provider && llm.problem].filter(Boolean) as string[];
@@ -27,6 +29,8 @@ export default async function ElderPage() {
       </header>
 
       <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} />
+
+      <CompanionChoices voice={persona.voice} style={persona.style} />
 
       <section className="card flex flex-col gap-3" aria-labelledby="consent-heading">
         <h2 id="consent-heading" className="text-lg font-bold">Sharing with family</h2>

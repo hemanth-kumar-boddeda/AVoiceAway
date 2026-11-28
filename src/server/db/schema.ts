@@ -48,6 +48,9 @@ export const users = pgTable(
     role: roleEnum("role").notNull(),
     displayName: text("display_name").notNull(),
     preferredLanguage: text("preferred_language").notNull().default("te-IN"),
+    // The elder's choice of how Saathi sounds (female|male) and how it speaks (friend|family). Only meaningful for the elder.
+    companionVoice: text("companion_voice").notNull().default("female"),
+    companionStyle: text("companion_style").notNull().default("friend"),
     createdAt: createdAt(),
   },
   (t) => [
