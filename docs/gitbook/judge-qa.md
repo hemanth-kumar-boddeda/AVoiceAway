@@ -33,10 +33,10 @@ Yes, without keys: `docker compose up --build`. You will see the dashboards and 
 Consent first, household isolation tested, no raw audio stored, secrets server-side, synthetic data only. Gemini's free tier can use prompts to improve Google products, so real data needs paid terms.
 
 **11. Why is the name the same as an existing app?**
-The tagline "Always a voice away" and the product differ, but the name overlaps with a listed "Saathi AI". It is a risk; changing it is the owner's decision.
+The tagline "Saathi, a voice away" and the product differ, but the name overlaps with a listed "Saathi AI". It is a risk; changing it is the owner's decision.
 
-**12. Papa and others?**
-Papa is a human "grandkids on demand" service (2018 sources, current offering unverified). Saathi complements it. Jivna: not found; awaiting a link. See the competitive page.
+**12. Papa and Jeevana?**
+Both are human companionship services: Papa in the United States ("Papa Pals", for rides, errands, companionship; about 7,300 US cities per its homepage) and Jeevana in Mumbai ("Care Partners" for companionship and outings, about Rs 500 an hour plus GST). Neither page we read mentions AI or voice. Saathi is a complementary voice-first digital care companion, there between visits. We have not contacted either company. See the competitive page for sources.
 
 **13. What would you do next?**
 Close the human checks (real microphone, native review), top up speech credit, deploy over HTTPS with a content security policy, register for India SMS, then run the 30-day pilot.

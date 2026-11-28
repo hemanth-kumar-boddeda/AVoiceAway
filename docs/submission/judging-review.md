@@ -1,20 +1,22 @@
 # Phase 8: judging review, mock judges and red team
 
-Date: 28 Nov 2026. Deadline: **30 Nov 2026, 11:59 PM IST**. Skills used: `hackathon-grand-prize` (review, redteam, submit routes, judging framework, red-team and checklist references), `competitive-intel`.
+Updated 29 Nov 2026 with the official event page. Skills used: `hackathon-grand-prize` (review, redteam, submit routes, judging framework, red-team and checklist references), `competitive-intel`.
 
-## 0. Official facts ledger
+## 0. Official facts ledger (source: https://hackos.scaler.com/wispr/, read 29 Nov 2026)
 
-| Item | Status | Source |
+| Item | Status | Source and note |
 |---|---|---|
-| Deadline 30 Nov 2026 11:59 PM IST, one submission | FACT (from your brief, `CLAUDE.md`) | Brief; **not re-checked on the organiser page** |
-| Public GitHub, `docker-compose.yml`, ~300+ lines of original code, starts without API keys | FACT (your brief) | Brief |
-| YouTube demo, public or unlisted, **3 minutes or less** | FACT (your brief) | Brief |
-| Text-readable PDF, **10 MB or less** | FACT (your brief) | Brief |
-| Live URL optional; links stay up through 2 Dec | FACT (your brief) | Brief |
-| **Judging criteria and weights** | **UNVERIFIED / UNPUBLISHED.** A web search on 28 Nov found no Scaler "India Runs on Voice / Build for Bharat" rules page, so I have no official wording or weights. I will not invent any. | Search found only other Wispr Flow events, not this one |
-| Eligibility, prohibited uses, required technology, sponsor-prize terms | **UNVERIFIED** | Not reachable by me |
+| Event | FACT: "India Runs on Voice", a Scaler x Wispr Flow hackathon, 5 Nov to 13 Dec 2026 | Official page |
+| Track | FACT: five tracks. Ours is **Everyday access**; the page's example is "Hands-free apps for older users" | Official page |
+| Round 2, "The build" | FACT: one problem statement, built by voice, solo or up to 3 people, online. **Submit your build on 29 Nov**; shortlist announced 2 Dec; on-campus finale 13 Dec | Official page. **No time or time zone is shown.** |
+| **Deadline conflict** | **Our brief says 30 Nov 2026, 11:59 PM IST. The official page says 29 Nov.** Per the framework, apply the stricter date: **treat 29 Nov as the deadline until the round details on your dashboard say otherwise.** | Needs you to read the dashboard now |
+| Judging criteria and weights | **NOT on the public page.** The FAQ says criteria and rules are shared in each round's details when it opens. No weights are published there, and none are invented here. The Round 2 details live on your participant dashboard, which I cannot open | Paste them and I re-map this page |
+| Submission requirements (repo, video length, PDF size, live URL) | The public page lists none. The values we use (public GitHub, Docker, video 3 minutes or less, PDF 10 MB or less, live URL optional) come from **your brief only**, not the page | Your brief; verify against the dashboard |
+| Eligibility | FACT: students and working professionals in India, age 18+, teams up to 3; teams lock after the first submission | Official page |
+| Allowed tools | FACT: any Indian language, any editor or AI tool | Official page |
+| Prizes | Rs 30 lakh pool across 15 teams, 1st Rs 7 lakh; finale pitch; not scoring criteria | Official page |
 
-**Blocker, CRITICAL until closed:** paste the official rules and judging text (or the page link) and I will re-map every claim to the real criteria. Everything below uses the brief's requirements and the generic criteria in the installed framework, and says so.
+**Blockers, CRITICAL until closed:** (1) the 29 vs 30 Nov deadline conflict, (2) the Round 2 criteria and submission rules on the dashboard. Everything below uses the brief's requirements plus the generic criteria in the installed framework, and says so.
 
 ## 1. Scorecard against the requirements we do know
 
@@ -42,19 +44,19 @@ These are role-play critiques to find weaknesses. They are not predictions of an
 
 **Judge B, engineering.** Likes: replaceable provider adapters, idempotency keys and unique constraints, 789 automated tests, clean Docker start, a real bug found and fixed in live testing (trial TwiML), token plus signature on callbacks. Concerns: Sarvam credit is exhausted and ElevenLabs nearly used up, so a judge cannot hear Saathi live; polling every 2 s instead of push; no content security policy; free-tier Gemini may train on prompts; one dependency on a US trial SMS path that India blocks. Verdict: strong, but the live demo path depends on third-party credit.
 
-**Judge C, product and market.** Likes: a clear user pair (elder and family), sourced market size, a concrete 30-day pilot, honest limits. Concerns: the name "Saathi" is also used by an existing listed app ("Saathi AI", Hindi voice companion); family-call-only alerts are limited by Twilio's India rules; no evidence of willingness to pay; Papa and similar services solve a different job (in-person help). Verdict: good problem fit, differentiation needs a one-line answer (see `competitive-analysis`).
+**Judge C, product and market.** Likes: a clear user pair (elder and family), sourced market size, a concrete 30-day pilot, honest limits. Concerns: the name "Saathi" is also used by an existing listed app ("Saathi AI", Hindi voice companion); family-call-only alerts are limited by Twilio's India rules; no evidence of willingness to pay; Papa (US) and Jeevana (Mumbai) are human companionship services, so they solve a different job (in-person help); Saathi is the complementary voice-first digital companion. Verdict: good problem fit, differentiation needs a one-line answer (see `competitive-analysis`).
 
 ## 3. Red-team findings (severity order)
 
 | ID | Severity | Finding | Evidence | Fix / owner | Status |
 |---|---|---|---|---|---|
-| R1 | CRITICAL | Official rules, criteria and eligibility not verified | Search found no page | You paste rules or link; I re-map | OPEN |
+| R1 | CRITICAL | Round 2 criteria and submission rules not seen; **deadline conflict: page says submit 29 Nov, brief says 30 Nov 11:59 PM IST** | Official page 29 Nov | You read the dashboard now; I re-map | OPEN |
 | R2 | HIGH | Never tested with a real microphone, real elder, native Telugu/Hindi reviewer, or a real phone browser | Manual checklist all PENDING | You, using `phase-7-manual-checklist.md` | OPEN |
 | R3 | HIGH | Judges running the repo get no voice: Sarvam credit exhausted (HTTP 402), ElevenLabs near its cap | Phase 7 log | Top up credit (your approval) or show voice only in the recorded video; README already says the app starts keyless | OPEN |
 | R4 | HIGH | Intent accuracy 30 of 35 = 85.7% on synthetic speech is **below the 90% Round 1 target** | `phase-7-utterances.json` | Do not claim the target met; state the number | DISCLOSED |
 | R5 | HIGH | SMS cannot be sent on a Twilio trial (templates only; India also needs DLT). Family alert path today is a **call**, verified once | Twilio code 572006 | Disclose; paid account or DLT registration is a post-hackathon decision | DISCLOSED |
 | R6 | HIGH | No live HTTPS URL; microphone over HTTPS not verified | Phase 7 report | Needs deployment approval | OPEN |
-| R7 | MEDIUM | Name collision with "Saathi AI" | Product Hunt listing | Keep tagline "Always a voice away" prominent; your call on the name | OPEN |
+| R7 | MEDIUM | Name collision with "Saathi AI" | Product Hunt listing | Keep tagline "Saathi, a voice away" prominent; your call on the name | OPEN |
 | R8 | MEDIUM | Hindi "हाँ" alone transcribed as Odia script; "that tablet" guessed then confirmed | Phase 7 findings | Disclosed; nothing is stored without a yes | DISCLOSED |
 | R9 | MEDIUM | Press-1 acknowledgement on a trial rests on a URL token because Twilio sent no signature there | Phase 7 live result | Disclosed in evidence page | DISCLOSED |
 | R10 | MEDIUM | No CSP header; free-tier Gemini privacy | `next.config.ts` | Disclosed; synthetic data only | DISCLOSED |

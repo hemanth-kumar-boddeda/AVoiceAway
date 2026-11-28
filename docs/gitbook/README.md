@@ -1,6 +1,6 @@
-# Saathi: Always a voice away
+# Saathi, a voice away
 
-A voice-first care companion for older people in India, with a family view for the person who worries. Built for the Scaler x Wispr Flow "Build for Bharat" hackathon, Round 2.
+A voice-first care companion for older people in India, with a family view for the person who worries. Built for the Scaler x Wispr Flow "India Runs on Voice" hackathon, Round 2.
 
 Saathi listens in Telugu, Hindi, English, Tenglish or Hinglish. It writes down only what the person said, asks before it writes, and shows the family a calm timeline. In an emergency it opens a direct line to 112 and alerts the family, and it never claims help is on the way.
 

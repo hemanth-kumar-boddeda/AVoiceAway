@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Saathi — Always a voice away",
+  title: "Saathi, a voice away",
   description: "Voice-first care companion prototype. Synthetic demo data only.",
 };
 

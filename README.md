@@ -1,6 +1,6 @@
-# Saathi — Always a voice away
+# Saathi, a voice away
 
-A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "Build for Bharat" hackathon (Round 2).
+A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2, Everyday access track).
 
 > **Status (28 Nov 2026):** Phase 8 submission preparation. Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic speech and synthetic households**; no real elder has used it, and some checks with real people are still open. See [Limits and disclosures](docs/gitbook/limitations.md). 789 automated tests pass.
 

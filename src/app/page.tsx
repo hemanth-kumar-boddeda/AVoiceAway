@@ -23,7 +23,7 @@ export default async function Home() {
     <>
       <header>
         <h1 className="text-4xl font-bold">Saathi</h1>
-        <p className="text-xl text-stone-700">Always a voice away.</p>
+        <p className="text-xl text-stone-700">Saathi, a voice away.</p>
       </header>
 
       <section className="card" aria-labelledby="providers-heading">

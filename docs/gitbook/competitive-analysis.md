@@ -1,31 +1,45 @@
 # Competitive analysis
 
-Method: the `competitive-intel` playbook, using only public pages found by search on 28 Nov 2026. Facts below are what those pages say about themselves. Nothing was tested by us, and a company's own description is not proof of its quality. Last checked: 28 Nov 2026.
+Method: the `competitive-intel` playbook. **Primary sources only for Jeevana and Papa**, read on 29 Nov 2026 from the companies' own pages (listed below). Descriptions are what the companies say about themselves; we did not test or buy either service.
 
-## Who we looked at
+## The positioning in one paragraph
 
-| Name | What it says it is | Source | How Saathi differs |
+**Jeevana and Papa are human companionship services. Saathi, a voice away, is a voice-first digital care companion that complements them.** A human visit is warm, physical and scheduled. A voice companion is there between visits, at any hour, in the elder's own language, and leaves the family a calm, truthful record. Neither replaces the other. A family could book a Care Partner for outings and use Saathi for the days in between.
+
+## Primary-source comparison
+
+| | **Jeevana** (Mumbai) | **Papa** (United States) | **Saathi** (prototype) |
 |---|---|---|---|
-| **Papa** (US) | "Grandkids on demand": a paid service that connects older adults with college students, called "Papa Pals", for in-person help and companionship. Y Combinator backed. | [TechCrunch, 2018](https://techcrunch.com/2018/06/25/y-combinator-backed-papa-is-grandkids-on-demand-for-seniors-who-need-some-extra-help), [Fortune, 2018](https://dc.fortune.com/2018/06/25/papa-grandkids-on-demand/) | Papa is a human service in the US. Saathi is software that works any hour, in Indian languages, and keeps a record the family can see. They are complements, not like for like. **Both sources are from 2018; Papa's current offering and any India presence are NOT verified.** |
-| **Jivna** | **Not found.** Searches on 28 Nov returned no app or company by this name. | Searches only | Cannot compare. **Send me the link or the exact name and I will add it. I will not guess its features.** |
-| **Saathi AI** | "India's first voice-first AI companion for elderly Indians aged 60 to 86+", focused on Hindi (the listing's own claim) | [Product Hunt listing](https://www.producthunt.com/products/saathi-ai) | **Same name.** Differences to confirm against their product: our Telugu, Tenglish and Hinglish focus, a family dashboard with reported-not-verified medicine records, and truthful alert states. Naming risk is real (see Q&A). |
-| **JunoDost** | Voice-first companion for seniors in 11 languages including Hindi and Gujarati; daily check-ins, remembers stories, updates the family | [Product Hunt listing](https://www.producthunt.com/products/junodost) | Appears closest on "companion plus family updates". We differ on medicine safety rules, emergency handling and Telugu depth. Not independently tested. |
-| **Elsy** | Daily companionship for an ageing parent in their own language, with a summary for family | [App Store listing](https://apps.apple.com/app/id6762581831) | US-facing per the listing. Not tested. |
-| **CareGiver AI** | Voice-first mobile companion supporting English, Hindi, Tamil, Telugu | [Devpost entry](https://devpost.com/software/care-giver) | Appears to be a hackathon entry (it is on Devpost), so a peer rather than a market incumbent. Not verified further. |
+| What it is | "Everyday care for your parents, right at home". Run by Jeevana (India) Private Limited. | Companion care for older adults, from Papa Inc. | Voice-first digital care companion with a family view |
+| Who delivers | Humans: "Care Partners" for companionship and outings (background-verified per the Terms); trained attendants and certified nurses for 12- or 24-hour care | Humans: "Papa Pals", background-checked | Software. Fixed safety rules decide what is written |
+| Where | "All of Mumbai" (FAQ) | "7,300 cities across the U.S." (homepage) | Anywhere with a browser; Telugu, Hindi, English, Tenglish, Hinglish |
+| When | Visits booked 24 hours to 90 days ahead; every visit ends by 8 pm (Terms) | Scheduled visits | Any time the elder speaks; scheduled reminders and check-ins |
+| Price shown | Rs 500 per hour plus 18% GST, two-hour minimum (FAQ, Terms) | Self-pay hourly, or a health-plan or employer benefit; first hour free for new sign-ups (homepage) | Prototype. Cost per turn not measured |
+| Medicines | Care Partner can pick up and remind; does not administer | "Not a nurse and not an aide", no medication management | Records only what the elder reports ("reported", never "verified"); never gives a dose |
+| Emergency | Call 108 first; "not a medical or emergency service" | No emergency procedure on the pages we read | Call 112 one tap away; alert to family; never says help is coming; **not** an emergency service |
+| AI or voice | Not on the pages we read | None claimed on the pages we read; "Papa Pal app" is for Pals | Core of the product |
+| Family sees | A note after each visit (FAQ) | In-app check-in and location sharing for accountability (FAQ) | Live timeline, alerts, who acknowledged |
 
-## Where Saathi is different (claims we can show)
+Sources: [Jeevana home](https://www.jeevana.com/), [FAQ](https://www.jeevana.com/faq), [Terms](https://www.jeevana.com/terms) (last updated 19 Nov 2026); [Papa home](https://www.papa.com/), [Papa product](https://www.papa.com/product). Papa's product page is aimed at health plans and employers and describes technology used to deliver human companion care.
 
-1. **It records what was said, never what was verified.** "Reported taken", "no report", and never "missed". Judges can check the dashboard and the tests.
-2. **It asks before it writes**, and a spoken yes is required for a medicine record.
-3. **Truthful alerts.** Separate states (pending, provider accepted, delivered, acknowledged, failed, escalated), a call that Twilio accepted is not called delivered, and answered is not called help.
-4. **Telugu and Tenglish first**, a mix most English-first products handle poorly (our own measured result: 1.0% character error on synthetic Telugu and Hindi, small sample).
-5. **Starts with no keys, runs in Docker, 789 tests.**
+## Why Saathi complements rather than competes
 
-## Where others are likely stronger (honest)
+- **Different job.** Jeevana and Papa put a person in the room. Saathi gives the elder something to talk to and gives the family a record between visits.
+- **Different cost shape.** Their price is per human hour. Saathi's per-turn cost is not yet measured, so we make no price claim.
+- **Shared limits.** None of the three is a medical or emergency service. All point to emergency numbers rather than replacing them.
+- **Possible partnership** (a hypothesis, not an agreement): a care partner could use the Saathi family timeline to see what was reported since the last visit. Nobody at either company has been contacted.
 
-- Papa has real humans, an operating business and funding history (as of 2018 sources).
-- Several listed apps are already on stores. Saathi is a prototype with no store release.
-- Nobody has measured Saathi with real elders yet.
+## Where Saathi is different (claims you can check)
 
-## Positioning in one line
-"Saathi is the voice a parent can talk to in her own language, and the quiet record her family can trust, because it never says more than what was said."
+1. It records only what was said ("reported taken", "no report", never "missed") and asks before it writes.
+2. Alerts use separate truthful states; accepted is not delivered, acknowledged is not rescue.
+3. Telugu and Tenglish first (measured 1.0% character error on synthetic Telugu and Hindi speech, small sample).
+4. Starts with no keys, runs in Docker, 789 automated tests.
+
+## Where the others are stronger (honest)
+
+- They have people, operations, background checks, bookings and, for Papa, millions of visits (its own homepage claim, not verified by us).
+- Saathi is a prototype tested on synthetic speech. No real elder has used it.
+
+## Other voice companions seen in search (company listings only, not tested)
+Saathi AI (Product Hunt; **same name as ours**), JunoDost, Elsy, CareGiver AI (Devpost). These are digital peers. We did not use primary company sites for them, so treat the list as a lead, not an analysis.
