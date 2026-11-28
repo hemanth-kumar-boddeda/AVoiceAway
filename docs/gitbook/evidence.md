@@ -3,7 +3,7 @@
 Every number below comes from a file in `docs/phase-reports/`. "Synthetic speech" means a text-to-speech voice read the sentences; it is not an older person on a phone, so recognition results are optimistic.
 
 ## Automated tests (28 Nov 2026)
-unit 507, integration 245 (real PostgreSQL), end-to-end 37 (Playwright, production build) = **789 passing**. Lint 0 errors.
+unit 510, integration 251 (real PostgreSQL), end-to-end 36 passed and 1 skipped (Playwright, production build) = **797 passing**. Lint 0 errors.
 
 ## 35 labelled utterances, synthetic speech
 Telugu 9, Hindi 9, English 9, Tenglish 4, Hinglish 4. Source: `phase-7-utterances.json`.
@@ -30,3 +30,6 @@ Latency excludes recording, upload on mobile data and reply playback. Two cases 
 
 ## Clean start
 From a fresh clone with no `.env`, `docker compose up --build` started and `/api/health` returned ok with every provider "key not set".
+
+## Mixed report check (29 Nov 2026)
+One sentence can hold two things ("I took my BP tablet, but I feel tired"). A live check on an isolated synthetic household sent 9 typed sentences (3 Telugu-English, 3 English, 3 Hinglish), one per fresh household, to the real app with Gemini. All 9 returned a medicine question that waits for a spoken yes, with the feeling also noted. Limits: typed text, not speech; 9 sentences; free-tier model; no real person. Six automated tests cover it, including that a question is never turned into a report.

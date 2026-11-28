@@ -1,4 +1,4 @@
-# Saathi, a voice away
+# Saathi awaaz se
 
 A voice-first care companion for older people in India, with a family view for the person who worries. Built for the Scaler x Wispr Flow "India Runs on Voice" hackathon, Round 2.
 

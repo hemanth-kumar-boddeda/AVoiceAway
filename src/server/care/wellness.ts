@@ -10,7 +10,7 @@ const PARTS = [
     // sleep
     "sleep|slept|sleepless|insomnia|(?<![a-z])nap(?![a-z])|nidra|neend|so\\s+nahi|నిద్ర|नींद|सोया|सोई|सो\\s+नहीं",
     // symptoms
-    "pain|ache|hurt|sore|headache|dizzy|giddy|nausea|vomit|cough|fever|(?<![a-z])cold(?![a-z])|weak|tired|swelling|itch|breathless|noppi|dard|bukhar|chakkar|kamzori|neeraasam|neerasam|నొప్పి|తలనొప్పి|జ్వరం|దగ్గు|నీరసం|అలసట|వాంతి|తల\\s*తిరుగు|दर्द|बुखार|खांसी|खाँसी|चक्कर|कमज़ोर|कमजोर|थकान|उल्टी",
+    "pain|ache|hurt|sore|headache|dizzy|giddy|nausea|vomit|cough|fever|(?<![a-z])cold(?![a-z])|weak|tired|swelling|itch|breathless|noppi|dard|bukhar|chakkar|kamzori|neeraasam|neerasam|thakaan|thakan|thakawat|थकान|थकावट|నొప్పి|తలనొప్పి|జ్వరం|దగ్గు|నీరసం|అలసట|వాంతి|తల\\s*తిరుగు|दर्द|बुखार|खांसी|खाँसी|चक्कर|कमज़ोर|कमजोर|थकान|उल्टी",
     // activities
     "walk|walked|walking|exercise|garden|temple|prayer|visited|cooked|cooking|watched|neighbou?r|called\\s+me|phoned|gudi|puja|pooja|vanta|నడ|గుడి|పూజ|వంట|ఫోన్\\s*చేశ|टहल|मंदिर|पूजा|खाना\\s+बनाया|फोन\\s+किया|mandir|tahal",
     // mood

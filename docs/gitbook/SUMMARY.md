@@ -1,6 +1,6 @@
 # Summary
 
-* [Saathi, a voice away](README.md)
+* [Saathi awaaz se](README.md)
 * [What it does](product.md)
 * [Safety and privacy](safety.md)
 * [Evidence](evidence.md)

@@ -81,3 +81,10 @@ describe("wellness hint: only decides whether to ask the model", () => {
   ])("suggests a note: %s", (t) => expect(looksLikeWellnessNote(t)).toBe(true));
   it.each(["good morning", "hello Saathi", "what is your name", "thank you"])("does not: %s", (t) => expect(looksLikeWellnessNote(t)).toBe(false));
 });
+
+describe("Phase 8: Hindi and Hinglish 'tired' is recognised as a wellness note", () => {
+  it.each(["Maine subah BP ki goli li, par thodi thakaan hai", "मुझे आज बहुत थकान है", "bahut thakawat lag rahi hai"])("%s", async (t) => {
+    const { looksLikeWellnessNote } = await import("@/server/care/wellness");
+    expect(looksLikeWellnessNote(t)).toBe(true);
+  });
+});

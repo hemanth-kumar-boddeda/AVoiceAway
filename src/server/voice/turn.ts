@@ -248,6 +248,38 @@ ${replyDirective(language)}` }],
     }
     carePlan = gated.care || gated.clarifyStatus ? await planCare(careCtx, gated.care, gated.clarifyStatus) : null;
     if (!carePlan && wellnessNotes.length) carePlan = await planWellness(careCtx, wellnessNotes);
+    // One sentence can hold BOTH a medicine report and a feeling ("I took my BP tablet but I feel tired"). The model tends to
+    // propose only one, so the other is checked with a narrow question; both are kept, and the medicine still waits for a yes.
+    const oneStatement = !QUESTION.test(transcript) && !NOT_A_REPORT.test(transcript);
+    if (oneStatement && carePlan && (carePlan.outcome.kind === "noted" || carePlan.outcome.kind === "confirmation_needed")) {
+      try {
+        const t3 = performance.now();
+        let medPlan: CarePlan | null = null;
+        let wellPlan: CarePlan | null = null;
+        if (carePlan.outcome.kind === "noted" && (named || mentionsMedicineWord(transcript))) {
+          const med = gateCare(transcript, await extractMedicationReport(providers.chat, transcript, meds, signal, lastSaathi?.content));
+          if (med.care) medPlan = await planCare(careCtx, med.care);
+          wellPlan = carePlan;
+        } else if (carePlan.outcome.kind === "confirmation_needed" && looksLikeWellnessNote(transcript)) {
+          wellPlan = await planWellness(careCtx, await extractWellnessNotes(providers.chat, transcript, signal));
+          medPlan = carePlan;
+        }
+        latency.llm = (latency.llm ?? 0) + Math.round(performance.now() - t3);
+        if (medPlan?.outcome.kind === "confirmation_needed" && medPlan.reply && wellPlan?.outcome.kind === "noted") {
+          const [m, wl] = [medPlan, wellPlan];
+          carePlan = {
+            reply: { ...m.reply!, text: wl.appendNote ? `${m.reply!.text} ${wl.appendNote}` : m.reply!.text },
+            outcome: { kind: "confirmation_needed", detail: { ...m.outcome.detail, alsoNoted: wl.outcome.detail?.kinds } },
+            apply: async (tx, c) => {
+              await wl.apply?.(tx, c);
+              await m.apply?.(tx, c);
+            },
+          };
+        }
+      } catch {
+        /* the narrow check failed (provider trouble): keep the single plan we already have; nothing extra is written */
+      }
+    }
     // They named a medicine but we could not tell what they meant: the model's words must not stand in for a record, so ask plainly.
     if (!carePlan && checkFailed) carePlan = { reply: { text: phrases.clarifyStatus(careCtx.language), mode: "ask", emotion: "warm" }, outcome: { kind: "clarify", detail: { reason: "care_check_failed" } } };
     if (carePlan?.reply) {

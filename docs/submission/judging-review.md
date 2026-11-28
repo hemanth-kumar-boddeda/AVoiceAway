@@ -42,7 +42,7 @@ These are role-play critiques to find weaknesses. They are not predictions of an
 
 **Judge A, eldercare and safety specialist.** Likes: medication reports are "reported, not verified", absence is not "missed", no dose advice (4 of 4 dose requests declined), 112 always one tap away, alerts never say help is coming. Concerns: no real elder has used it; Telugu and Hindi wording is unreviewed by a native speaker; 35 synthetic utterances is a small sample; the emergency detector is keyword based and the fuzzy one covers only chest and breathing words. Verdict: strongest on honesty, weakest on proof with real people.
 
-**Judge B, engineering.** Likes: replaceable provider adapters, idempotency keys and unique constraints, 789 automated tests, clean Docker start, a real bug found and fixed in live testing (trial TwiML), token plus signature on callbacks. Concerns: Sarvam credit is exhausted and ElevenLabs nearly used up, so a judge cannot hear Saathi live; polling every 2 s instead of push; no content security policy; free-tier Gemini may train on prompts; one dependency on a US trial SMS path that India blocks. Verdict: strong, but the live demo path depends on third-party credit.
+**Judge B, engineering.** Likes: replaceable provider adapters, idempotency keys and unique constraints, 797 automated tests, clean Docker start, a real bug found and fixed in live testing (trial TwiML), token plus signature on callbacks. Concerns: Sarvam credit is exhausted and ElevenLabs nearly used up, so a judge cannot hear Saathi live; polling every 2 s instead of push; no content security policy; free-tier Gemini may train on prompts; one dependency on a US trial SMS path that India blocks. Verdict: strong, but the live demo path depends on third-party credit.
 
 **Judge C, product and market.** Likes: a clear user pair (elder and family), sourced market size, a concrete 30-day pilot, honest limits. Concerns: the name "Saathi" is also used by an existing listed app ("Saathi AI", Hindi voice companion); family-call-only alerts are limited by Twilio's India rules; no evidence of willingness to pay; Papa (US) and Jeevana (Mumbai) are human companionship services, so they solve a different job (in-person help); Saathi is the complementary voice-first digital companion. Verdict: good problem fit, differentiation needs a one-line answer (see `competitive-analysis`).
 
@@ -56,7 +56,7 @@ These are role-play critiques to find weaknesses. They are not predictions of an
 | R4 | HIGH | Intent accuracy 30 of 35 = 85.7% on synthetic speech is **below the 90% Round 1 target** | `phase-7-utterances.json` | Do not claim the target met; state the number | DISCLOSED |
 | R5 | HIGH | SMS cannot be sent on a Twilio trial (templates only; India also needs DLT). Family alert path today is a **call**, verified once | Twilio code 572006 | Disclose; paid account or DLT registration is a post-hackathon decision | DISCLOSED |
 | R6 | HIGH | No live HTTPS URL; microphone over HTTPS not verified | Phase 7 report | Needs deployment approval | OPEN |
-| R7 | MEDIUM | Name collision with "Saathi AI" | Product Hunt listing | Keep tagline "Saathi, a voice away" prominent; your call on the name | OPEN |
+| R7 | MEDIUM | Name collision with "Saathi AI" | Product Hunt listing | Keep tagline "Saathi awaaz se" prominent; your call on the name | OPEN |
 | R8 | MEDIUM | Hindi "हाँ" alone transcribed as Odia script; "that tablet" guessed then confirmed | Phase 7 findings | Disclosed; nothing is stored without a yes | DISCLOSED |
 | R9 | MEDIUM | Press-1 acknowledgement on a trial rests on a URL token because Twilio sent no signature there | Phase 7 live result | Disclosed in evidence page | DISCLOSED |
 | R10 | MEDIUM | No CSP header; free-tier Gemini privacy | `next.config.ts` | Disclosed; synthetic data only | DISCLOSED |
@@ -70,7 +70,7 @@ Readiness verdict: **NOT READY to submit.** Open blockers: R1, R2, R3, R6, R11, 
 2. `curl /api/health`: honest provider status.
 3. Click the synthetic demo, pair, consent, see the family view.
 4. Open `docs/phase-reports/phase-7-utterances.json` and `phase-7-twilio-verification.md` for measured and observed results.
-5. Run `npm run test:unit` for the first 507 tests with no database.
+5. Run `npm run test:unit` for the first 510 tests with no database.
 
 ## 5. Plan to close the gaps (only what is honest and needed)
 
@@ -79,3 +79,6 @@ Readiness verdict: **NOT READY to submit.** Open blockers: R1, R2, R3, R6, R11, 
 3. You: decide on topping up Sarvam credit, and on a public deploy.
 4. You: record the video using `video-script.md` (or ask me to build it with a render skill, with your approval).
 5. You approve: push, deploy, upload, submit. I do none of these on my own.
+
+## Deadline note (29 Nov 2026)
+The official page says Round 2 submissions are due 29 Nov, with no time given. The brief says 30 Nov, 11:59 PM IST. We treat **29 Nov** as the deadline until the participant dashboard is confirmed. The dashboard criteria and submission rules have not been read.

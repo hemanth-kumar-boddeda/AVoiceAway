@@ -4,7 +4,7 @@ Method: the `competitive-intel` playbook. **Primary sources only for Jeevana and
 
 ## The positioning in one paragraph
 
-**Jeevana and Papa are human companionship services. Saathi, a voice away, is a voice-first digital care companion that complements them.** A human visit is warm, physical and scheduled. A voice companion is there between visits, at any hour, in the elder's own language, and leaves the family a calm, truthful record. Neither replaces the other. A family could book a Care Partner for outings and use Saathi for the days in between.
+**Jeevana and Papa are human companionship services. Saathi awaaz se, is a voice-first digital care companion that complements them.** A human visit is warm, physical and scheduled. A voice companion is there between visits, at any hour, in the elder's own language, and leaves the family a calm, truthful record. Neither replaces the other. A family could book a Care Partner for outings and use Saathi for the days in between.
 
 ## Primary-source comparison
 
@@ -34,7 +34,7 @@ Sources: [Jeevana home](https://www.jeevana.com/), [FAQ](https://www.jeevana.com
 1. It records only what was said ("reported taken", "no report", never "missed") and asks before it writes.
 2. Alerts use separate truthful states; accepted is not delivered, acknowledged is not rescue.
 3. Telugu and Tenglish first (measured 1.0% character error on synthetic Telugu and Hindi speech, small sample).
-4. Starts with no keys, runs in Docker, 789 automated tests.
+4. Starts with no keys, runs in Docker, 797 automated tests.
 
 ## Where the others are stronger (honest)
 

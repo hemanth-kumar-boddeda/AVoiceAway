@@ -1,8 +1,8 @@
-# Saathi, a voice away
+# Saathi awaaz se
 
 A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2, Everyday access track).
 
-> **Status (28 Nov 2026):** Phase 8 submission preparation. Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic speech and synthetic households**; no real elder has used it, and some checks with real people are still open. See [Limits and disclosures](docs/gitbook/limitations.md). 789 automated tests pass.
+> **Status (28 Nov 2026):** Phase 8 submission preparation. Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic speech and synthetic households**; no real elder has used it, and some checks with real people are still open. See [Limits and disclosures](docs/gitbook/limitations.md). 797 automated tests pass.
 
 ## For judges (two minutes)
 1. `docker compose up --build`, open http://localhost:3000. It starts with **no API keys**.
