@@ -49,12 +49,19 @@ Use only your own verified numbers. Each step records what Twilio and the app sh
 
 Per step: pass / fail / not reachable, the time it took, and a screenshot of the alert state. If SMS was blocked by DLT, say so. That is a real finding.
 
-## 5. Status table (filled in the Phase 7 report)
+## 5. Live results, 28 Nov 2026 (real Twilio trial account, own verified Indian number, synthetic household)
+
+Setup observed: account Trial, active; inbound tunnel (ngrok free) reached the app; signed Twilio callback accepted (HTTP 200); unsigned or forged callbacks rejected (403); tick endpoint 401 without secret.
 
 | Check | Result |
 |---|---|
-| SMS delivered | BLOCKED: no credentials |
-| Delivery receipt | BLOCKED: no credentials and no public URL |
-| Call + escalation timing | BLOCKED: no credentials |
-| Press-1 acknowledgement | BLOCKED: no credentials and no public URL |
-| Failure state | Test double only (integration tests) |
+| SMS | **FAILED at Twilio, HTTP 400, code 572006**: "Trial accounts can only use predefined SMS templates." Saathi records `failed / provider_rejected / not_sent`, not "sent". Trial limitation, not a Saathi fault. |
+| Call from Saathi's alert workflow | **FAILED at Twilio, HTTP 400, code 0**: "trial accounts have limited parameter access". Saathi sends the spoken text as inline `Twiml`; the trial rejects that parameter. Saathi records `failed / provider_rejected / not_sent`; the 2-minute escalation to level 1 fired on time (alert `open` -> `escalated`). |
+| Call accepted when sent with `Url` + `StatusCallback` (diagnostic probe, Twilio demo message, not Saathi's text) | **Accepted (201), answered, 13 s, completed.** One signed status callback reached `/api/telephony/status`, HTTP 200. Proves the tunnel, signature check and callback path; does not prove Saathi's own call text. |
+| Custom TwiML as written by Saathi | **NOT VERIFIED.** Cannot run on this trial as built. |
+| Press-1 acknowledgement | **NOT VERIFIED.** Needs Saathi's own TwiML (Gather) to be served. |
+| Delivery receipt `delivered` | **NOT VERIFIED** for SMS (SMS rejected). Call callback path verified only for the probe. |
+| 5 and 10 minute escalation | Level 1 at ~2 min observed. Later steps not recorded. |
+| Elder still told to call 112; no claim of delivery | Verified: elder text says family alert is being attempted, not known to have arrived. |
+
+Finding: trial accounts reject inline `Twiml` and free-text SMS. To make Saathi's calls work on a trial, serve the TwiML from an app URL (`Url=PUBLIC_BASE_URL/...`). That is a code change to the adapter plus one route; **awaiting approval**.
