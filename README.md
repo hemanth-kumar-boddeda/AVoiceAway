@@ -2,7 +2,7 @@
 
 A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "Build for Bharat" hackathon (Round 2).
 
-> **Status:** Phase 2 (voice) works end to end against the real Sarvam and Gemini services on synthetic speech (see `docs/phase-reports/phase-2-live.md`). It has **not** been tested with a real human voice, a real microphone or a phone. Saathi can chat by voice or text; it **cannot save medicine reports or contact family yet** (Phase 3). All data is synthetic. This is not a medical device or an emergency service.
+> **Status:** Phase 7 verification. Voice, care records, family dashboard, alerts and the UI work end to end on synthetic data; 35 labelled utterances were measured on **synthetic speech** (see `docs/phase-reports/phase-7.md`). Not yet tested with a real human voice or microphone, a real phone, or real Twilio calls and texts. All data is synthetic. This is not a medical device or an emergency service.
 
 ## Quick start (Docker)
 ```bash
