@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Saathi: Always a voice away. Pitch</title>
+<style>
+@page { size: 1280px 720px; margin: 0 }
+* { box-sizing: border-box; margin: 0 }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1a24; background: #fff }
+.s { width: 1280px; height: 720px; padding: 64px 80px; page-break-after: always; position: relative; overflow: hidden; background: #faf8f4 }
+.s.dark { background: #14121f; color: #f3f0ff }
+h1 { font-size: 64px; line-height: 1.05; font-weight: 700 }
+h2 { font-size: 40px; font-weight: 700; margin-bottom: 28px }
+p, li { font-size: 24px; line-height: 1.4 }
+ul { padding-left: 28px } li { margin-bottom: 10px }
+.sub { font-size: 28px; opacity: .8; margin-top: 18px }
+table { border-collapse: collapse; width: 100%; font-size: 21px }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #cfc9bd; vertical-align: top }
+.dark th, .dark td { border-color: #3a3652 }
+.tag { position: absolute; bottom: 28px; left: 80px; font-size: 16px; opacity: .6 }
+.n { position: absolute; bottom: 28px; right: 80px; font-size: 16px; opacity: .6 }
+.big { font-size: 96px; font-weight: 700 }
+.warn { background: #fff0d9; border-left: 8px solid #c9791b; padding: 14px 20px; font-size: 21px; margin-top: 18px }
+.dark .warn { background: #2a2236; color: #f3f0ff }
+small { font-size: 16px; opacity: .75 }
+.cols { display: flex; gap: 40px } .cols > div { flex: 1 }
+</style></head><body>
+
+<div class="s dark"><h1>Saathi</h1><p class="sub" style="font-size:44px;margin-top:20px">Always a voice away.</p>
+<p class="sub">A voice-first care companion for older people in India, and a calm record for the family who worry.</p>
+<p class="sub" style="font-size:20px">Scaler x Wispr Flow, Build for Bharat, Round 2. Working prototype on synthetic data. Not yet used by a real elder.</p>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">1</div></div>
+
+<div class="s"><h2>The problem</h2><ul>
+<li>Older parents live apart from their children. The family worries, and the parent will not "report in" by typing.</li>
+<li>Most apps expect a keyboard, English, and a caregiver who checks a screen.</li>
+<li>Medicine is the daily worry. A chatbot may guess a dose. A tracker may call a quiet day a "missed" dose.</li>
+<li>In an emergency, "message sent" is not the same as "someone knows".</li></ul>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">2</div></div>
+
+<div class="s"><h2>Users and market (sourced)</h2>
+<div class="cols"><div><ul><li><b>Elder:</b> 60+, lives independently, speaks Telugu, Hindi, or a mix with English.</li><li><b>Family caregiver:</b> a son or daughter in another city, wants a calm, truthful record.</li></ul></div>
+<div><p class="big" style="font-size:64px">149 million</p><p>people aged 60+ in India in 2022 (10.5%), projected 347 million (20.8%) by 2050.</p><small>India Ageing Report 2023, UNFPA India and IIPS. Population figures, not our market share or revenue.</small></div></div>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">3</div></div>
+
+<div class="s dark"><h2>One sentence, two honest records</h2>
+<p style="font-size:30px">"Nenu morning BP tablet vesukunna, kaani koncham tired ga undi."</p>
+<ul style="margin-top:24px"><li>Saathi understands Telugu mixed with English.</li><li>It asks once, naming the medicine and the time, and writes the medicine report only after a yes.</li><li>The family screen shows <b>BP tablet: reported taken</b> and a wellness note <b>tired</b> within seconds.</li><li>Never "verified". Never "missed".</li></ul>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">4</div></div>
+
+<div class="s"><h2>How it works</h2>
+<table><tr><th>Step</th><th>What happens</th></tr>
+<tr><td>Hear</td><td>Browser microphone, speech to text (Sarvam), Telugu, Hindi, English, Tenglish, Hinglish</td></tr>
+<tr><td>Understand</td><td>Gemini or Claude behind replaceable adapters, output checked against a schema</td></tr>
+<tr><td>Decide</td><td>Fixed rules, not the model, authorise every write. Idempotent. Household-scoped.</td></tr>
+<tr><td>Record</td><td>PostgreSQL. No raw audio kept.</td></tr>
+<tr><td>Tell the family</td><td>Polling every 2 s, median 1.2 s measured</td></tr>
+<tr><td>Speak back</td><td>ElevenLabs or Sarvam voice, woman or man, friend or family manner</td></tr></table>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">5</div></div>
+
+<div class="s dark"><h2>Safety by design</h2><ul>
+<li>No dose advice: 4 of 4 dose questions declined in a labelled test.</li>
+<li>Call 112 is always one tap. Alerts never say help is coming.</li>
+<li>Delivery states are truthful: accepted is not delivered, acknowledged is not rescue.</li>
+<li>A garbled but credible emergency gives 112 guidance and an alert labelled <b>uncertain</b>. Model text never raises an alert.</li>
+<li>Consent first. Household isolation tested. Synthetic data only.</li></ul>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">6</div></div>
+
+<div class="s"><h2>Evidence: what was measured</h2>
+<table><tr><th>Result</th><th>Value</th><th>Strength</th></tr>
+<tr><td>Automated tests</td><td>789 pass (507 unit, 245 integration, 37 end to end)</td><td>Measured</td></tr>
+<tr><td>Intent accuracy, 35 labelled utterances</td><td>85.7% (30 of 35); below our 90% target</td><td>Measured, synthetic speech</td></tr>
+<tr><td>Character error, native script</td><td>1.0% (17 cases)</td><td>Measured, synthetic speech</td></tr>
+<tr><td>Server-side turn latency</td><td>median 1.43 s, p90 2.34 s</td><td>Measured; excludes recording and playback</td></tr>
+<tr><td>Family screen sync</td><td>median 1.23 s, max 2.11 s (12 updates)</td><td>Measured</td></tr>
+<tr><td>Real family call + press 1</td><td>answered, acknowledged by keypress, signed callbacks</td><td>Observed once, Twilio trial</td></tr>
+<tr><td>Clean start, no keys</td><td>Docker starts, health ok</td><td>Observed</td></tr></table>
+<small>Source files: docs/phase-reports/. Synthetic speech is not an elderly person on a phone, so recognition numbers are optimistic.</small>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">7</div></div>
+
+<div class="s"><h2>Dependencies, cost and outage plan</h2>
+<table><tr><th>Dependency</th><th>If it fails</th></tr>
+<tr><td>Speech to text and voice (Sarvam, ElevenLabs)</td><td>Typed input still works; reply shown as text; nothing stored from a failed turn. Credit is exhausted today.</td></tr>
+<tr><td>Language model (Gemini or Claude)</td><td>Fixed replies for emergencies and dose refusals need no model. Provider choice is a setting.</td></tr>
+<tr><td>Phone provider (Twilio)</td><td>Alert shows "failed, not sent" with a reason; elder is told to call 112; in-app alert still shown.</td></tr>
+<tr><td>Database</td><td>Persistent volume; managed PostgreSQL for production.</td></tr></table>
+<div class="warn">Cost per turn is <b>not measured</b>. A daily turn cap exists. We would measure cost from invoices before any pilot.</div>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">8</div></div>
+
+<div class="s dark"><h2>Where Saathi fits</h2>
+<table><tr><th>Alternative</th><th>What it is (their own words)</th><th>Saathi</th></tr>
+<tr><td>Papa (US)</td><td>"Grandkids on demand": paid in-person help. 2018 sources; current offer unverified.</td><td>Software, any hour, Indian languages. A complement.</td></tr>
+<tr><td>Jivna</td><td>Not found by search. Awaiting a link.</td><td>Not compared</td></tr>
+<tr><td>Voice companion apps (Saathi AI, JunoDost, Elsy)</td><td>Voice companions with family updates, per their listings</td><td>Reported-not-verified medicine records, truthful alert states, Telugu and Tenglish focus</td></tr></table>
+<small>Listings are company descriptions, not independently tested. Naming overlap with "Saathi AI" is a known risk.</small>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">9</div></div>
+
+<div class="s"><h2>30-day, 30-elder pilot (proposed)</h2>
+<ul><li>Week 0: consent in Telugu and Hindi, privacy review, managed hosting, paid phone account with India text registration.</li>
+<li>Weeks 1 to 4: home onboarding, daily check-ins, weekly caregiver calls, exit interviews.</li></ul>
+<p style="margin-top:14px"><b>Targets (not results):</b> 90% tasks independent, 90% intent accuracy, 30% fewer missed reporting events, 85% check-in completion, 95% controlled alert delivery, 80% report more confidence.</p>
+<div class="warn">Nothing in this pilot has been run. None of these targets has been achieved.</div>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">10</div></div>
+
+<div class="s"><h2>Launch plan</h2><ul>
+<li>Now to pilot: close human checks (real microphone, native Telugu and Hindi review), deploy over HTTPS with a content security policy.</li>
+<li>Pilot: 30 households through community partners, caregiver-led onboarding.</li>
+<li>After: India text registration, Android app for offline emergency detection, more languages one at a time after native review.</li></ul>
+<div class="tag">Saathi. Always a voice away.</div><div class="n">11</div></div>
+
+<div class="s dark"><h2>What is real, and what is not</h2><ul>
+<li>Tested on synthetic speech and households. No real elder yet.</li>
+<li>Family text messages are blocked on our trial phone account; the family call was verified.</li>
+<li>Microphone, phone and native-speaker checks are still being done.</li>
+<li>Not deployed. Speech credits are used up, so Saathi's voice is shown in the video.</li>
+<li>Not a medical device. Call 112 in an emergency.</li></ul>
+<p class="sub" style="margin-top:34px;font-size:38px">Saathi. Always a voice away.</p>
+<div class="n">12</div></div>
+</body></html>

@@ -2,7 +2,16 @@
 
 A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "Build for Bharat" hackathon (Round 2).
 
-> **Status:** Phase 7 verification. Voice, care records, family dashboard, alerts and the UI work end to end on synthetic data; 35 labelled utterances were measured on **synthetic speech** (see `docs/phase-reports/phase-7.md`). Not yet tested with a real human voice or microphone, a real phone, or real Twilio calls and texts. All data is synthetic. This is not a medical device or an emergency service.
+> **Status (28 Nov 2026):** Phase 8 submission preparation. Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic speech and synthetic households**; no real elder has used it, and some checks with real people are still open. See [Limits and disclosures](docs/gitbook/limitations.md). 789 automated tests pass.
+
+## For judges (two minutes)
+1. `docker compose up --build`, open http://localhost:3000. It starts with **no API keys**.
+2. Follow the five numbered steps below (demo household, pair, consent, family view). `curl http://localhost:3000/api/health` shows honest provider status.
+3. Read the measured results in [docs/gitbook/evidence.md](docs/gitbook/evidence.md) and the full reports in `docs/phase-reports/`. Every number is labelled with how it was obtained.
+4. To hear Saathi you need your own keys (see Voice setup). The project's own speech credits are used up, so the voice is shown in the demo video.
+5. More: [GitBook pages](docs/gitbook/README.md), [competitive analysis](docs/gitbook/competitive-analysis.md), [30-day pilot proposal](docs/gitbook/pilot-30-day.md), [judge Q&A](docs/gitbook/judge-qa.md).
+
+**Disclosures.** Phone text messages are not available on our trial Twilio account (a family *call* with press-1 acknowledgement was verified once). Nothing is deployed. Intent accuracy was 85.7% on 35 synthetic utterances, below our own 90% pilot target. Not a medical device; call 112 in an emergency.
 
 ## Quick start (Docker)
 ```bash
