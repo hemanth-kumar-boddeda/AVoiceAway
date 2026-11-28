@@ -1,0 +1,1 @@
+ALTER TABLE "alerts" ADD COLUMN "uncertain" boolean DEFAULT false NOT NULL;

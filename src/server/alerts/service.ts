@@ -53,18 +53,20 @@ export type Raised = { alertId: string; duplicate: boolean; familyAlerted: boole
  * Raises an alert and queues what will be sent. Queuing is NOT sending: rows start `pending` and the dispatcher sends them.
  * Without the elder's sharing consent no one is notified (the alert is still recorded for the audit trail and for the elder).
  */
-export async function raiseAlert(args: { householdId: string; elderId: string; source: Source; urgentKind?: string | null; turnId?: string | null; now?: Date; /** Run inside the caller's transaction (as a savepoint), so a failure here cannot undo what the caller stored. */ tx?: Tx }): Promise<Raised> {
+export async function raiseAlert(args: { householdId: string; elderId: string; source: Source; urgentKind?: string | null; /** Speech was unclear: a possible emergency, labelled so to the family. */ uncertain?: boolean; turnId?: string | null; now?: Date; /** Run inside the caller's transaction (as a savepoint), so a failure here cannot undo what the caller stored. */ tx?: Tx }): Promise<Raised> {
   const db = getDb();
   const now = args.now ?? new Date();
   const consented = await hasActiveConsent(args.householdId);
   const body = async (tx: Tx) => {
     const [row] = await tx
       .insert(schema.alerts)
-      .values({ householdId: args.householdId, elderId: args.elderId, source: args.source, urgentKind: args.urgentKind ?? null, turnId: args.turnId ?? null, createdAt: now })
+      .values({ householdId: args.householdId, elderId: args.elderId, source: args.source, urgentKind: args.urgentKind ?? null, uncertain: args.uncertain ?? false, turnId: args.turnId ?? null, createdAt: now })
       .onConflictDoNothing()
       .returning({ id: schema.alerts.id });
     if (!row) {
       const [open] = await tx.select({ id: schema.alerts.id }).from(schema.alerts).where(and(eq(schema.alerts.elderId, args.elderId), inArray(schema.alerts.state, ["open", "escalated"]))).limit(1);
+      // A clear emergency arriving after an uncertain one removes the "unclear" label. It is never added to a clear one.
+      if (!args.uncertain) await tx.update(schema.alerts).set({ uncertain: false }).where(eq(schema.alerts.id, open!.id));
       return { alertId: open!.id, duplicate: true, familyAlerted: consented };
     }
     const people = consented ? await caregivers(tx, args.householdId) : [];
@@ -72,7 +74,7 @@ export async function raiseAlert(args: { householdId: string; elderId: string; s
       await tx.insert(schema.notifications).values({ householdId: args.householdId, alertId: row.id, recipientUserId: c.id, kind: "alert", channel: "in_app", level: 0, dedupeKey: `alert:${row.id}:${c.id}:in_app:0`, createdAt: now });
       if (c.phone) await tx.insert(schema.notifications).values({ householdId: args.householdId, alertId: row.id, recipientUserId: c.id, kind: "alert", channel: "sms", level: 0, dedupeKey: `alert:${row.id}:${c.id}:sms:0`, createdAt: now });
     }
-    await appendCareEvent(tx, { householdId: args.householdId, actorUserId: args.elderId, type: "alert.raised", payload: { alertId: row.id, source: args.source, kind: args.urgentKind ?? null, familyAlerted: people.length > 0 } });
+    await appendCareEvent(tx, { householdId: args.householdId, actorUserId: args.elderId, type: "alert.raised", payload: { alertId: row.id, source: args.source, kind: args.urgentKind ?? null, uncertain: args.uncertain ?? false, familyAlerted: people.length > 0 } });
     return { alertId: row.id, duplicate: false, familyAlerted: people.length > 0 };
   };
   return args.tx ? args.tx.transaction(body) : db.transaction(body);
@@ -100,10 +102,12 @@ export async function dispatchDue(telephony: Telephony, now = new Date(), env: R
   const out = { sent: 0, failed: 0, retrying: 0 };
   for (const n of claimed) {
     const fail = async (why: string) => (await setState(db, n.id, n.household_id, "failed", { evidence: "not_sent", lastError: why, nextAttemptAt: null }), void out.failed++);
+    let uncertain = false;
     const [who] = await db.select({ name: schema.users.displayName, phone: schema.users.phone, language: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.id, n.recipient_user_id));
     const [elder] = await db.select({ name: schema.users.displayName }).from(schema.users).where(and(eq(schema.users.householdId, n.household_id), eq(schema.users.role, "elder")));
     if (n.alert_id) {
-      const [a] = await db.select({ state: schema.alerts.state }).from(schema.alerts).where(eq(schema.alerts.id, n.alert_id));
+      const [a] = await db.select({ state: schema.alerts.state, uncertain: schema.alerts.uncertain }).from(schema.alerts).where(eq(schema.alerts.id, n.alert_id));
+      uncertain = Boolean(a?.uncertain);
       if (!a || a.state === "acknowledged" || a.state === "closed") {
         await fail("stopped_alert_already_handled");
         continue;
@@ -114,7 +118,7 @@ export async function dispatchDue(telephony: Telephony, now = new Date(), env: R
     if (!telephony.configured) { await fail("provider_not_configured"); continue; }
     const language = asLanguage(who.language);
     let text: string;
-    if (n.kind === "alert") text = family.alert(language, elder?.name ?? "Your family member");
+    if (n.kind === "alert") text = (uncertain ? family.alertUncertain : family.alert)(language, elder?.name ?? "Your family member");
     else {
       const [p] = n.prompt_id ? await db.select({ kind: schema.proactivePrompts.kind, slot: schema.proactivePrompts.slot }).from(schema.proactivePrompts).where(eq(schema.proactivePrompts.id, n.prompt_id)) : [];
       text = family.noResponse(language, elder?.name ?? "Your family member", p?.kind === "medicine_reminder" ? "medicine" : "checkin", p?.slot ?? undefined);
@@ -247,6 +251,7 @@ export type AlertView = {
   id: string;
   source: string;
   urgentKind: string | null;
+  uncertain: boolean;
   state: "open" | "acknowledged" | "escalated" | "closed";
   createdAt: string;
   acknowledgedAt: string | null;
@@ -271,6 +276,7 @@ export async function caregiverAlerts(actor: SessionUser, now = new Date()): Pro
     id: a.id,
     source: a.source,
     urgentKind: a.urgentKind,
+    uncertain: a.uncertain,
     state: a.state,
     createdAt: a.createdAt.toISOString(),
     acknowledgedAt: a.acknowledgedAt?.toISOString() ?? null,

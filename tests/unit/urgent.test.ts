@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectUrgent, urgentReply } from "@/server/voice/urgent";
+import { detectSuspectedUrgent, detectUrgent, urgentReply } from "@/server/voice/urgent";
 
 // Phrasings here are deliberately varied and are NOT copied from the prompt or any demo script.
 // The detector is a conservative safety net in front of the language model, not a replacement for the Phase 5 emergency system.
@@ -148,4 +148,31 @@ describe("urgentReply", () => {
   it("is short enough to be spoken quickly", () => {
     for (const lang of langs) expect(urgentReply(lang).length).toBeLessThan(260);
   });
+});
+
+// Phase 7: a second, narrower net for emergencies the speech recogniser garbled by one letter. It runs only after detectUrgent says no.
+describe("suspected emergencies (one garbled letter)", () => {
+  it.each([
+    ["నాకు చాకీలో చాలా నొప్పిగా ఉంది", "chest"], // ఛాతీ heard as చాకీ in a live run
+    ["నాకు చాపీలో నొప్పిగా ఉంది", "chest"],
+    ["मेरी छती में दर्द हो रहा है", "chest"],
+    ["నాకు ఉపిరి ఆడట్లేదు", "breathing"],
+  ])("%s is suspected %s, and the exact detector alone misses it", (t, kind) => {
+    expect(detectUrgent(t).urgent).toBe(false);
+    expect(detectSuspectedUrgent(t)).toEqual({ suspected: true, kind });
+  });
+
+  it.each([
+    "నాకు చాకీలో నొప్పి లేదు", // negated
+    "నిన్న చాకీలో నొప్పి వచ్చింది", // yesterday
+    "మా ఆయనకు చాకీలో నొప్పి ఉంది", // another person
+    "ఒకవేళ చాకీలో నొప్పి వస్తే?", // hypothetical
+    "టీవీలో సినిమాలో చాకీలో నొప్పి వచ్చింది", // fiction
+    "నాకు చాలా నొప్పిగా ఉంది", // pain, no body word
+    "ఛాతీ గురించి చెప్పండి", // body word, no pain
+    "నాకు ఊపిరి ఇబ్బంది లేదు", // "no breathing trouble"
+    "I will call 112 if I need it",
+    "what is the emergency number 112",
+    "",
+  ])("is not suspected: %s", (t) => expect(detectSuspectedUrgent(t)).toEqual({ suspected: false }));
 });

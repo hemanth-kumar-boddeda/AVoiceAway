@@ -20,6 +20,14 @@ export const family = {
       `साथी अलर्ट: ${elder} जी ने तुरंत मदद माँगी है। कृपया अभी उन्हें फ़ोन करें। साथी आपातकालीन सेवाओं को कॉल नहीं करता, वे न मिलें तो 112 पर कॉल करें। साथी ऐप खोलकर पुष्टि करें।`,
       `Saathi alert: ${elder} asked for urgent help. Please call them now. Saathi has not called emergency services; if you cannot reach them, call 112. Open Saathi to acknowledge.`,
     ),
+  /** The words were unclear (for example a garbled Telugu word) but could be an emergency. Says so, and does not claim one. Telugu and Hindi are first drafts for native review. */
+  alertUncertain: (l: VoiceLanguage, elder: string) =>
+    T(
+      l,
+      `సాథీ అలర్ట్: ${elder} గారి మాటలు స్పష్టంగా లేవు, కానీ అత్యవసరం కావచ్చు. సాథీకి ఖచ్చితంగా తెలియదు. వెంటనే వారికి ఫోన్ చేయండి. సాథీ అత్యవసర సేవలకు కాల్ చేయలేదు, వారు దొరకకపోతే 112కి కాల్ చేయండి. సాథీ యాప్ తెరిచి ధృవీకరించండి.`,
+      `साथी अलर्ट: ${elder} जी की बात साफ़ सुनाई नहीं दी, पर यह आपात स्थिति हो सकती है। साथी को पक्का पता नहीं है। कृपया अभी उन्हें फ़ोन करें। साथी आपातकालीन सेवाओं को कॉल नहीं करता, वे न मिलें तो 112 पर कॉल करें। साथी ऐप खोलकर पुष्टि करें।`,
+      `Saathi alert: ${elder}'s voice message was unclear and may be an emergency. Saathi is not sure. Please call them now. Saathi has not called emergency services; if you cannot reach them, call 112. Open Saathi to acknowledge.`,
+    ),
   noResponse: (l: VoiceLanguage, elder: string, what: "medicine" | "checkin", slot?: Slot) =>
     what === "medicine"
       ? T(

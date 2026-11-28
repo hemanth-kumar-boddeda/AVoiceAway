@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Delivery = { id: string; recipient: string; channel: string; level: number; state: string; evidence: string | null; error: string | null; attempts: number };
-type Alert = { id: string; source: string; urgentKind: string | null; state: string; createdAt: string; acknowledgedAt: string | null; acknowledgedBy: string | null; unreached: boolean; deliveries: Delivery[] };
+type Alert = { id: string; source: string; urgentKind: string | null; uncertain?: boolean; state: string; createdAt: string; acknowledgedAt: string | null; acknowledgedBy: string | null; unreached: boolean; deliveries: Delivery[] };
 type Data = {
   alerts: Alert[];
   myPhone: string | null;
@@ -93,7 +93,7 @@ export function AlertsPanel() {
         return (
           <article key={a.id} className="rounded-2xl border-2 p-4" style={{ borderColor: live ? "var(--danger)" : "var(--line)", background: live ? "var(--live-bg)" : undefined }} data-testid="alert" data-state={a.state}>
             <p className="text-lg font-bold" data-testid="alert-title">
-              {a.source === "sos_button" ? "Pressed the alert button" : "Asked for urgent help by voice"}
+              {a.source === "sos_button" ? "Pressed the alert button" : a.uncertain ? "Possible emergency heard by voice (speech was unclear, not confirmed)" : "Asked for urgent help by voice"}
               {a.state === "closed" && " (the elder says it was a false alarm; still worth a call)"}
             </p>
             <p className="text-sm text-stone-700">{new Date(a.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>

@@ -19,7 +19,7 @@ import { loadMedications, mentionsMedication } from "@/server/care/medications";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
 import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
 import { telephonyFromEnv } from "@/server/alerts/telephony";
-import { detectAmbiguousDistress, detectUrgent, isUrgentReplyText, urgentQuestion, urgentQuestionNo, urgentReply, type UrgentResult } from "./urgent";
+import { detectAmbiguousDistress, detectSuspectedUrgent, detectUrgent, isUrgentReplyText, urgentQuestion, urgentQuestionNo, urgentReply, type UrgentResult } from "./urgent";
 import { readCachedClip } from "./voice-cache";
 
 export type { VoiceProviders };
@@ -114,6 +114,7 @@ export async function runVoiceTurn(args: {
   const tooMany = () => new AppError(429, "rate_limited", "Too many voice turns right now. Please try again a little later. If this is an emergency, press the red Call 112 button.");
   let urgent: UrgentResult = "text" in input ? detectUrgent(input.text) : { urgent: false };
   let limited = false;
+  let suspected = false; // the words were unclear but could be an emergency: same guidance and alert, labelled uncertain
   if (!urgent.urgent) {
     const hourly = await consumeRateLimit(`voice:${actor.householdId}`, limits.perHouseholdPerHour, 3600);
     const daily = await consumeRateLimit("voice:global", limits.globalPerDay, 86_400);
@@ -141,6 +142,11 @@ export async function runVoiceTurn(args: {
     transcript = heard.text.trim();
     language = resolveLanguage(heard.languageCode, elder.preferredLanguage);
     urgent = detectUrgent(transcript);
+    const maybe = urgent.urgent ? null : detectSuspectedUrgent(transcript);
+    if (maybe?.suspected) {
+      urgent = { urgent: true, kind: maybe.kind };
+      suspected = true;
+    }
     if (limited && !urgent.urgent) throw tooMany(); // heard it, it is not an emergency, and the limit is used up
   } else {
     transcript = input.text.trim();
@@ -284,11 +290,11 @@ ${replyDirective(language)}` }],
     await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language: replyLanguage } });
     if (urgent.urgent) {
       // Kind only: never the words. This is guidance shown to the person; it is not an alert and nobody was contacted.
-      await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.urgent_guidance", payload: { turnId: assistantTurn.id, kind: urgent.kind, language: replyLanguage } });
+      await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.urgent_guidance", payload: { turnId: assistantTurn.id, kind: urgent.kind, ...(suspected ? { uncertain: true } : {}), language: replyLanguage } });
       // The spoken emergency also raises an alert for the family. It runs as a savepoint, so if it fails the guidance and the
       // stored turn are still saved: the person is never left without the 112 instruction because the alert could not be made.
       try {
-        raised = await raiseAlert({ householdId: actor.householdId, elderId: actor.userId, source: "spoken", urgentKind: urgent.kind, turnId: elderTurn.id, now, tx });
+        raised = await raiseAlert({ householdId: actor.householdId, elderId: actor.userId, source: "spoken", urgentKind: urgent.kind, uncertain: suspected, turnId: elderTurn.id, now, tx });
       } catch (err) {
         console.error("[alert] could not raise the alert:", err instanceof Error ? err.message : err);
       }

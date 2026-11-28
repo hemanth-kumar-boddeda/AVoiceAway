@@ -158,6 +158,50 @@ export function detectUrgent(text: string): UrgentResult {
   return { urgent: false };
 }
 
+// ── possible emergencies the speech recogniser garbled ────────────────────────────────────────────────────────────
+// Sarvam sometimes mishears one letter of a key word ("ఛాతీ" chest as "చాకీ"). A second, narrower net accepts ONE wrong letter in
+// the body word, but only next to its pain/difficulty word, only first person and present, and with the same negation,
+// hypothetical, past and other-person filters as above. A hit is "suspected": same 112 guidance at once, family told it is unclear.
+const lev = (a: string[], b: string[]) => {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+};
+const LOCATIVE = /(లోనూ|లో|లొ|కి|ని|में|मे)$/u;
+const SUSPECT: { kind: UrgentKind; anchors: string[]; companion: RegExp; negatedCompanion?: boolean }[] = [
+  { kind: "chest", anchors: ["ఛాతీ", "చాతీ", "ఛాతి", "చాతి", "छाती"], companion: /నొప్పి|పెయిన్|బరువు|ఒత్తిడి|మంట|दर्द|जकड़न|भारीपन|दबाव/u },
+  { kind: "breathing", anchors: ["ఊపిరి"], companion: /ఆడ(ట్లే|ుట్లే|టం\s*లేదు|డం\s*లేదు|లేక)/u, negatedCompanion: true },
+];
+const nearAnchor = (token: string, anchors: string[]) => {
+  const t = [...token.replace(LOCATIVE, "")];
+  return t.length >= 3 && anchors.some((a) => lev(t, [...a]) <= 1);
+};
+
+export type SuspectedResult = { suspected: true; kind: UrgentKind } | { suspected: false };
+/** Only meaningful AFTER detectUrgent said no. Never reads model output: it looks at the person's own transcript only. */
+export function detectSuspectedUrgent(text: string): SuspectedResult {
+  const normalised = text.normalize("NFC").toLowerCase();
+  for (const clause of normalised.split(CLAUSE_BREAK)) {
+    if (!clause || NOT_NOW_OR_NOT_ME.test(clause)) continue;
+    const tokens = clause.split(/\s+/).filter(Boolean);
+    for (const rule of SUSPECT) {
+      const i = tokens.findIndex((t) => nearAnchor(t, rule.anchors));
+      if (i < 0) continue;
+      const near = tokens.slice(Math.max(0, i - 4), i + 6).join(" ");
+      if (!rule.companion.test(near)) continue;
+      const before = tokens.slice(Math.max(0, i - 4), i).join(" ");
+      const after = tokens.slice(i + 1, i + 5).join(" ");
+      if (NEGATION.test(before) || (!rule.negatedCompanion && NEGATION.test(after))) continue;
+      return { suspected: true, kind: rule.kind };
+    }
+  }
+  return { suspected: false };
+}
+
 // A bare call for help with nothing else said ("help me"). It might be an emergency or a request for any help, so Saathi asks;
 // it never raises an alert on this alone.
 const AMBIGUOUS_HELP = [

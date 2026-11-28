@@ -290,6 +290,8 @@ export const alerts = pgTable(
     elderId: uuid("elder_id").notNull(),
     source: text("source").notNull(), // "spoken" | "sos_button"
     urgentKind: text("urgent_kind"), // chest, breathing, ... only the category, never the words
+    /** True when the words were not clearly an emergency (for example a garbled Telugu word) but could be one. Family is told so. */
+    uncertain: boolean("uncertain").notNull().default(false),
     turnId: uuid("turn_id").references(() => conversationTurns.id, { onDelete: "set null" }),
     state: alertStateEnum("state").notNull().default("open"),
     acknowledgedBy: uuid("acknowledged_by"),
