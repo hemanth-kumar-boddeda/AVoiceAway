@@ -1,0 +1,103 @@
+{
+  "ranAt": "2026-11-28T04:20:40.026Z",
+  "method": "Docker Compose stack, real Gemini, typed elder turns, Playwright caregiver page",
+  "passed": 19,
+  "failed": 0,
+  "steps": [
+    {
+      "name": "report confirmed",
+      "ok": true,
+      "detail": "confirmation_needed -> recorded"
+    },
+    {
+      "name": "correction confirmed",
+      "ok": true,
+      "detail": "confirmation_needed -> changed"
+    },
+    {
+      "name": "wellness note saved",
+      "ok": true,
+      "detail": "noted"
+    },
+    {
+      "name": "dashboard shows the corrected report",
+      "ok": true,
+      "detail": "reported_not_taken, history 1"
+    },
+    {
+      "name": "dashboard shows wellness notes",
+      "ok": true,
+      "detail": "3 note(s)"
+    },
+    {
+      "name": "page reload shows the same summary",
+      "ok": true,
+      "detail": "summary text identical"
+    },
+    {
+      "name": "page reload shows the corrected state and notes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dashboard data identical after reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "app restarted and healthy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "same caregiver session still works after app restart",
+      "ok": true,
+      "detail": "no sign-in needed"
+    },
+    {
+      "name": "records identical after app restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "page after app restart shows the same summary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the question added exactly one feed event and changed no record",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "elder's history question answered from the records after the restart",
+      "ok": true,
+      "detail": "You told me you did not take your BP tablet this morning."
+    },
+    {
+      "name": "app healthy after database restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "records identical after database restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stack healthy after full stop and start",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "records identical after a full stop and start",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "page shows the same summary after a full stop and start",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
