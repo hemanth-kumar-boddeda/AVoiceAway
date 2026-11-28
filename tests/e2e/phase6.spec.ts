@@ -110,7 +110,7 @@ test("onboarding is optional, saves each choice, and cannot fake a voice sample"
   await expect(page.getByTestId("ob-voice-male")).toHaveAttribute("aria-pressed", "true");
   // No voice service is configured here, so the sample must report that, not pretend to play.
   await page.getByTestId("ob-hear-male").click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByTestId("ob-note")).toBeVisible();
   await page.getByTestId("ob-next").click();
   await page.getByTestId("ob-address-amma").click();
   await page.getByTestId("ob-next").click();
@@ -122,9 +122,10 @@ test("onboarding is optional, saves each choice, and cannot fake a voice sample"
   expect(await (await elderCtx.request.get(`${BASE_URL}/api/elder/setup`)).json()).toEqual({ language: "hi-IN", onboarded: true });
   await expect(page.getByTestId("voice-male")).toBeChecked();
   await expect(page.getByTestId("address-amma")).toBeChecked();
-  await expect(page.getByTestId("consent-state")).toContainText("You are sharing");
+  await expect(page.getByTestId("consent-state")).toContainText("आप परिवार के साथ साझा कर रहे हैं");
   // The disclosure about reminders is on the elder screen.
-  await expect(page.getByTestId("reminder-disclosure")).toContainText("only while this page is open");
+  // The language chosen in setup (Hindi) rewrote the screen, including the reminder disclosure.
+  await expect(page.getByTestId("reminder-disclosure")).toContainText("याद दिलाना तभी दिखता है जब यह पेज आपके फ़ोन पर खुला हो");
   // Setup endpoints are for the elder only, and bad input is refused.
   expect((await elderCtx.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { language: "fr-FR" } })).status()).toBe(400);
   expect((await elderCtx.request.get(`${BASE_URL}/api/voice/sample?voice=robot`)).status()).toBe(400);

@@ -1,5 +1,6 @@
 "use client";
 
+import { words, type Lang } from "./i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type AlertStatus = { id: string; state: string; createdAt: string; text: string } | null;
@@ -8,7 +9,8 @@ type AlertStatus = { id: string; state: string; createdAt: string; text: string 
  * Always on screen, never scrolled away: Call 112 (opens the phone dialer) and the two-tap "alert my family" button.
  * The alert line comes from the server and only changes when evidence arrives. Nothing here says help is coming.
  */
-export function EmergencyBar() {
+export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
+  const w = words(lang);
   const [alert, setAlert] = useState<AlertStatus>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function EmergencyBar() {
     setConfirming(false);
     setError(null);
     const res = await fetch("/api/alerts", { method: "POST" });
-    if (!res.ok) setError("Could not raise the alert. Please call 112 or someone near you.");
+    if (!res.ok) setError(w.alertFail);
     await poll();
   }
 
@@ -64,33 +66,33 @@ export function EmergencyBar() {
         )}
         {open && (
           <button type="button" className="btn-secondary min-h-11 py-2 text-base" onClick={() => void closeAlert()} data-testid="alert-close">
-            It was a false alarm
+            {w.falseAlarm}
           </button>
         )}
         {error && (
-          <p role="alert" className="text-base" style={{ color: "var(--danger)" }}>
+          <p role="alert" className="text-base" style={{ color: "var(--bad-ink)" }}>
             {error}
           </p>
         )}
         {confirming ? (
           <div className="flex flex-col gap-2" data-testid="sos-confirm">
-            <p className="font-semibold">Send an alert to your family now?</p>
+            <p className="font-semibold">{w.alertConfirm}</p>
             <div className="flex gap-2">
               <button type="button" className="sos-btn" onClick={() => void sendAlert()} data-testid="sos-yes">
-                Yes, send it
+                {w.yesSend}
               </button>
               <button type="button" className="btn-secondary min-h-14 flex-1" onClick={() => setConfirming(false)}>
-                No
+                {w.no}
               </button>
             </div>
           </div>
         ) : (
           <div className="flex gap-2">
             <a href="tel:112" className="call-btn">
-              Call 112
+              {w.call112}
             </a>
             <button type="button" className="sos-btn" onClick={() => setConfirming(true)} data-testid="sos">
-              Alert my family
+              {w.alertFamily}
             </button>
           </div>
         )}

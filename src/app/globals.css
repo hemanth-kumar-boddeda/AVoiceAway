@@ -1,35 +1,148 @@
 @import "tailwindcss";
 
-/* Saathi design tokens. Warm paper, deep ink, one calm accent; every text/background pair here is 4.5:1 or better. */
+/* Saathi design tokens. Dark is the default (near-black, lavender, warm white); light is offered for accessibility.
+   tests/unit/theme-contrast.test.ts measures every text/background pair below against WCAG 2.2 (4.5:1 text). */
 :root {
+  color-scheme: dark;
+  --paper: #09090f;
+  --surface: #14141f;
+  --surface-2: #1d1d2d;
+  --ink: #f5f0e8;
+  --ink-soft: #bcb7cd;
+  --line: #34344c;
+  --accent: #b9a8ff;
+  --on-accent: #0b0a16;
+  --accent-hover: #cfc3ff;
+  --accent-soft: #272248;
+  --accent-text: #cfc4ff;
+  --danger: #c0332b;
+  --alert: #a94a0a;
+  --on-strong: #ffffff;
+  --bar: rgb(9 9 15 / 0.95);
+  --chip-bg: #272248;
+  --chip-ink: #d8cfff;
+  --ok-bg: #123322;
+  --ok-ink: #8fe6b0;
+  --warn-bg: #3a2610;
+  --warn-ink: #ffc98a;
+  --bad-bg: #3d1517;
+  --bad-ink: #ffb4ab;
+  --live-bg: #2a1214;
+  --note-bg: #2a2110;
+  --note-ink: #ffdca0;
+  --summary-from: #1f1b3d;
+  --summary-to: #1f1b3d;
+  --glow: rgb(185 168 255 / 0.1);
+  --bar-h: 5.5rem;
+}
+html[data-theme="light"] {
   color-scheme: light;
   --paper: #faf6ef;
   --surface: #ffffff;
+  --surface-2: #ffffff;
   --ink: #1d1b2e;
   --ink-soft: #4a4660;
   --line: #d9d2c3;
   --accent: #3b2f8f;
-  --accent-ink: #ffffff;
+  --on-accent: #ffffff;
+  --accent-hover: #2d2375;
   --accent-soft: #ebe7ff;
+  --accent-text: #3b2f8f;
   --danger: #b3261e;
-  --danger-ink: #ffffff;
   --alert: #8a3b00;
-  --ok: #1f6b3a;
-  --bar-h: 5.5rem;
+  --bar: rgb(250 246 239 / 0.96);
+  --chip-bg: #ebe7ff;
+  --chip-ink: #3b2f8f;
+  --ok-bg: #dff3e6;
+  --ok-ink: #1a5e33;
+  --warn-bg: #fde9d4;
+  --warn-ink: #7a3400;
+  --bad-bg: #fbdcd9;
+  --bad-ink: #a11f18;
+  --live-bg: #fff5f4;
+  --note-bg: #fdeccd;
+  --note-ink: #4a2c00;
+  --summary-from: #2b2358;
+  --summary-to: #2b2358;
+  --glow: rgb(150 130 255 / 0.18);
+}
+/* The few Tailwind palette classes still used in markup are remapped for dark, so nothing can be dark-on-dark. */
+html:not([data-theme="light"]) {
+  --color-stone-50: #0f0f18;
+  --color-stone-100: #1a1a28;
+  --color-stone-200: #2a2a3c;
+  --color-stone-300: #3a3a52;
+  --color-stone-400: #6a6988;
+  --color-stone-500: #8f8dab;
+  --color-stone-600: #bcb7cd;
+  --color-stone-700: #cdc9dc;
+  --color-stone-800: #e2dfee;
+  --color-stone-900: #f5f0e8;
+  --color-red-50: #2a1214;
+  --color-red-300: #7a2a32;
+  --color-red-800: #ffb4ab;
+  --color-red-900: #ffb4ab;
+  --color-amber-50: #2a2110;
+  --color-amber-300: #7a5a1a;
+  --color-amber-900: #ffdca0;
+  --color-amber-950: #ffdca0;
+  --color-emerald-50: #123322;
+  --color-emerald-300: #2c6a45;
+  --color-indigo-50: #1f1b3d;
+  --color-indigo-300: #4a3fa0;
+  --color-blue-800: #cfc4ff;
+  --color-blue-900: #cfc4ff;
 }
 
 html {
   font-size: 18px;
 }
+/* One family stack per script. Each script gets the face its platform renders best (Nirmala UI on Windows, Noto on Android/ChromeOS,
+   system Telugu/Devanagari on Apple), and a taller line-height: Telugu and Devanagari carry marks above and below the line. */
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Nirmala UI", Roboto, sans-serif;
+}
+:lang(te) {
+  font-family: "Noto Sans Telugu", "Nirmala UI", "Gautami", "Telugu Sangam MN", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.65;
+}
+:lang(hi) {
+  font-family: "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Devanagari Sangam MN", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.6;
+}
+.greeting {
+  font-size: clamp(1.9rem, 7vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.settings-heading {
+  margin-top: 1.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
 
 body {
-  background: radial-gradient(1200px 600px at 50% -10%, #efe9ff 0%, var(--paper) 55%) fixed;
+  background-color: var(--paper);
+  background-image: radial-gradient(1000px 520px at 50% -8%, var(--glow), transparent 70%);
+  background-attachment: fixed;
   color: var(--ink);
   @apply antialiased;
 }
+input,
+textarea,
+select {
+  background-color: var(--surface-2);
+  color: var(--ink);
+}
+input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
 
 :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--accent-text);
   outline-offset: 3px;
 }
 
@@ -37,19 +150,21 @@ body {
   @apply inline-flex min-h-12 items-center justify-center rounded-2xl px-5 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60;
 }
 .btn-primary {
-  @apply btn text-white;
+  @apply btn;
   background: var(--accent);
+  color: var(--on-accent);
 }
 .btn-primary:hover:not(:disabled) {
-  background: #2d2375;
+  background: var(--accent-hover);
 }
 .btn-secondary {
-  @apply btn border-2 bg-white;
+  @apply btn border-2;
+  background: var(--surface);
   border-color: var(--ink-soft);
   color: var(--ink);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: #f1ede3;
+  background: var(--surface-2);
 }
 @utility card {
   @apply rounded-3xl border p-5;
@@ -62,20 +177,38 @@ body {
 }
 .chip {
   @apply inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
 }
 .chip-ok {
-  background: #dff3e6;
-  color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
 }
 .chip-warn {
-  background: #fde9d4;
-  color: var(--alert);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
 }
 .chip-bad {
-  background: #fbdcd9;
-  color: var(--danger);
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+.surface-bg {
+  background: var(--surface);
+}
+.on-strong {
+  color: var(--on-strong);
+}
+.seg {
+  @apply inline-flex overflow-hidden rounded-full border-2;
+  border-color: var(--line);
+}
+.seg button {
+  @apply min-h-11 px-4 text-base font-semibold;
+  color: var(--ink);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* ---- The voice orb ------------------------------------------------------------------------------------------------ */
@@ -83,7 +216,7 @@ body {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(78vw, 17rem);
+  width: min(84vw, 44dvh, 22rem);
   aspect-ratio: 1;
   border-radius: 9999px;
   border: 0;
@@ -112,6 +245,7 @@ body {
 }
 /* Without WebGL (or if the graphics context is lost): a pearl made of gradients, with the same four states. */
 .orb-fallback {
+  margin-top: -6%;
   --h: 250deg;
   border-radius: 9999px;
   width: 70%;
@@ -119,7 +253,7 @@ body {
   background:
     radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95) 0 8%, transparent 28%),
     conic-gradient(from 20deg, #ffd9ec, #d6e6ff, #d9fff0, #fff3cf, #ffd9ec);
-  box-shadow: 0 0 2.5rem 0.6rem rgb(150 130 255 / 0.28), inset 0 -1.2rem 2rem rgb(120 90 220 / 0.25);
+  box-shadow: 0 0 2.5rem 0.6rem rgb(150 130 255 / 0.3), inset 0 -1.2rem 2rem rgb(120 90 220 / 0.25);
   animation: orb-breathe 6s ease-in-out infinite;
 }
 .orb[data-state="listening"] .orb-fallback {
@@ -146,13 +280,14 @@ body {
 }
 .orb-label {
   position: absolute;
-  bottom: 6%;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   padding: 0.35rem 1.1rem;
   border-radius: 9999px;
-  background: rgb(255 255 255 / 0.94);
-  box-shadow: 0 2px 10px rgb(29 27 46 / 0.2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 14px rgb(0 0 0 / 0.35);
   white-space: nowrap;
   font-size: 1.25rem;
   font-weight: 700;
@@ -176,7 +311,7 @@ body {
   inset: auto 0 0 0;
   z-index: 50;
   padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
-  background: rgb(250 246 239 / 0.97);
+  background: var(--bar);
   border-top: 2px solid var(--line);
   backdrop-filter: blur(6px);
 }
@@ -190,12 +325,119 @@ body {
 }
 .call-btn {
   background: var(--danger);
-  color: var(--danger-ink);
+  color: var(--on-strong);
 }
 .sos-btn {
   background: var(--alert);
-  color: #fff;
+  color: var(--on-strong);
 }
 .with-bar {
   padding-bottom: calc(var(--bar-h) + 1rem);
+}
+
+.sync-bg {
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+a {
+  color: var(--accent-text);
+}
+.call-btn,
+.sos-btn {
+  color: var(--on-strong);
+}
+
+/* ---- Onboarding choices (native-script rows, like a language list) ------------------------------------------------- */
+.choice {
+  display: flex;
+  min-height: 4.25rem;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 1.1rem;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  padding: 0.6rem 1rem;
+  color: var(--ink);
+}
+.choice:hover {
+  border-color: var(--ink-soft);
+}
+.choice-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.dot {
+  display: inline-block;
+  height: 1.5rem;
+  width: 1.5rem;
+  flex: none;
+  border-radius: 9999px;
+  border: 2px solid var(--ink-soft);
+}
+.choice-on .dot {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 45%, transparent 50%);
+}
+.preview-btn {
+  display: inline-flex;
+  min-height: 4.25rem;
+  min-width: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.1rem;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  color: var(--accent-text);
+  font-size: 1.1rem;
+}
+.preview-btn:disabled {
+  opacity: 0.6;
+}
+.progress {
+  height: 0.4rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--line);
+}
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+/* ---- Web-interface-guidelines pass: skip link, touch, text wrapping ------------------------------------------------ */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.7rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+button,
+a,
+input,
+label {
+  touch-action: manipulation;
+}
+h1,
+h2 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+.summary-ink {
+  color: #e4e0f5;
 }

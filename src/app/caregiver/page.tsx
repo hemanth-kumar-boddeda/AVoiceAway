@@ -4,6 +4,7 @@ import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
 import { AlertsPanel } from "./alerts-panel";
 import { CaregiverDashboard } from "./dashboard";
+import { ThemeToggle } from "../ui/theme-toggle";
 import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton } from "../ui/actions";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function CaregiverPage() {
   return (
     <>
       <header>
+        <div className="mb-2 flex justify-end"><ThemeToggle /></div>
         <p className="text-stone-700">Caregiver · {user.displayName}</p>
         <h1 className="text-3xl font-bold">{overview.elderName}</h1>
         {overview.isSyntheticDemo && (
@@ -32,6 +34,7 @@ export default async function CaregiverPage() {
 
       <CaregiverDashboard elderName={overview.elderName} />
 
+      <h2 className="settings-heading">Devices and services</h2>
       <section className="card flex flex-col gap-3" aria-labelledby="pair-heading">
         <h2 id="pair-heading" className="text-lg font-bold">Add a device</h2>
         <InviteButton role="elder" label={`Pair ${overview.elderName}'s phone`} />

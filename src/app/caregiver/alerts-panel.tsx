@@ -91,7 +91,7 @@ export function AlertsPanel() {
       {data?.alerts.map((a) => {
         const live = a.state === "open" || a.state === "escalated";
         return (
-          <article key={a.id} className="rounded-2xl border-2 p-4" style={{ borderColor: live ? "var(--danger)" : "var(--line)", background: live ? "#fff5f4" : undefined }} data-testid="alert" data-state={a.state}>
+          <article key={a.id} className="rounded-2xl border-2 p-4" style={{ borderColor: live ? "var(--danger)" : "var(--line)", background: live ? "var(--live-bg)" : undefined }} data-testid="alert" data-state={a.state}>
             <p className="text-lg font-bold" data-testid="alert-title">
               {a.source === "sos_button" ? "Pressed the alert button" : "Asked for urgent help by voice"}
               {a.state === "closed" && " (the elder says it was a false alarm; still worth a call)"}

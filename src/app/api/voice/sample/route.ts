@@ -4,7 +4,7 @@ import { AppError } from "@/server/errors";
 import { clientIp, route, sessionFromRequest } from "@/server/http";
 import { getProviders } from "@/server/providers";
 import { consumeRateLimit } from "@/server/rate-limit";
-import { COMPANION_VOICES, getSetup } from "@/server/voice/persona";
+import { COMPANION_VOICES, getSetup, SETUP_LANGUAGES } from "@/server/voice/persona";
 import type { VoiceLanguage } from "@/server/voice/language";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,9 @@ export const GET = route(async (req) => {
   const actor = requireRole(await sessionFromRequest(req), "elder");
   const voice = z.enum(COMPANION_VOICES).safeParse(req.nextUrl.searchParams.get("voice"));
   if (!voice.success) throw new AppError(400, "bad_request", "Choose a woman's or a man's voice.");
-  const { language } = await getSetup(actor.userId);
+  // Optionally preview another language (the onboarding language list); otherwise the elder's own.
+  const asked = z.enum(SETUP_LANGUAGES).safeParse(req.nextUrl.searchParams.get("language"));
+  const language: VoiceLanguage = asked.success ? asked.data : (await getSetup(actor.userId)).language;
   const key = `${voice.data}:${language}`;
   let clip = kept.get(key);
   if (!clip) {

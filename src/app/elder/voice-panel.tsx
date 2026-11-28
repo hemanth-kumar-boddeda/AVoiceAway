@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeWav16kMono } from "@/lib/wav";
 import { Orb } from "../ui/orb";
+import { words, type Lang, type Words } from "./i18n";
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 type Exchange = { transcript: string; reply: string; language: string; replyLanguage: string; fixedGuidance: boolean };
@@ -13,11 +14,11 @@ const START_TIMEOUT_MS = 10_000; // no sound this long after asking: treat the s
 // A silent clip played inside the tap. Browsers (iOS Safari especially) only let a page play sound that a tap "unlocked".
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
-function errorMessage(err: unknown): string {
+function errorMessage(err: unknown, w: Words): string {
   if (err instanceof DOMException) {
-    if (err.name === "NotAllowedError" || err.name === "SecurityError") return "The microphone is blocked. Allow it in your browser settings, or type your message below.";
-    if (err.name === "NotFoundError" || err.name === "OverconstrainedError") return "No microphone was found. You can type your message below.";
-    if (err.name === "NotReadableError") return "The microphone is being used by another app.";
+    if (err.name === "NotAllowedError" || err.name === "SecurityError") return w.micBlocked;
+    if (err.name === "NotFoundError" || err.name === "OverconstrainedError") return w.noMic;
+    if (err.name === "NotReadableError") return w.micBusy;
   }
   return err instanceof Error ? err.message : "Something went wrong.";
 }
@@ -42,7 +43,8 @@ async function decodeToWav(blob: Blob): Promise<Uint8Array> {
   }
 }
 
-export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvailable: boolean; textAvailable: boolean; missing: string[] }) {
+export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN" }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang }) {
+  const w = words(lang);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
@@ -203,13 +205,13 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           u.lang = emergency.lang;
           window.speechSynthesis.cancel();
           window.speechSynthesis.speak(u);
-          setSpeechNote("The voice service did not answer, so your phone is reading this safety guidance aloud. The red Call 112 button is below.");
-        } else if (!signal.aborted) setSpeechNote(err instanceof DOMException && err.name === "NotAllowedError" ? "Your browser did not let the reply play by itself. Tap Play again to hear it." : `Saathi could not speak this reply: ${errorMessage(err)}`);
+          setSpeechNote(w.speechEmergency);
+        } else if (!signal.aborted) setSpeechNote(err instanceof DOMException && err.name === "NotAllowedError" ? w.speechBlocked : `${w.speechFailed} (${errorMessage(err, w)})`);
       } finally {
         stopPlayback();
       }
     },
-    [playUrl, stopPlayback],
+    [playUrl, stopPlayback, w],
   );
 
   const send = useCallback(
@@ -232,14 +234,14 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
         setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language, fixedGuidance: data.guidance === "fixed" });
         if (micAvailable) await speak(data.turnId, ctrl.signal, data.guidance === "fixed" ? { text: data.reply, lang: data.replyLanguage ?? data.language } : undefined);
       } catch (err) {
-        if (!ctrl.signal.aborted) setError(errorMessage(err));
+        if (!ctrl.signal.aborted) setError(errorMessage(err, w));
         else setPending(null);
       } finally {
         if (abort.current === ctrl) abort.current = null;
         setPhase("idle");
       }
     },
-    [micAvailable, speak],
+    [micAvailable, speak, w],
   );
 
   const finishRecording = useCallback(async () => {
@@ -258,10 +260,10 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
       await send({ key: crypto.randomUUID(), body: form });
     } catch (err) {
-      setError(`Could not read the recording: ${errorMessage(err)}`);
+      setError(`Could not read the recording: ${errorMessage(err, w)}`);
       setPhase("idle");
     }
-  }, [releaseMic, send]);
+  }, [releaseMic, send, w]);
 
   async function startRecording() {
     unlockAudio();
@@ -270,7 +272,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
     setPending(null);
     stopPlayback();
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("This browser cannot record audio. You can type your message below.");
+      setError(w.noRecord);
       return;
     }
     try {
@@ -288,7 +290,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       setPhase("listening");
     } catch (err) {
       releaseMic();
-      setError(errorMessage(err));
+      setError(errorMessage(err, w));
       setPhase("idle");
     }
   }
@@ -324,12 +326,12 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
     else if (phase === "speaking") cancel();
   }
 
-  const talkLabel = { idle: "Talk", listening: "Tap to send", thinking: "Thinking…", speaking: "Stop" }[phase];
+  const talkLabel = { idle: w.talk, listening: w.tapToSend, thinking: w.thinking, speaking: w.stop }[phase];
   const status = {
-    idle: micAvailable ? "Tap Talk and speak in Telugu, Hindi or English." : `Voice needs ${missing.join(" and ")}.`,
-    listening: "Listening… tap again when you finish.",
-    thinking: "Saathi is thinking…",
-    speaking: "Saathi is speaking.",
+    idle: micAvailable ? w.statusIdle : `${w.voiceNeeds} (${missing.join(" and ")})`,
+    listening: w.statusListening,
+    thinking: w.statusThinking,
+    speaking: w.statusSpeaking,
   }[phase];
   const busy = phase !== "idle";
 
@@ -350,24 +352,24 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
       <p id="voice-status" role="status" data-testid="voice-status" className="text-xl font-medium" style={{ color: "var(--ink-soft)" }}>{status}</p>
       {busy && (
         <button type="button" className="btn-secondary" onClick={cancel}>
-          Cancel
+          {w.cancel}
         </button>
       )}
 
       <div aria-live="polite" className={`w-full text-left ${exchange || speechNote ? "card" : ""}`} data-testid="exchange">
         {exchange && (
           <>
-            <p className="text-stone-600">You said</p>
+            <p className="text-stone-600">{w.youSaid}</p>
             <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
-            <p className="text-stone-600">Saathi</p>
+            <p className="text-stone-600">{w.saathi}</p>
             <p lang={exchange.replyLanguage} className="text-xl font-semibold" data-testid="reply">{exchange.reply}</p>
-            {exchange.fixedGuidance && <p className="text-sm text-stone-600" data-testid="fixed-guidance">Fixed safety guidance, not a generated reply.</p>}
+            {exchange.fixedGuidance && <p className="text-sm text-stone-600" data-testid="fixed-guidance">{w.fixedGuidance}</p>}
           </>
         )}
         {speechNote && <p className="mt-2 text-amber-900" data-testid="speech-note">{speechNote}</p>}
         {exchange && canReplay && micAvailable && phase === "idle" && (
           <button type="button" className="btn-secondary mt-2" onClick={() => void replay()} data-testid="replay">
-            Play again
+            {w.playAgain}
           </button>
         )}
       </div>
@@ -377,12 +379,12 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           <p>{error}</p>
           <p className="mt-2">
             <a href="tel:112" className="font-semibold underline">
-              Emergency? Call 112
+              {w.emergencyCall}
             </a>
           </p>
           {pending && !busy && (
             <button type="button" className="btn-secondary mt-2" onClick={() => void send(pending)}>
-              Try again
+              {w.tryAgain}
             </button>
           )}
         </div>
@@ -400,18 +402,18 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           void send({ key: crypto.randomUUID(), body: JSON.stringify({ text: message }), headers: { "content-type": "application/json" } });
         }}
       >
-        <label className="font-semibold" htmlFor="typed-message">Or type a message</label>
+        <label className="font-semibold" htmlFor="typed-message">{w.typeLabel}</label>
         <div className="flex gap-2">
-          <input id="typed-message" className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-500 px-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} disabled={!textAvailable} />
+          <input id="typed-message" name="message" autoComplete="off" enterKeyHint="send" className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-500 px-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} disabled={!textAvailable} />
           <button type="submit" className="btn-primary" disabled={!textAvailable || busy || !text.trim()}>
-            Send
+            {w.send}
           </button>
         </div>
         {!textAvailable && <p className="text-sm text-stone-700">Typing needs a conversation key (ANTHROPIC_API_KEY or GEMINI_API_KEY), which is not set.</p>}
       </form>
 
       <p className="text-sm text-stone-700">
-        Saathi notes a medicine only after you say yes to it.
+        {w.notesRule}
       </p>
     </section>
   );

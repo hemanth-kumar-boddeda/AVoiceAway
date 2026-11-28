@@ -58,6 +58,8 @@ export const users = pgTable(
     companionAddress: text("companion_address").notNull().default("respectful"),
     // When the elder finished (or skipped) the first-run setup. Null = not yet; the home screen offers it, never forces it.
     onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+    // Language of the elder screen's own words. null = English until the elder chooses; separate from the spoken language.
+    uiLanguage: text("ui_language"),
     // A caregiver's own phone number (E.164), entered by that caregiver. Used only for emergency SMS and call attempts.
     phone: text("phone"),
     createdAt: createdAt(),

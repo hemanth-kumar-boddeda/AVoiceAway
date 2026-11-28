@@ -38,8 +38,17 @@ export async function getSetup(userId: string): Promise<{ language: SetupLanguag
 
 export async function setSetup(userId: string, change: { language?: SetupLanguage; onboarded?: true }) {
   const set: Partial<typeof schema.users.$inferInsert> = {};
-  if (change.language) set.preferredLanguage = change.language;
+  if (change.language) {
+    set.preferredLanguage = change.language;
+    set.uiLanguage = change.language; // choosing a language changes what the screen says too
+  }
   if (change.onboarded) set.onboardedAt = new Date();
   if (Object.keys(set).length) await getDb().update(schema.users).set(set).where(eq(schema.users.id, userId));
   return getSetup(userId);
+}
+
+/** The language the elder screen is written in. English until the elder picks one. */
+export async function getUiLanguage(userId: string): Promise<SetupLanguage> {
+  const [u] = await getDb().select({ l: schema.users.uiLanguage }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  return pick(SETUP_LANGUAGES, u?.l, "en-IN");
 }

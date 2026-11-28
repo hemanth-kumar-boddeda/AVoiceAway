@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { words, type Lang } from "../elder/i18n";
 
 type ApiResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -111,7 +112,8 @@ export function InviteButton({ role, label }: { role: "elder" | "caregiver"; lab
   );
 }
 
-export function ConsentToggle({ granted }: { granted: boolean }) {
+export function ConsentToggle({ granted, lang = "en-IN" }: { granted: boolean; lang?: Lang }) {
+  const w = words(lang);
   const router = useRouter();
   const { busy, run, errorView } = useAction();
   return (
@@ -121,7 +123,7 @@ export function ConsentToggle({ granted }: { granted: boolean }) {
         disabled={busy}
         onClick={() => run(() => postJson("/api/consents", { granted: !granted }), () => router.refresh())}
       >
-        {granted ? "Stop sharing with my family" : "Yes, share with my family"}
+        {granted ? w.shareStop : w.shareYes}
       </button>
       {errorView}
     </div>
@@ -129,7 +131,8 @@ export function ConsentToggle({ granted }: { granted: boolean }) {
 }
 
 /** The elder chooses which kinds of information family may see, under the master consent. */
-export function SharingChoices({ medication, wellness }: { medication: boolean; wellness: boolean }) {
+export function SharingChoices({ medication, wellness, lang = "en-IN" }: { medication: boolean; wellness: boolean; lang?: Lang }) {
+  const w = words(lang);
   const router = useRouter();
   const { busy, run, errorView } = useAction();
   const row = (category: "medication" | "wellness", shared: boolean, label: string) => (
@@ -147,16 +150,17 @@ export function SharingChoices({ medication, wellness }: { medication: boolean; 
   );
   return (
     <fieldset className="flex flex-col gap-1 rounded-xl border border-stone-300 p-3">
-      <legend className="px-1 text-sm font-semibold text-stone-700">What your family can see</legend>
-      {row("medication", medication, "Which medicines I say I took")}
-      {row("wellness", wellness, "How I feel, what I ate, how I slept, what I did")}
+      <legend className="px-1 text-sm font-semibold text-stone-700">{w.canSee}</legend>
+      {row("medication", medication, w.seeMeds)}
+      {row("wellness", wellness, w.seeWell)}
       {errorView}
     </fieldset>
   );
 }
 
 /** The elder chooses how Saathi sounds and how it talks. Applies to later replies; Saathi stays an AI either way. */
-export function CompanionChoices({ voice, style, address }: { voice: "female" | "male"; style: "friend" | "family"; address: "respectful" | "amma" | "nanna" }) {
+export function CompanionChoices({ voice, style, address, lang = "en-IN" }: { voice: "female" | "male"; style: "friend" | "family"; address: "respectful" | "amma" | "nanna"; lang?: Lang }) {
+  const w = words(lang);
   const router = useRouter();
   const { busy, run, errorView } = useAction();
   const group = <K extends "voice" | "style" | "address">(key: K, legend: string, current: string, options: [string, string][]) => (
@@ -172,11 +176,11 @@ export function CompanionChoices({ voice, style, address }: { voice: "female" | 
   );
   return (
     <section className="card flex flex-col gap-3" aria-labelledby="companion-heading">
-      <h2 id="companion-heading" className="text-lg font-bold">How Saathi talks to you</h2>
-      {group("voice", "Voice", voice, [["female", "A woman's voice"], ["male", "A man's voice"]])}
-      {group("style", "Manner", style, [["friend", "Like a friendly friend"], ["family", "Like a caring younger member of the family, respectful and warm"]])}
-      {group("address", "How Saathi calls you", address, [["respectful", "Respectfully, by name, with గారు or जी"], ["amma", "Affectionately, as Amma (అమ్మా)"], ["nanna", "Affectionately, as Nannagaru (నాన్నగారు)"]])}
-      <p className="text-sm text-stone-700">Saathi is always an AI. It does not pretend to be one of your relatives. The change applies from the next reply.</p>
+      <h2 id="companion-heading" className="text-lg font-bold">{w.compHeading}</h2>
+      {group("voice", w.voiceLegend, voice, [["female", w.woman], ["male", w.man]])}
+      {group("style", w.mannerLegend, style, [["friend", w.friend], ["family", w.family]])}
+      {group("address", w.addrLegend, address, [["respectful", w.addrResp], ["amma", w.addrAmma], ["nanna", w.addrNanna]])}
+      <p className="text-sm text-stone-700">{w.aiNote}</p>
       {errorView}
     </section>
   );
@@ -219,13 +223,14 @@ export function VerifyProvidersButton() {
   );
 }
 
-export function SignOutButton() {
+export function SignOutButton({ lang = "en-IN" }: { lang?: Lang }) {
+  const w = words(lang);
   const router = useRouter();
   const { busy, run, errorView } = useAction();
   return (
     <div className="flex flex-col gap-2">
       <button className="btn-secondary" disabled={busy} onClick={() => run(() => postJson("/api/auth/logout"), () => router.push("/"))}>
-        Sign out this device
+        {w.signOut}
       </button>
       {errorView}
     </div>

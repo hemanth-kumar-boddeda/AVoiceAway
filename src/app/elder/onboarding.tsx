@@ -2,20 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { greeting, LANGS, words, type Lang } from "./i18n";
 
 type Props = {
-  language: "te-IN" | "hi-IN" | "en-IN";
+  language: Lang; // the spoken language the elder chose (or the default)
+  lang: Lang; // the language this screen is written in
+  name: string;
   voice: "female" | "male";
   address: "respectful" | "amma" | "nanna";
   sharing: boolean;
   consentText: string;
 };
-
-const LANGS: [Props["language"], string, string][] = [
-  ["te-IN", "తెలుగు", "Telugu"],
-  ["hi-IN", "हिन्दी", "Hindi"],
-  ["en-IN", "English", "English"],
-];
 
 async function post(url: string, body: unknown): Promise<string | null> {
   try {
@@ -28,18 +25,20 @@ async function post(url: string, body: unknown): Promise<string | null> {
 }
 
 /**
- * First-run setup, in plain steps. It sits above the voice screen and never blocks it: "Not now" closes it for good,
- * and every choice is saved as soon as it is made, so leaving halfway keeps what was chosen.
+ * First-run setup, in plain steps and the elder's own script. It sits above the voice screen and never blocks it:
+ * "Not now" closes it for good, and every choice is saved as soon as it is made, so leaving halfway keeps what was chosen.
+ * Choosing a language rewrites this screen in that language straight away.
  */
-export function Onboarding({ language, voice, address, sharing, consentText }: Props) {
+export function Onboarding({ language, lang, name, voice, address, sharing, consentText }: Props) {
   const router = useRouter();
+  const w = words(lang);
   const [step, setStep] = useState(0);
-  const [lang, setLang] = useState(language);
+  const [spoken, setSpoken] = useState(language);
   const [v, setV] = useState(voice);
   const [a, setA] = useState(address);
   const [share, setShare] = useState(sharing);
   const [note, setNote] = useState<string | null>(null);
-  const [hearing, setHearing] = useState(false);
+  const [hearing, setHearing] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   async function save(url: string, body: unknown) {
@@ -52,11 +51,11 @@ export function Onboarding({ language, voice, address, sharing, consentText }: P
     await post("/api/elder/setup", { onboarded: true });
     router.refresh();
   }
-  async function hear(which: "female" | "male") {
+  async function hear(key: string, query: string) {
     setNote(null);
-    setHearing(true);
+    setHearing(key);
     try {
-      const res = await fetch(`/api/voice/sample?voice=${which}`);
+      const res = await fetch(`/api/voice/sample?${query}`);
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.error?.message ?? "The voice could not be played right now.");
       audio.current?.pause();
       audio.current = new Audio(URL.createObjectURL(await res.blob()));
@@ -64,51 +63,76 @@ export function Onboarding({ language, voice, address, sharing, consentText }: P
     } catch (e) {
       setNote(e instanceof Error ? e.message : "The voice could not be played right now.");
     } finally {
-      setHearing(false);
+      setHearing(null);
     }
   }
 
-  const choice = (selected: boolean, onClick: () => void, label: string, testid: string, sub?: string) => (
-    <button type="button" aria-pressed={selected} data-testid={testid} onClick={onClick} className={`btn-secondary min-h-16 flex-col text-xl ${selected ? "ring-4 ring-offset-2" : ""}`} style={selected ? { background: "var(--accent-soft)", borderColor: "var(--accent)" } : undefined}>
-      {label}
-      {sub && <span className="muted text-sm font-normal">{sub}</span>}
+  const row = (selected: boolean, onClick: () => void, title: string, testid: string, sub?: string, right?: string, titleLang?: string) => (
+    <button type="button" aria-pressed={selected} data-testid={testid} onClick={onClick} className={`choice ${selected ? "choice-on" : ""}`}>
+      <span className="flex flex-col text-left">
+        <span className="text-2xl font-semibold leading-tight" lang={titleLang}>{title}</span>
+        {sub && <span className="muted text-base font-normal">{sub}</span>}
+      </span>
+      <span className="flex items-center gap-3">
+        {right && <span className="muted text-base" lang={titleLang}>{right}</span>}
+        <span className="dot" aria-hidden />
+      </span>
     </button>
   );
+  const preview = (key: string, query: string, testid: string, label: string) => (
+    <button type="button" className="preview-btn" disabled={hearing !== null} onClick={() => void hear(key, query)} data-testid={testid} aria-label={label}>
+      <span aria-hidden>{hearing === key ? "…" : "▶"}</span>
+    </button>
+  );
+  const pickLanguage = async (code: Lang) => {
+    if (await save("/api/elder/setup", { language: code })) {
+      setSpoken(code);
+      router.refresh(); // the screen now speaks the new language
+    }
+  };
 
   return (
-    <section className="card flex flex-col gap-4" aria-labelledby="onboarding-heading" data-testid="onboarding">
+    <section className="card flex flex-col gap-4" aria-labelledby="onboarding-heading" data-testid="onboarding" lang={lang}>
       <div className="flex items-center justify-between gap-2">
-        <h2 id="onboarding-heading" className="text-2xl font-bold">Set up Saathi</h2>
-        {step > 0 && <p className="muted text-sm">Step {step} of 4</p>}
+        <h2 id="onboarding-heading" className="text-2xl font-bold">{w.obTitle}</h2>
+        {step > 0 && <p className="text-base font-semibold" style={{ color: "var(--accent-text)" }}>{w.obStep.replace("{n}", String(step))}</p>}
+      </div>
+      <div className="progress" aria-hidden>
+        <span style={{ width: `${(step / 4) * 100}%` }} />
       </div>
 
       {step === 0 && (
         <>
-          <p className="text-lg">A minute to make Saathi sound the way you like. You can change everything later, and you can skip this.</p>
-          <button type="button" className="btn-primary text-xl" onClick={() => setStep(1)} data-testid="ob-start">Start</button>
-          <button type="button" className="btn-secondary" onClick={() => void finish()} data-testid="ob-skip">Not now</button>
+          <p className="text-lg">{w.obIntro}</p>
+          <button type="button" className="btn-primary text-xl" onClick={() => setStep(1)} data-testid="ob-start">{w.obStart}</button>
+          <button type="button" className="btn-secondary" onClick={() => void finish()} data-testid="ob-skip">{w.obNotNow}</button>
         </>
       )}
 
       {step === 1 && (
         <>
-          <p className="text-lg font-semibold">Which language do you speak most?</p>
+          <p className="text-lg font-semibold">{w.obLangQ}</p>
           <div className="grid gap-2">
-            {LANGS.map(([code, native, english]) => choice(lang === code, () => void save("/api/elder/setup", { language: code }).then((ok) => ok && setLang(code)), native, `ob-lang-${code}`, english))}
+            {LANGS.map((l) => (
+              <div key={l.code} className="flex items-stretch gap-2">
+                <div className="flex-1">{row(spoken === l.code, () => void pickLanguage(l.code), l.native, `ob-lang-${l.code}`, `${l.english} · ${l.hello}`, undefined, l.code)}</div>
+                {preview(`lang-${l.code}`, `voice=${v}&language=${l.code}`, `ob-preview-${l.code}`, `${w.obHear}: ${l.english}`)}
+              </div>
+            ))}
           </div>
-          <p className="muted text-sm">Saathi also understands Tenglish and Hinglish, and replies in the language you speak.</p>
+          <p className="muted text-sm">{w.obLangNote}</p>
         </>
       )}
 
       {step === 2 && (
         <>
-          <p className="text-lg font-semibold">Which voice would you like to hear?</p>
+          <p className="text-lg font-semibold">{w.obVoiceQ}</p>
           <div className="grid gap-3">
-            {(["female", "male"] as const).map((w) => (
-              <div key={w} className="flex flex-col gap-2">
-                {choice(v === w, () => void save("/api/voice/preferences", { voice: w }).then((ok) => ok && setV(w)), w === "female" ? "A woman's voice" : "A man's voice", `ob-voice-${w}`)}
-                <button type="button" className="btn-secondary min-h-12" disabled={hearing} onClick={() => void hear(w)} data-testid={`ob-hear-${w}`}>
-                  {hearing ? "Playing…" : "Hear this voice"}
+            {(["female", "male"] as const).map((g) => (
+              <div key={g} className="flex flex-col gap-2">
+                {row(v === g, () => void save("/api/voice/preferences", { voice: g }).then((ok) => ok && setV(g)), g === "female" ? w.woman : w.man, `ob-voice-${g}`)}
+                <button type="button" className="btn-secondary min-h-12" disabled={hearing !== null} onClick={() => void hear(g, `voice=${g}`)} data-testid={`ob-hear-${g}`}>
+                  {hearing === g ? w.obPlaying : w.obHear}
                 </button>
               </div>
             ))}
@@ -118,42 +142,43 @@ export function Onboarding({ language, voice, address, sharing, consentText }: P
 
       {step === 3 && (
         <>
-          <p className="text-lg font-semibold">How should Saathi call you?</p>
+          <p className="text-lg font-semibold">{w.obAddrQ}</p>
           <div className="grid gap-2">
-            {choice(a === "respectful", () => void save("/api/voice/preferences", { address: "respectful" }).then((ok) => ok && setA("respectful")), "Respectfully, by name", "ob-address-respectful", "with గారు or जी")}
-            {choice(a === "amma", () => void save("/api/voice/preferences", { address: "amma" }).then((ok) => ok && setA("amma")), "Affectionately, as Amma", "ob-address-amma", "అమ్మా")}
-            {choice(a === "nanna", () => void save("/api/voice/preferences", { address: "nanna" }).then((ok) => ok && setA("nanna")), "Affectionately, as Nannagaru", "ob-address-nanna", "నాన్నగారు")}
+            {(["respectful", "amma", "nanna"] as const).map((k) =>
+              row(a === k, () => void save("/api/voice/preferences", { address: k }).then((ok) => ok && setA(k)), greeting(lang, name, k), `ob-address-${k}`, k === "respectful" ? w.addrResp : k === "amma" ? w.addrAmma : w.addrNanna),
+            )}
           </div>
-          <p className="muted text-sm">Saathi is always an AI. It does not pretend to be one of your relatives.</p>
+          <p className="muted text-sm">{w.aiNote}</p>
         </>
       )}
 
       {step === 4 && (
         <>
-          <p className="text-lg font-semibold">Share with your family?</p>
-          <p>{consentText}</p>
-          <p className="muted text-sm">Without this, your family is not told about alerts. You can change it any time below.</p>
+          <p className="text-lg font-semibold">{w.obShareQ}</p>
+          <p>{w.sharingBlurb}</p>
+          <p className="muted text-sm">{consentText}</p>
+          <p className="muted text-sm">{w.obShareNote}</p>
           <div className="grid gap-2">
-            {choice(share, () => void save("/api/consents", { granted: true }).then((ok) => ok && setShare(true)), "Yes, share with my family", "ob-share-yes")}
-            {choice(!share, () => void save("/api/consents", { granted: false }).then((ok) => ok && setShare(false)), "Not yet", "ob-share-no")}
+            {row(share, () => void save("/api/consents", { granted: true }).then((ok) => ok && setShare(true)), w.shareYes, "ob-share-yes")}
+            {row(!share, () => void save("/api/consents", { granted: false }).then((ok) => ok && setShare(false)), w.obNotYet, "ob-share-no")}
           </div>
         </>
       )}
 
-      {note && <p role="alert" style={{ color: "var(--danger)" }}>{note}</p>}
+      {note && <p role="alert" data-testid="ob-note" style={{ color: "var(--bad-ink)" }}>{note}</p>}
 
       {step > 0 && (
         <div className="flex gap-2">
-          <button type="button" className="btn-secondary flex-1" onClick={() => setStep(step - 1)}>Back</button>
+          <button type="button" className="btn-secondary flex-1" onClick={() => setStep(step - 1)}>{w.back}</button>
           {step < 4 ? (
-            <button type="button" className="btn-primary flex-1" onClick={() => setStep(step + 1)} data-testid="ob-next">Next</button>
+            <button type="button" className="btn-primary flex-1" onClick={() => setStep(step + 1)} data-testid="ob-next">{w.next}</button>
           ) : (
-            <button type="button" className="btn-primary flex-1" onClick={() => void finish()} data-testid="ob-done">Finish</button>
+            <button type="button" className="btn-primary flex-1" onClick={() => void finish()} data-testid="ob-done">{w.finish}</button>
           )}
         </div>
       )}
       {step > 0 && (
-        <button type="button" className="muted text-base underline" onClick={() => void finish()} data-testid="ob-skip">Skip the rest</button>
+        <button type="button" className="muted text-base underline" onClick={() => void finish()} data-testid="ob-skip">{w.skipRest}</button>
       )}
     </section>
   );

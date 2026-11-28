@@ -35,9 +35,9 @@ export default async function Home() {
               <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
                 <span>
                   {p.name}
-                  {llm.provider === p.key && <strong className="ml-2 text-sm text-blue-900">(in use)</strong>}
+                  {llm.provider === p.key && <strong className="ml-2 text-sm muted">(in use)</strong>}
                 </span>
-                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.verified ? "bg-green-100 text-green-900" : s.configured ? "bg-amber-100 text-amber-950" : "bg-red-100 text-red-900"}`}>
+                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.verified ? "chip-ok" : s.configured ? "chip-warn" : "chip-bad"}`}>
                   {s.configured ? s.label : `${p.env} not set`}
                 </span>
               </li>
@@ -53,7 +53,7 @@ export default async function Home() {
         <section className="card">
           <p>
             This device is signed in as <strong>{user.displayName}</strong>.{" "}
-            <Link className="font-semibold text-blue-800 underline" href={user.role === "elder" ? "/elder" : "/caregiver"}>
+            <Link className="font-semibold underline" href={user.role === "elder" ? "/elder" : "/caregiver"}>
               Continue
             </Link>
           </p>
