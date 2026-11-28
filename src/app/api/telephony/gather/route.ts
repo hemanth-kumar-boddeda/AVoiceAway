@@ -1,0 +1,22 @@
+import { acknowledgeByKeypress } from "@/server/alerts/service";
+import { verifyTwilioSignature } from "@/server/alerts/telephony";
+import { AppError } from "@/server/errors";
+import { route } from "@/server/http";
+
+export const dynamic = "force-dynamic";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const twiml = (text: string) => new Response(`<Response><Say language="en-IN">${text}</Say></Response>`, { headers: { "content-type": "text/xml" } });
+
+/** The caregiver pressed a key during the alert call. Pressing 1 acknowledges the alert: a person acted, so it is real evidence. */
+export const POST = route(async (req) => {
+  const token = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const base = process.env.PUBLIC_BASE_URL?.trim().replace(/\/+$/, "");
+  if (!token || !base) throw new AppError(503, "telephony_not_configured", "Not configured.");
+  const params = Object.fromEntries([...(await req.formData()).entries()].map(([k, v]) => [k, String(v)]));
+  if (!verifyTwilioSignature(token, `${base}${req.nextUrl.pathname}${req.nextUrl.search}`, params, req.headers.get("x-twilio-signature"))) throw new AppError(403, "bad_signature", "Not allowed.");
+  const n = req.nextUrl.searchParams.get("n") ?? "";
+  if (!UUID.test(n)) throw new AppError(404, "not_found", "Not found.");
+  if (params.Digits !== "1") return twiml("No key recognised. Please open Saathi to acknowledge.");
+  const done = await acknowledgeByKeypress(n);
+  return twiml(done ? "Thank you. Marked as seen. This does not call emergency services." : "This alert was already handled.");
+});

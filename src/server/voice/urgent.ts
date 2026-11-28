@@ -11,7 +11,7 @@ import type { VoiceLanguage } from "./language";
  * for anything urgent. Known limit: a real emergency worded with one of those markers ("I can't breathe if I lie
  * down") reaches the model instead of this fixed path, and a wording this list does not know also falls through to the model.
  */
-export type UrgentKind = "chest" | "breathing" | "collapse" | "stroke" | "neuro" | "bleeding" | "fall";
+export type UrgentKind = "chest" | "breathing" | "collapse" | "stroke" | "neuro" | "bleeding" | "fall" | "help_request";
 export type UrgentResult = { urgent: true; kind: UrgentKind } | { urgent: false };
 
 type Pattern = RegExp | { re: RegExp; also: RegExp };
@@ -93,6 +93,19 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
     ],
   },
   {
+    // An explicit request for emergency help, with no symptom named: "call an ambulance", "I need emergency help", "bachao".
+    kind: "help_request",
+    patterns: [
+      /(call|get|bring|need|want|send)\s+(me\s+)?(an?\s+)?ambulance/iu,
+      /call\s+(112|108)(?![\d])/iu,
+      /(i\s+)?(need|want)\s+(emergency|urgent)\s+help/iu,
+      /(?<![a-z])save\s+me(?![a-z])|medical\s+emergency|(?<![a-z])it'?s\s+an?\s+emergency/iu,
+      /అంబులెన్స్|ఆంబులెన్స్|కాపాడండి|అత్యవసర\s*సహాయం/u,
+      /एम्बुलेंस|एंबुलेंस|बचाओ|बचा\s*लो|इमरजेंसी|आपातकाल/u,
+      /(?<![a-z])(ambulance\s*(pilavandi|bulao|chahiye)|bachao|kapadandi)(?![a-z])/iu,
+    ],
+  },
+  {
     kind: "fall",
     patterns: [
       /(fell|fallen)\s*(down)?.{0,25}(can'?t|cannot|unable\s+to)\s*(get\s*up|move|stand)/iu,
@@ -144,6 +157,31 @@ export function detectUrgent(text: string): UrgentResult {
   }
   return { urgent: false };
 }
+
+// A bare call for help with nothing else said ("help me"). It might be an emergency or a request for any help, so Saathi asks;
+// it never raises an alert on this alone.
+const AMBIGUOUS_HELP = [
+  /^(please\s+)?(help|help\s+me|i\s+need\s+help|help\s+me\s+please|please\s+help\s+me)[.!\s]*$/iu,
+  /^((దయచేసి|నాకు)\s*)?(సహాయం|సాయం)\s*(కావాలి|చేయండి|చెయ్యండి)[.!\s]*$/u,
+  /^(मुझे\s*)?(मदद|सहायता)\s*(चाहिए|करो|कीजिए|करें)[।.!\s]*$/u,
+];
+export const detectAmbiguousDistress = (text: string): boolean => {
+  const t = text.normalize("NFC").trim().toLowerCase();
+  return !detectUrgent(t).urgent && AMBIGUOUS_HELP.some((re) => re.test(t));
+};
+
+const ASK: Record<VoiceLanguage, string> = {
+  "en-IN": "Do you need urgent help right now? Say yes and I'll try to alert your family. If it is urgent, you can also press the red Call 112 button.",
+  "te-IN": "మీకు ఇప్పుడు అత్యవసరంగా సహాయం కావాలా అండి? అవును అంటే మీ కుటుంబానికి అలర్ట్ పంపడానికి ప్రయత్నిస్తాను. అత్యవసరమైతే ఎరుపు రంగు కాల్ 112 బటన్ కూడా నొక్కండి.",
+  "hi-IN": "क्या आपको अभी तुरंत मदद चाहिए जी? हाँ कहेंगे तो परिवार को अलर्ट भेजने की कोशिश की जाएगी। ज़रूरी हो तो लाल रंग का कॉल 112 बटन भी दबाइए।",
+};
+const ASK_NO: Record<VoiceLanguage, string> = {
+  "en-IN": "Okay, I'm right here. Tell me if anything changes.",
+  "te-IN": "సరే అండి, నేను ఇక్కడే ఉన్నాను. ఏమైనా అవసరమైతే చెప్పండి.",
+  "hi-IN": "ठीक है जी, मैं यहीं हूँ। कुछ भी ज़रूरत हो तो बताइए।",
+};
+export const urgentQuestion = (l: VoiceLanguage | null): string => ASK[l ?? "en-IN"];
+export const urgentQuestionNo = (l: VoiceLanguage | null): string => ASK_NO[l ?? "en-IN"];
 
 // Fixed, reviewed text: never model output. Each one says plainly that Saathi cannot call anyone.
 // The Telugu and Hindi wording still needs review by a native speaker.

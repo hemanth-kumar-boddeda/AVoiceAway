@@ -1,0 +1,293 @@
+import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { getDb, schema, type Db } from "@/server/db";
+import type { Tx } from "@/server/auth/sessions";
+import { requireRole, type SessionUser } from "@/server/auth/sessions";
+import { hasActiveConsent } from "@/server/consent";
+import { AppError } from "@/server/errors";
+import { appendCareEvent } from "@/server/events";
+import { ProviderError } from "@/server/providers/types";
+import { asLanguage, elderAlertLine, family } from "./messages";
+import { E164, mapStatus, type Channel, type Telephony } from "./telephony";
+
+/**
+ * The alert state machine. Rules this file keeps:
+ * - An alert is raised by the elder's own words or SOS button. It records that it was raised and what became of it, never
+ *   that help is on the way.
+ * - Every notification has one state: pending -> provider_accepted -> delivered -> acknowledged, or failed. A state moves
+ *   forward only on evidence (a provider receipt, the caregiver's own device, a tap, a keypress). Never backwards.
+ * - Nothing is "sent" unless the provider accepted it. No credentials, no phone number or a demo household means a recorded
+ *   failure with the reason, never a pretend success.
+ * - Acknowledged means a family member saw it. It is not proof that help is coming.
+ */
+export const POLICY = {
+  /** First phone call to one caregiver if nobody has acknowledged. */
+  callAfterMs: 2 * 60_000,
+  /** Calls to every caregiver who has not answered. */
+  allCallAfterMs: 5 * 60_000,
+  /** After this with no acknowledgement the alert is recorded as unreached. */
+  unreachedAfterMs: 10 * 60_000,
+  maxAttempts: 3,
+  backoffMs: [30_000, 60_000, 120_000],
+  leaseMs: 60_000,
+} as const;
+
+type Delivery = (typeof schema.deliveryStateEnum.enumValues)[number];
+const RANK: Record<Delivery, number> = { pending: 0, provider_accepted: 1, delivered: 2, acknowledged: 3, failed: -1, escalated: -1 };
+
+export type Source = "spoken" | "sos_button";
+
+async function caregivers(db: Db | Tx, householdId: string) {
+  return db.select({ id: schema.users.id, name: schema.users.displayName, phone: schema.users.phone, language: schema.users.preferredLanguage }).from(schema.users).where(and(eq(schema.users.householdId, householdId), eq(schema.users.role, "caregiver"))).orderBy(asc(schema.users.createdAt));
+}
+
+/** Is the phone allowed to ring? A synthetic demo household never reaches a real phone unless the owner turns that on for their own number. */
+export async function telephonyAllowed(db: Db | Tx, householdId: string, env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  const [h] = await db.select({ demo: schema.households.isSyntheticDemo }).from(schema.households).where(eq(schema.households.id, householdId));
+  return !h?.demo || env.TELEPHONY_ALLOW_SYNTHETIC === "1";
+}
+
+// ── raising an alert ─────────────────────────────────────────────────────────────────────────────────────────────
+export type Raised = { alertId: string; duplicate: boolean; familyAlerted: boolean };
+
+/**
+ * Raises an alert and queues what will be sent. Queuing is NOT sending: rows start `pending` and the dispatcher sends them.
+ * Without the elder's sharing consent no one is notified (the alert is still recorded for the audit trail and for the elder).
+ */
+export async function raiseAlert(args: { householdId: string; elderId: string; source: Source; urgentKind?: string | null; turnId?: string | null; now?: Date; /** Run inside the caller's transaction (as a savepoint), so a failure here cannot undo what the caller stored. */ tx?: Tx }): Promise<Raised> {
+  const db = getDb();
+  const now = args.now ?? new Date();
+  const consented = await hasActiveConsent(args.householdId);
+  const body = async (tx: Tx) => {
+    const [row] = await tx
+      .insert(schema.alerts)
+      .values({ householdId: args.householdId, elderId: args.elderId, source: args.source, urgentKind: args.urgentKind ?? null, turnId: args.turnId ?? null, createdAt: now })
+      .onConflictDoNothing()
+      .returning({ id: schema.alerts.id });
+    if (!row) {
+      const [open] = await tx.select({ id: schema.alerts.id }).from(schema.alerts).where(and(eq(schema.alerts.elderId, args.elderId), inArray(schema.alerts.state, ["open", "escalated"]))).limit(1);
+      return { alertId: open!.id, duplicate: true, familyAlerted: consented };
+    }
+    const people = consented ? await caregivers(tx, args.householdId) : [];
+    for (const c of people) {
+      await tx.insert(schema.notifications).values({ householdId: args.householdId, alertId: row.id, recipientUserId: c.id, kind: "alert", channel: "in_app", level: 0, dedupeKey: `alert:${row.id}:${c.id}:in_app:0`, createdAt: now });
+      if (c.phone) await tx.insert(schema.notifications).values({ householdId: args.householdId, alertId: row.id, recipientUserId: c.id, kind: "alert", channel: "sms", level: 0, dedupeKey: `alert:${row.id}:${c.id}:sms:0`, createdAt: now });
+    }
+    await appendCareEvent(tx, { householdId: args.householdId, actorUserId: args.elderId, type: "alert.raised", payload: { alertId: row.id, source: args.source, kind: args.urgentKind ?? null, familyAlerted: people.length > 0 } });
+    return { alertId: row.id, duplicate: false, familyAlerted: people.length > 0 };
+  };
+  return args.tx ? args.tx.transaction(body) : db.transaction(body);
+}
+
+// ── sending ──────────────────────────────────────────────────────────────────────────────────────────────────────
+type Claimed = { id: string; alert_id: string | null; prompt_id: string | null; recipient_user_id: string; household_id: string; kind: string; channel: string; attempts: number };
+
+async function setState(db: Db | Tx, id: string, householdId: string, to: Delivery, patch: { providerRef?: string; evidence?: string | null; lastError?: string | null; nextAttemptAt?: Date | null }) {
+  await db.update(schema.notifications).set({ state: to, ...patch, updatedAt: new Date() }).where(eq(schema.notifications.id, id));
+  await appendCareEvent(db, { householdId, type: "notification.state", payload: { notificationId: id, state: to } });
+}
+
+/**
+ * Sends everything that is due. A row is leased (its next attempt moved forward) before the provider is called, so two
+ * instances never send the same row at once. Crash after sending but before saving means one more send after the lease
+ * (at least once, never zero).
+ */
+export async function dispatchDue(telephony: Telephony, now = new Date(), env: Record<string, string | undefined> = process.env): Promise<{ sent: number; failed: number; retrying: number }> {
+  const db = getDb();
+  const claimed = (await db.execute(sql`
+    update notifications set attempts = attempts + 1, next_attempt_at = ${new Date(now.getTime() + POLICY.leaseMs).toISOString()}::timestamptz, updated_at = ${now.toISOString()}::timestamptz
+    where id in (select id from notifications where state = 'pending' and channel in ('sms','call') and (next_attempt_at is null or next_attempt_at <= ${now.toISOString()}::timestamptz) order by created_at limit 20 for update skip locked)
+    returning id, alert_id, prompt_id, recipient_user_id, household_id, kind, channel, attempts`)) as unknown as Claimed[];
+  const out = { sent: 0, failed: 0, retrying: 0 };
+  for (const n of claimed) {
+    const fail = async (why: string) => (await setState(db, n.id, n.household_id, "failed", { evidence: "not_sent", lastError: why, nextAttemptAt: null }), void out.failed++);
+    const [who] = await db.select({ name: schema.users.displayName, phone: schema.users.phone, language: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.id, n.recipient_user_id));
+    const [elder] = await db.select({ name: schema.users.displayName }).from(schema.users).where(and(eq(schema.users.householdId, n.household_id), eq(schema.users.role, "elder")));
+    if (n.alert_id) {
+      const [a] = await db.select({ state: schema.alerts.state }).from(schema.alerts).where(eq(schema.alerts.id, n.alert_id));
+      if (!a || a.state === "acknowledged" || a.state === "closed") {
+        await fail("stopped_alert_already_handled");
+        continue;
+      }
+    }
+    if (!who?.phone || !E164.test(who.phone)) { await fail("no_phone_number"); continue; }
+    if (!(await telephonyAllowed(db, n.household_id, env))) { await fail("blocked_synthetic_household"); continue; }
+    if (!telephony.configured) { await fail("provider_not_configured"); continue; }
+    const language = asLanguage(who.language);
+    let text: string;
+    if (n.kind === "alert") text = family.alert(language, elder?.name ?? "Your family member");
+    else {
+      const [p] = n.prompt_id ? await db.select({ kind: schema.proactivePrompts.kind, slot: schema.proactivePrompts.slot }).from(schema.proactivePrompts).where(eq(schema.proactivePrompts.id, n.prompt_id)) : [];
+      text = family.noResponse(language, elder?.name ?? "Your family member", p?.kind === "medicine_reminder" ? "medicine" : "checkin", p?.slot ?? undefined);
+    }
+    try {
+      const { providerRef } = await telephony.send({ channel: n.channel as Channel, to: who.phone, text, spokenLanguage: language === "hi-IN" ? "hi-IN" : "en-IN", notificationId: n.id });
+      await setState(db, n.id, n.household_id, "provider_accepted", { providerRef, evidence: telephony.receipts ? "provider_accepted: waiting for the provider's receipt" : "provider_accepted: no receipts configured, delivery cannot be confirmed", lastError: null, nextAttemptAt: null });
+      out.sent++;
+    } catch (err) {
+      const kind = err instanceof ProviderError ? err.kind : "unavailable";
+      if (kind === "unavailable" || kind === "timeout") {
+        if (n.attempts >= POLICY.maxAttempts) await fail(`provider_${kind}_after_${n.attempts}_attempts`);
+        else {
+          await db.update(schema.notifications).set({ lastError: `provider_${kind}`, nextAttemptAt: new Date(now.getTime() + POLICY.backoffMs[Math.min(n.attempts - 1, POLICY.backoffMs.length - 1)]), updatedAt: now }).where(eq(schema.notifications.id, n.id));
+          out.retrying++;
+        }
+      } else await fail(`provider_${kind}`);
+    }
+  }
+  return out;
+}
+
+// ── evidence coming back ─────────────────────────────────────────────────────────────────────────────────────────
+/** A signed provider receipt. Only moves a notification forward; a late "failed" never undoes a delivery. */
+export async function applyProviderReceipt(notificationId: string, status: string, extra: { duration?: string } = {}): Promise<boolean> {
+  const db = getDb();
+  const [n] = await db.select().from(schema.notifications).where(eq(schema.notifications.id, notificationId));
+  if (!n || (n.channel !== "sms" && n.channel !== "call")) return false;
+  const update = mapStatus(n.channel, status, extra);
+  if (!update) return false;
+  if (update.state === "failed" ? RANK[n.state] >= RANK.delivered || n.state === "failed" : RANK[update.state] <= RANK[n.state]) return false;
+  await setState(db, n.id, n.householdId, update.state, { evidence: update.evidence, lastError: update.error ?? null, nextAttemptAt: null });
+  return true;
+}
+
+/** The caregiver's own screen drew the alert: the only evidence that an in-app notification was delivered. */
+export async function recordReceipt(actor: SessionUser, alertId: string): Promise<void> {
+  requireRole(actor, "caregiver");
+  const db = getDb();
+  const n = schema.notifications;
+  const rows = await db.update(n).set({ state: "delivered", evidence: "client_receipt: the caregiver's screen showed it", updatedAt: new Date() }).where(and(eq(n.alertId, alertId), eq(n.recipientUserId, actor.userId), eq(n.householdId, actor.householdId), eq(n.channel, "in_app"), inArray(n.state, ["pending", "provider_accepted"]))).returning({ id: n.id });
+  if (rows.length) await appendCareEvent(db, { householdId: actor.householdId, actorUserId: actor.userId, type: "notification.state", payload: { notificationId: rows[0].id, state: "delivered" } });
+}
+
+async function acknowledge(tx: Tx, alertId: string, householdId: string, userId: string, evidence: string) {
+  const [a] = await tx.update(schema.alerts).set({ state: "acknowledged", acknowledgedBy: userId, acknowledgedAt: new Date() }).where(and(eq(schema.alerts.id, alertId), eq(schema.alerts.householdId, householdId), inArray(schema.alerts.state, ["open", "escalated"]))).returning({ id: schema.alerts.id });
+  if (!a) return false;
+  const n = schema.notifications;
+  await tx.update(n).set({ state: "acknowledged", evidence, updatedAt: new Date() }).where(and(eq(n.alertId, alertId), eq(n.recipientUserId, userId), eq(n.channel, "in_app")));
+  // Anything still waiting to be sent or retried is stopped, and says so.
+  await tx.update(n).set({ state: "failed", evidence: "not_sent", lastError: "stopped_alert_already_handled", nextAttemptAt: null, updatedAt: new Date() }).where(and(eq(n.alertId, alertId), eq(n.state, "pending"), inArray(n.channel, ["sms", "call"])));
+  await appendCareEvent(tx, { householdId, actorUserId: userId, type: "alert.acknowledged", payload: { alertId, by: evidence } });
+  return true;
+}
+
+/** A caregiver in the household says "I have seen this". */
+export async function acknowledgeAlert(actor: SessionUser, alertId: string): Promise<{ acknowledged: boolean }> {
+  requireRole(actor, "caregiver");
+  const db = getDb();
+  const [a] = await db.select({ id: schema.alerts.id, state: schema.alerts.state }).from(schema.alerts).where(and(eq(schema.alerts.id, alertId), eq(schema.alerts.householdId, actor.householdId)));
+  if (!a) throw new AppError(404, "not_found", "Alert not found.");
+  const done = await db.transaction((tx) => acknowledge(tx, alertId, actor.householdId, actor.userId, "recipient_tap: pressed Acknowledge in the app"));
+  return { acknowledged: done || a.state === "acknowledged" };
+}
+
+/** Someone pressed 1 on the call. Acknowledges on behalf of that caregiver, with the provider-signed request as evidence. */
+export async function acknowledgeByKeypress(notificationId: string): Promise<boolean> {
+  const db = getDb();
+  const [n] = await db.select().from(schema.notifications).where(eq(schema.notifications.id, notificationId));
+  if (!n?.alertId || n.channel !== "call") return false;
+  const ok = await db.transaction((tx) => acknowledge(tx, n.alertId!, n.householdId, n.recipientUserId, "keypress: pressed 1 during the call"));
+  if (ok) await db.update(schema.notifications).set({ state: "acknowledged", evidence: "keypress: pressed 1 during the call", updatedAt: new Date() }).where(eq(schema.notifications.id, n.id));
+  return ok;
+}
+
+/** The elder says it was a false alarm. The alert closes; messages already sent cannot be taken back, and the family still sees that it was raised. */
+export async function closeAlertByElder(actor: SessionUser, alertId: string): Promise<void> {
+  requireRole(actor, "elder");
+  const db = getDb();
+  const rows = await db.update(schema.alerts).set({ state: "closed", closedAt: new Date() }).where(and(eq(schema.alerts.id, alertId), eq(schema.alerts.elderId, actor.userId), inArray(schema.alerts.state, ["open", "escalated"]))).returning({ id: schema.alerts.id });
+  if (!rows.length) throw new AppError(404, "not_found", "No open alert.");
+  const n = schema.notifications;
+  await db.update(n).set({ state: "failed", evidence: "not_sent", lastError: "stopped_elder_closed_alert", nextAttemptAt: null, updatedAt: new Date() }).where(and(eq(n.alertId, alertId), eq(n.state, "pending"), inArray(n.channel, ["sms", "call"])));
+  await appendCareEvent(db, { householdId: actor.householdId, actorUserId: actor.userId, type: "alert.closed_by_elder", payload: { alertId } });
+}
+
+// ── escalation ───────────────────────────────────────────────────────────────────────────────────────────────────
+/** Moves unacknowledged alerts up the ladder. Safe to run on every tick and from several instances: rows are keyed so each step happens once. */
+export async function escalateDue(now = new Date()): Promise<{ escalated: number; unreached: number }> {
+  const db = getDb();
+  const open = await db.select().from(schema.alerts).where(inArray(schema.alerts.state, ["open", "escalated"]));
+  const out = { escalated: 0, unreached: 0 };
+  for (const a of open) {
+    const age = now.getTime() - a.createdAt.getTime();
+    if (age < POLICY.callAfterMs) continue;
+    const people = (await hasActiveConsent(a.householdId)) ? (await caregivers(db, a.householdId)).filter((c) => c.phone) : [];
+    const calls = async (list: typeof people, level: number) => {
+      for (const c of list) {
+        const rows = await db.insert(schema.notifications).values({ householdId: a.householdId, alertId: a.id, recipientUserId: c.id, kind: "alert", channel: "call", level, dedupeKey: `alert:${a.id}:${c.id}:call:${level}`, createdAt: now }).onConflictDoNothing().returning({ id: schema.notifications.id });
+        if (rows.length) out.escalated++;
+      }
+    };
+    await db.transaction(async (tx) => {
+      if (a.state === "open") {
+        await tx.update(schema.alerts).set({ state: "escalated", escalatedAt: now }).where(and(eq(schema.alerts.id, a.id), eq(schema.alerts.state, "open")));
+        await appendCareEvent(tx, { householdId: a.householdId, type: "alert.escalated", payload: { alertId: a.id, level: 1 } });
+      }
+    });
+    await calls(people.slice(0, 1), 1);
+    if (age >= POLICY.allCallAfterMs) {
+      // Everyone whose call did not get through, plus those not yet called.
+      const done = await db.select({ who: schema.notifications.recipientUserId }).from(schema.notifications).where(and(eq(schema.notifications.alertId, a.id), eq(schema.notifications.channel, "call"), inArray(schema.notifications.state, ["delivered", "acknowledged"])));
+      const reached = new Set(done.map((d) => d.who));
+      await calls(people.filter((c) => !reached.has(c.id)), 2);
+    }
+    if (age >= POLICY.unreachedAfterMs) {
+      const [seen] = await db.select({ id: schema.careEvents.id }).from(schema.careEvents).where(and(eq(schema.careEvents.householdId, a.householdId), eq(schema.careEvents.type, "alert.unreached"), sql`${schema.careEvents.payload}->>'alertId' = ${a.id}`)).limit(1);
+      if (!seen) {
+        await appendCareEvent(db, { householdId: a.householdId, type: "alert.unreached", payload: { alertId: a.id } });
+        out.unreached++;
+      }
+    }
+  }
+  return out;
+}
+
+// ── what screens read ────────────────────────────────────────────────────────────────────────────────────────────
+export type DeliveryView = { id: string; recipient: string; channel: string; level: number; state: Delivery; evidence: string | null; error: string | null; attempts: number };
+export type AlertView = {
+  id: string;
+  source: string;
+  urgentKind: string | null;
+  state: "open" | "acknowledged" | "escalated" | "closed";
+  createdAt: string;
+  acknowledgedAt: string | null;
+  acknowledgedBy: string | null;
+  unreached: boolean;
+  deliveries: DeliveryView[];
+};
+
+/** Recent alerts for the household's caregivers, with the true state of every delivery. */
+export async function caregiverAlerts(actor: SessionUser, now = new Date()): Promise<AlertView[]> {
+  requireRole(actor, "caregiver");
+  const db = getDb();
+  const since = new Date(now.getTime() - 24 * 3_600_000);
+  const rows = await db.select().from(schema.alerts).where(and(eq(schema.alerts.householdId, actor.householdId), gt(schema.alerts.createdAt, since))).orderBy(desc(schema.alerts.createdAt)).limit(10);
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  const names = new Map((await db.select({ id: schema.users.id, name: schema.users.displayName }).from(schema.users).where(eq(schema.users.householdId, actor.householdId))).map((u) => [u.id, u.name]));
+  const notes = await db.select().from(schema.notifications).where(and(eq(schema.notifications.householdId, actor.householdId), inArray(schema.notifications.alertId, ids))).orderBy(asc(schema.notifications.createdAt));
+  const unreached = await db.select({ alertId: sql<string>`${schema.careEvents.payload}->>'alertId'` }).from(schema.careEvents).where(and(eq(schema.careEvents.householdId, actor.householdId), eq(schema.careEvents.type, "alert.unreached")));
+  const lost = new Set(unreached.map((u) => u.alertId));
+  return rows.map((a) => ({
+    id: a.id,
+    source: a.source,
+    urgentKind: a.urgentKind,
+    state: a.state,
+    createdAt: a.createdAt.toISOString(),
+    acknowledgedAt: a.acknowledgedAt?.toISOString() ?? null,
+    acknowledgedBy: a.acknowledgedBy ? (names.get(a.acknowledgedBy) ?? null) : null,
+    unreached: lost.has(a.id) && a.state !== "acknowledged",
+    deliveries: notes.filter((n) => n.alertId === a.id).map((n) => ({ id: n.id, recipient: names.get(n.recipientUserId) ?? "Family member", channel: n.channel, level: n.level, state: n.state, evidence: n.evidence, error: n.lastError, attempts: n.attempts })),
+  }));
+}
+
+/** What the elder is told about their own alert: the real state, in their language, never a promise. */
+export async function elderAlertStatus(actor: SessionUser, language: string, now = new Date()) {
+  requireRole(actor, "elder");
+  const db = getDb();
+  const [a] = await db.select().from(schema.alerts).where(and(eq(schema.alerts.elderId, actor.userId), gt(schema.alerts.createdAt, new Date(now.getTime() - 6 * 3_600_000)), inArray(schema.alerts.state, ["open", "escalated", "acknowledged"]))).orderBy(desc(schema.alerts.createdAt)).limit(1);
+  if (!a) return null;
+  const notes = await db.select({ state: schema.notifications.state, channel: schema.notifications.channel }).from(schema.notifications).where(eq(schema.notifications.alertId, a.id));
+  const live = notes.filter((n) => n.state !== "failed");
+  const view = { state: a.state, acknowledged: a.state === "acknowledged", reached: (live.some((n) => n.state === "delivered" || n.state === "acknowledged") ? "delivered" : live.length ? "app_or_phone_sent" : "none") as "none" | "app_or_phone_sent" | "delivered", noFamilyAlerted: live.length === 0 && a.state !== "acknowledged" };
+  return { id: a.id, state: a.state, createdAt: a.createdAt.toISOString(), text: elderAlertLine(asLanguage(language), view), call112: true };
+}

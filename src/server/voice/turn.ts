@@ -17,7 +17,9 @@ import { phrases } from "@/server/care/phrases";
 import { givesMedicationDirective, isMedicationAdviceRequest, noMedicineAdvice } from "@/server/care/advice";
 import { loadMedications, mentionsMedication } from "@/server/care/medications";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
-import { detectUrgent, isUrgentReplyText, urgentReply, type UrgentResult } from "./urgent";
+import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
+import { telephonyFromEnv } from "@/server/alerts/telephony";
+import { detectAmbiguousDistress, detectUrgent, isUrgentReplyText, urgentQuestion, urgentQuestionNo, urgentReply, type UrgentResult } from "./urgent";
 import { readCachedClip } from "./voice-cache";
 
 export type { VoiceProviders };
@@ -36,7 +38,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
 };
 
 export type TurnResult =
-  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
+  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
 
 // Fixed text, not model output: used when nothing intelligible was heard.
@@ -156,6 +158,9 @@ export async function runVoiceTurn(args: {
   const now = args.now ?? new Date();
   const pending = await getOpenPending(db, actor.userId, now);
   let confirmed = false;
+  // Saathi asked "do you need urgent help?" after a bare "help me": a plain yes is an explicit request, a plain no closes the question.
+  const emergencyAnswer = pending?.kind === "emergency_check" ? detectConfirmation(transcript) : null;
+  if (emergencyAnswer === "yes" && !urgent.urgent) urgent = { urgent: true, kind: "help_request" };
   if (urgent.urgent) {
     reply = urgentReply(language);
     mode = "comfort";
@@ -169,10 +174,24 @@ export async function runVoiceTurn(args: {
     const answer = pending ? detectConfirmation(transcript) : null;
     const meds = await loadMedications(db, actor.householdId, actor.userId);
     const named = mentionsMedication(meds, transcript);
-    if (pending && answer) {
+    if (pending && answer && pending.kind === "medication_report") {
       // A plain yes or no to the question just asked: handled from the stored proposal, with no model call.
       confirmed = true;
       carePlan = await planConfirmation(careCtx, pending, answer);
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (emergencyAnswer === "no") {
+      carePlan = { reply: { text: urgentQuestionNo(careLanguage), mode: "comfort", emotion: "calm" }, outcome: { kind: "ignored", detail: { reason: "emergency_check_declined" } } };
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (detectAmbiguousDistress(transcript)) {
+      // "Help me" alone could mean anything. Ask once; an alert is raised only on a plain yes. Fixed text, no model.
+      carePlan = {
+        reply: { text: urgentQuestion(careLanguage), mode: "ask", emotion: "calm" },
+        outcome: { kind: "clarify", detail: { reason: "emergency_check" } },
+        apply: async (tx) => {
+          await expireOpenPending(tx, actor.userId);
+          await tx.insert(schema.pendingCareActions).values({ householdId: actor.householdId, elderId: actor.userId, kind: "emergency_check", payload: {}, expiresAt: new Date(now.getTime() + 5 * 60_000) });
+        },
+      };
       ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (isMedicationAdviceRequest(transcript, named)) {
       // Whether to take, skip or change a medicine is never Saathi's to say: fixed answer, no model call.
@@ -248,6 +267,7 @@ ${replyDirective(language)}` }],
   // The spoken language follows the reply's own script, not the input's: an English question may get a Telugu answer.
   const replyLanguage = languageFromScript(reply) ?? "en-IN";
 
+  let raised: Raised | null = null;
   const stored = await db.transaction(async (tx) => {
     const [elderTurn] = await tx
       .insert(schema.conversationTurns)
@@ -265,6 +285,13 @@ ${replyDirective(language)}` }],
     if (urgent.urgent) {
       // Kind only: never the words. This is guidance shown to the person; it is not an alert and nobody was contacted.
       await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.urgent_guidance", payload: { turnId: assistantTurn.id, kind: urgent.kind, language: replyLanguage } });
+      // The spoken emergency also raises an alert for the family. It runs as a savepoint, so if it fails the guidance and the
+      // stored turn are still saved: the person is never left without the 112 instruction because the alert could not be made.
+      try {
+        raised = await raiseAlert({ householdId: actor.householdId, elderId: actor.userId, source: "spoken", urgentKind: urgent.kind, turnId: elderTurn.id, now, tx });
+      } catch (err) {
+        console.error("[alert] could not raise the alert:", err instanceof Error ? err.message : err);
+      }
     }
     // Care writes happen in this same transaction, after the turn is stored: all of it succeeds or none of it does.
     // If the conversation moved on without answering a proposal, the proposal is closed: nothing was recorded.
@@ -278,7 +305,10 @@ ${replyDirective(language)}` }],
     if (winner) return winner;
     throw new AppError(409, "turn_in_progress", "This message is already being processed.");
   }
-  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, care: carePlan?.outcome ?? null, replayed: false, latencyMs: latency };
+  const alert = raised as Raised | null;
+  // Start sending now rather than waiting for the next scheduled pass. A failure here changes nothing: the scheduler retries.
+  if (alert && !alert.duplicate) void dispatchDue(telephonyFromEnv()).catch((err) => console.error("[alert] dispatch failed:", err instanceof Error ? err.message : err));
+  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, care: carePlan?.outcome ?? null, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: latency };
 }
 
 /** Only the elder who owns the turn can fetch it; anything else is "not found". */

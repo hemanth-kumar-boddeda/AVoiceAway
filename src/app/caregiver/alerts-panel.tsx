@@ -1,0 +1,140 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+type Delivery = { id: string; recipient: string; channel: string; level: number; state: string; evidence: string | null; error: string | null; attempts: number };
+type Alert = { id: string; source: string; urgentKind: string | null; state: string; createdAt: string; acknowledgedAt: string | null; acknowledgedBy: string | null; unreached: boolean; deliveries: Delivery[] };
+type Data = {
+  alerts: Alert[];
+  myPhone: string | null;
+  telephony: { configured: boolean; receipts: boolean; allowedForThisHousehold: boolean };
+  scheduler: { lastTickAt: string | null; lastError: string | null; running: boolean };
+};
+
+// Plain words for each real state. "Handed to the provider" and "delivered" are different things, and so are "seen" and "help is coming".
+const STATE: Record<string, string> = {
+  pending: "Waiting to be sent",
+  provider_accepted: "Handed to the provider; not confirmed delivered",
+  delivered: "Delivered",
+  acknowledged: "Seen by this person",
+  failed: "Not delivered",
+  escalated: "Escalated",
+};
+const CHANNEL: Record<string, string> = { in_app: "In this app", sms: "Text message", call: "Phone call" };
+const WHY: Record<string, string> = {
+  provider_not_configured: "phone alerts are not set up on this server",
+  no_phone_number: "no phone number saved for this person",
+  blocked_synthetic_household: "demo households never contact real phones",
+  stopped_alert_already_handled: "someone had already seen the alert",
+  stopped_elder_closed_alert: "the elder closed the alert",
+  call_not_answered: "the call was not answered",
+  call_no_answer: "the call was not answered",
+  call_busy: "the line was busy",
+  sms_undelivered: "the text was not delivered",
+  sms_failed: "the text failed",
+};
+const why = (e: string | null) => (e ? (WHY[e] ?? e.replace(/_/g, " ")) : "");
+
+export function AlertsPanel() {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
+  const [phoneNote, setPhoneNote] = useState<string | null>(null);
+  const receipted = useRef(new Set<string>());
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/alerts", { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      const next = (await res.json()) as Data;
+      setData(next);
+      setError(null);
+      // The alert is on this screen: tell the server, which is the only evidence an in-app notice was delivered.
+      for (const a of next.alerts) {
+        if (!receipted.current.has(a.id)) {
+          receipted.current.add(a.id);
+          void fetch(`/api/alerts/${a.id}/receipt`, { method: "POST" });
+        }
+      }
+    } catch {
+      setError("Could not reach Saathi. Alerts shown may be out of date.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const t = setInterval(() => document.visibilityState === "visible" && void load(), 4000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  async function acknowledge(id: string) {
+    await fetch(`/api/alerts/${id}/ack`, { method: "POST" });
+    await load();
+  }
+
+  async function savePhone(value: string | null) {
+    setPhoneNote(null);
+    const res = await fetch("/api/care/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: value }) });
+    setPhoneNote(res.ok ? (value ? "Saved." : "Removed.") : "Use international format, for example +919876543210.");
+    if (res.ok) await load();
+  }
+
+  const t = data?.telephony;
+  return (
+    <section className="card flex flex-col gap-3" aria-labelledby="alerts-heading" data-testid="alerts-panel">
+      <h2 id="alerts-heading" className="text-lg font-bold">Alerts</h2>
+      {error && <p role="alert" className="text-amber-900" data-testid="alerts-stale">{error}</p>}
+      {data && data.alerts.length === 0 && <p data-testid="no-alerts">No alerts in the last 24 hours.</p>}
+      {data?.alerts.map((a) => {
+        const live = a.state === "open" || a.state === "escalated";
+        return (
+          <article key={a.id} className="rounded-xl border border-stone-300 p-3" data-testid="alert" data-state={a.state}>
+            <p className="text-lg font-bold" data-testid="alert-title">
+              {a.source === "sos_button" ? "Pressed the alert button" : "Asked for urgent help by voice"}
+              {a.state === "closed" && " (the elder says it was a false alarm; still worth a call)"}
+            </p>
+            <p className="text-sm text-stone-700">{new Date(a.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>
+            {a.state === "acknowledged" && <p data-testid="alert-acked">{a.acknowledgedBy ?? "A family member"} saw this alert. That does not mean help is on the way.</p>}
+            {a.state === "escalated" && <p className="font-semibold">Nobody has acknowledged yet. Phone calls are being tried.</p>}
+            {a.unreached && <p className="font-semibold text-red-900" data-testid="alert-unreached">No one has acknowledged this alert after 10 minutes. Please call them now.</p>}
+            <ul className="mt-2 text-sm">
+              {a.deliveries.map((d) => (
+                <li key={d.id} data-testid="delivery" data-state={d.state}>
+                  {d.recipient} · {CHANNEL[d.channel] ?? d.channel}: <span className="font-semibold">{STATE[d.state] ?? d.state}</span>
+                  {d.state === "failed" && d.error ? ` (${why(d.error)})` : ""}
+                </li>
+              ))}
+              {a.deliveries.length === 0 && <li>The elder has not agreed to share with family, so nobody was notified.</li>}
+            </ul>
+            {live && (
+              <button type="button" className="btn mt-2" onClick={() => void acknowledge(a.id)} data-testid="ack">I have seen this alert</button>
+            )}
+            <p className="mt-1 text-sm text-stone-700">Saathi cannot call emergency services. If you cannot reach them, call 112.</p>
+          </article>
+        );
+      })}
+
+      <div className="flex flex-col gap-2 border-t border-stone-300 pt-3">
+        <label className="font-semibold" htmlFor="my-phone">Your phone number for text and call alerts</label>
+        <input id="my-phone" data-testid="phone-input" className="rounded-xl border border-stone-400 p-3 text-lg" placeholder="+919876543210" defaultValue={data?.myPhone ?? ""} onChange={(e) => setPhone(e.target.value)} key={data?.myPhone ?? "none"} />
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary" onClick={() => void savePhone(phone || data?.myPhone || null)} data-testid="phone-save">Save number</button>
+          {data?.myPhone && <button type="button" className="btn-secondary" onClick={() => void savePhone(null)}>Remove</button>}
+        </div>
+        {phoneNote && <p role="status" data-testid="phone-note">{phoneNote}</p>}
+        {t && (
+          <p className="text-sm text-stone-700" data-testid="telephony-note">
+            {!t.configured
+              ? "Text and call alerts are not set up on this server, so only in-app alerts can be delivered."
+              : !t.allowedForThisHousehold
+                ? "This is a demo household: texts and calls are switched off."
+                : t.receipts
+                  ? "Text and call alerts are set up. Delivery is shown only when the provider confirms it."
+                  : "Text and call alerts can be sent, but this server cannot receive delivery confirmations, so they will show as handed to the provider only."}
+            {data?.scheduler && (data.scheduler.lastTickAt ? ` Background checks last ran ${new Date(data.scheduler.lastTickAt).toLocaleTimeString("en-IN")}.` : " Background checks have not run on this server yet.")}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}

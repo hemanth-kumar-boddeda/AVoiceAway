@@ -7,6 +7,8 @@ import { currentUser } from "@/server/http";
 import { getSharing } from "@/server/consent";
 import { CompanionChoices, ConsentToggle, SharingChoices, SignOutButton } from "../ui/actions";
 import { getPersona } from "@/server/voice/persona";
+import { proactiveEnabled } from "@/server/proactive/scheduler";
+import { AlertsPanel } from "./alerts-panel";
 import { VoicePanel } from "./voice-panel";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ export default async function ElderPage() {
   const overview = await getHouseholdOverview(user);
   const sharing = await getSharing(user.householdId);
   const persona = await getPersona(user.userId);
+  const proactiveOn = await proactiveEnabled(user.userId);
   const providers = providerStatus();
   const llm = selectLlm();
   const missing = [!providers.sarvam.configured && "SARVAM_API_KEY not set", !llm.provider && llm.problem].filter(Boolean) as string[];
@@ -29,6 +32,8 @@ export default async function ElderPage() {
       </header>
 
       <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} />
+
+      <AlertsPanel proactiveOn={proactiveOn} />
 
       <CompanionChoices voice={persona.voice} style={persona.style} address={persona.address} />
 

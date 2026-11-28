@@ -43,6 +43,13 @@
       "when": 1795845640729,
       "tag": "0005_companion_address",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795860322956,
+      "tag": "0006_phase5_alerts",
+      "breakpoints": true
     }
   ]
 }

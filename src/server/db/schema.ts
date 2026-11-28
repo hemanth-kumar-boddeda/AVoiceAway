@@ -28,6 +28,9 @@ export const reportStatusEnum = pgEnum("medication_report_status", ["taken", "no
 export const reportSourceEnum = pgEnum("medication_report_source", ["elder_voice", "elder_tap"]);
 export const wellnessKindEnum = pgEnum("wellness_kind", ["symptom", "mood", "meal", "sleep", "activity"]);
 export const turnRoleEnum = pgEnum("turn_role", ["elder", "assistant"]);
+// Delivery states are fixed (docs/architecture.md): delivered only with evidence, acknowledged only by a person.
+export const deliveryStateEnum = pgEnum("delivery_state", ["pending", "provider_accepted", "delivered", "acknowledged", "failed", "escalated"]);
+export const alertStateEnum = pgEnum("alert_state", ["open", "acknowledged", "escalated", "closed"]);
 export const pendingStateEnum = pgEnum("pending_care_state", ["pending", "confirmed", "declined", "expired"]);
 
 export const households = pgTable("households", {
@@ -53,6 +56,8 @@ export const users = pgTable(
     companionStyle: text("companion_style").notNull().default("friend"),
     // How Saathi addresses the elder: respectful (name and గారు / जी), or affectionate (అమ్మా / నాన్నగారు). The elder's own choice.
     companionAddress: text("companion_address").notNull().default("respectful"),
+    // A caregiver's own phone number (E.164), entered by that caregiver. Used only for emergency SMS and call attempts.
+    phone: text("phone"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -270,3 +275,87 @@ export const rateLimits = pgTable("rate_limits", {
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
   count: integer("count").notNull(),
 });
+
+// An emergency raised by the elder's own words or the SOS button. It records what was raised and what became of it,
+// never that help is on the way. At most one open alert per elder, so a repeated cry for help does not spam the family.
+export const alerts = pgTable(
+  "alerts",
+  {
+    id: id(),
+    householdId: uuid("household_id").notNull(),
+    elderId: uuid("elder_id").notNull(),
+    source: text("source").notNull(), // "spoken" | "sos_button"
+    urgentKind: text("urgent_kind"), // chest, breathing, ... only the category, never the words
+    turnId: uuid("turn_id").references(() => conversationTurns.id, { onDelete: "set null" }),
+    state: alertStateEnum("state").notNull().default("open"),
+    acknowledgedBy: uuid("acknowledged_by"),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    escalatedAt: timestamp("escalated_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"),
+    uniqueIndex("alerts_one_open_uq").on(t.elderId).where(sql`${t.state} in ('open','escalated')`),
+  ],
+);
+
+// What Saathi proactively says to the elder: a reminder for a scheduled medicine time, or a daily wellness check-in.
+// Created by the scheduler; "shown" means the elder's device fetched it, "answered" means a medicine report or a reply followed.
+export const proactivePrompts = pgTable(
+  "proactive_prompts",
+  {
+    id: id(),
+    householdId: uuid("household_id").notNull(),
+    elderId: uuid("elder_id").notNull(),
+    kind: text("kind").notNull(), // "medicine_reminder" | "wellness_checkin"
+    medicationId: uuid("medication_id"),
+    slot: slotEnum("slot"),
+    localDate: date("local_date").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    // The sentence Saathi says, stored as an assistant turn so it can be spoken and the conversation continues from it.
+    turnId: uuid("turn_id").references(() => conversationTurns.id, { onDelete: "set null" }),
+    state: text("state").notNull().default("scheduled"), // scheduled | shown | answered | unanswered
+    shownAt: timestamp("shown_at", { withTimezone: true }),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    unansweredAt: timestamp("unanswered_at", { withTimezone: true }),
+    dedupeKey: text("dedupe_key").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"),
+    uniqueIndex("prompts_dedupe_uq").on(t.dedupeKey),
+    index("prompts_elder_state_idx").on(t.elderId, t.state, t.dueAt),
+  ],
+);
+
+// One row per (alert or prompt) x recipient x channel: the outbox. `state` only moves forward on evidence.
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    householdId: uuid("household_id").notNull(),
+    alertId: uuid("alert_id").references(() => alerts.id, { onDelete: "cascade" }),
+    promptId: uuid("prompt_id").references(() => proactivePrompts.id, { onDelete: "cascade" }),
+    recipientUserId: uuid("recipient_user_id").notNull(),
+    kind: text("kind").notNull(), // "alert" | "no_response"
+    channel: text("channel").notNull(), // "in_app" | "sms" | "call"
+    level: integer("level").notNull().default(0), // escalation step that created it
+    state: deliveryStateEnum("state").notNull().default("pending"),
+    providerRef: text("provider_ref"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    // What proves the state: "provider_receipt", "client_receipt", "recipient_tap", "keypress", or why it failed.
+    evidence: text("evidence"),
+    dedupeKey: text("dedupe_key").notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.householdId, t.recipientUserId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"),
+    uniqueIndex("notifications_dedupe_uq").on(t.dedupeKey),
+    index("notifications_due_idx").on(t.state, t.nextAttemptAt),
+  ],
+);
+

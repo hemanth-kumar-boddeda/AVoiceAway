@@ -37,7 +37,7 @@ export type CarePlan = {
 type Ctx = { db: Db | Tx; householdId: string; elderId: string; timeZone: string; now: Date; language: VoiceLanguage; transcript: string; /** Elder's chosen form of address, used in the fixed confirmation sentences. */ address?: string };
 type Status = "taken" | "not_taken";
 type Payload = { medicationId: string; name: string; slot: Slot; localDate: string; status: Status; supersedes: string | null; excerpt: string; /** When the person said it (the proposal), not when they confirmed. */ reportedAt: string };
-export type PendingRow = { id: string; payload: Payload; expiresAt: Date };
+export type PendingRow = { id: string; kind: string; payload: Payload; expiresAt: Date };
 
 export const PENDING_MINUTES = 10;
 const say = (text: string, mode: Mode = "continue", emotion: Emotion = "warm") => ({ text, mode, emotion });
@@ -51,7 +51,7 @@ export async function getOpenPending(db: Db | Tx, elderId: string, now: Date): P
     .from(schema.pendingCareActions)
     .where(and(eq(schema.pendingCareActions.elderId, elderId), eq(schema.pendingCareActions.state, "pending")))
     .limit(1);
-  return row && row.expiresAt > now ? { id: row.id, payload: row.payload as Payload, expiresAt: row.expiresAt } : null;
+  return row && row.expiresAt > now ? { id: row.id, kind: row.kind, payload: row.payload as Payload, expiresAt: row.expiresAt } : null;
 }
 
 /** The conversation moved on (or the proposal timed out): the proposal is closed and nothing was recorded. */

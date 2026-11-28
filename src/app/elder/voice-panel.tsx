@@ -133,7 +133,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
   }, [audioElement]);
 
   const speak = useCallback(
-    async (turnId: string, signal: AbortSignal) => {
+    async (turnId: string, signal: AbortSignal, emergency?: { text: string; lang: string }) => {
       setSpeechNote(null);
       lastTurn.current = turnId;
       setCanReplay(true);
@@ -156,7 +156,14 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           }
         }
       } catch (err) {
-        if (!signal.aborted) setSpeechNote(err instanceof DOMException && err.name === "NotAllowedError" ? "Your browser did not let the reply play by itself. Tap Play again to hear it." : `Saathi could not speak this reply: ${errorMessage(err)}`);
+        // Emergency guidance must never be silent: if the voice service failed, this device's own speech engine reads the same fixed words.
+        if (!signal.aborted && emergency && typeof window !== "undefined" && "speechSynthesis" in window) {
+          const u = new SpeechSynthesisUtterance(emergency.text);
+          u.lang = emergency.lang;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(u);
+          setSpeechNote("The voice service did not answer, so your phone is reading this safety guidance aloud. The red Call 112 button is below.");
+        } else if (!signal.aborted) setSpeechNote(err instanceof DOMException && err.name === "NotAllowedError" ? "Your browser did not let the reply play by itself. Tap Play again to hear it." : `Saathi could not speak this reply: ${errorMessage(err)}`);
       } finally {
         stopPlayback();
       }
@@ -182,7 +189,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing }: { micAvaila
           return;
         }
         setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language, fixedGuidance: data.guidance === "fixed" });
-        if (micAvailable) await speak(data.turnId, ctrl.signal);
+        if (micAvailable) await speak(data.turnId, ctrl.signal, data.guidance === "fixed" ? { text: data.reply, lang: data.replyLanguage ?? data.language } : undefined);
       } catch (err) {
         if (!ctrl.signal.aborted) setError(errorMessage(err));
         else setPending(null);

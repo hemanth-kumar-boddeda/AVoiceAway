@@ -1,4 +1,4 @@
-export type ProviderName = "sarvam" | "anthropic" | "gemini" | "elevenlabs";
+export type ProviderName = "sarvam" | "anthropic" | "gemini" | "elevenlabs" | "twilio";
 export type TtsName = "elevenlabs" | "sarvam";
 
 /** How a reply should sound. The speaker never changes; only the delivery does. */

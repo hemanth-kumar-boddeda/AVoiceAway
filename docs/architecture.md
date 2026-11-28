@@ -94,23 +94,13 @@ GET /api/voice/tts?turn=<id>  → Sarvam bulbul:v3 speaks the stored reply (owne
 - **Consent.** Master consent (existing) plus per-kind choices the elder makes (`hide:medication`, `hide:wellness` rows in `consents`). Withdrawal and every choice appear in the feed, so open dashboards react within one poll. All reads are scoped by household and gated by role (caregiver only for the dashboard).
 - **Read state.** `event_cursors` stores, per caregiver, the last feed event they marked as seen. "N new updates" counts only visible kinds. This is the base for acknowledgements.
 
-## Phase 5 preparation (not built): notifications and acknowledgements
-Nothing below exists yet, and nothing in the app claims it does.
-- **Outbox.** A `notifications` table fed from the same feed: `id`, `household_id`, `recipient_user_id`, `event_id`, `channel` (in-app, later SMS or push), `state`, `provider_ref`, `attempts`, `next_attempt_at`, timestamps.
-- **States** (already fixed): `pending` → `provider_accepted` → `delivered` (only with evidence such as a receipt) → `acknowledged`; or `failed` → `escalated`. "Seen on the dashboard" (`event_cursors`) is an in-app acknowledgement of information, never proof of delivery of an alert, and never proof that help is coming.
-- **Acknowledgement** is a per-recipient row with a timestamp, appended to the feed so every other caregiver's screen shows who acknowledged and when.
-- **Scheduler.** A protected tick endpoint called by an independent scheduler, so overdue check-ins and unacknowledged alerts are handled when every client is closed (see the limitation below). Without it nothing may claim a check-in or alert ran unattended.
-- **Elder consent** decides which kinds may ever produce a notification; the existing sharing choices are the filter.
-
-## Proactive check-ins (planned, Phase 5) — known limitation
-- The current plan evaluates due check-ins and escalations lazily, whenever a client polls or makes a request.
-- **Lazy evaluation doesn't run when every client is closed.** A missed check-in or an unacknowledged alert wouldn't be detected until someone opens the app.
-- Independent scheduling (an external cron hitting a protected tick endpoint) and push/SMS notifications are reserved for Phase 5. Until then, nothing may claim that a check-in or alert ran unattended.
-
-## Emergency (future phases) — constraints already fixed
-- Detection must separate explicit distress ("help me, I fell") from negation ("I didn't fall"), hypotheticals ("what if I fall") and ambiguous speech. Ambiguous speech triggers clarification.
-- Alert states are `pending`, `provider_accepted`, `delivered` (only with evidence such as a client receipt), `acknowledged`, `failed` and `escalated`. An acknowledgment is not proof that help is coming.
-- The elder screen already offers a direct `tel:112` link, and says clearly that Saathi doesn't contact emergency services.
+## Proactive care, alerts and escalation (Phase 5, built)
+Details, evidence and limits are in `docs/phase-reports/phase-5.md`. Summary of how it works:
+- **Scheduler.** `runTick()` does four idempotent steps: create due prompts, settle answered or unanswered ones, climb the escalation ladder, send what is due. It runs (1) in-process every 15 s (`instrumentation.ts`, off with `SAATHI_SCHEDULER=off`) and (2) from `POST /api/internal/tick`, closed unless `CRON_SECRET` is set, for hosts that cannot keep a timer (serverless). Every step is keyed (unique dedupe keys, `FOR UPDATE SKIP LOCKED` leases), so two instances never double-send. Caregivers see when the scheduler last ran.
+- **Prompts** (`proactive_prompts`). A reminder per scheduled time of day and one wellness check-in a day, stored as an assistant turn (so it can be spoken and the conversation continues from it). `shown` only when the elder's device fetched it. No answer in time: the family gets "no response", never "missed".
+- **Alerts** (`alerts`, `notifications`). Raised by an explicit spoken emergency (fixed detector, no model) or the SOS button; one open alert per elder. Needs the elder's sharing consent to notify anyone. Notification states `pending, provider_accepted, delivered, acknowledged, failed` only move forward on evidence: provider-signed receipt, the caregiver's own screen, a tap, a keypress. Escalation: in-app plus text at once; a call to one caregiver at 2 min; calls to everyone not reached at 5 min; recorded "unreached" at 10 min. Retries: three tries with backoff for passing errors, none for refusals.
+- **Telephony** is Twilio over `fetch` behind one interface (`src/server/alerts/telephony.ts`). Unconfigured means recorded as failed with the reason. Synthetic demo households never reach a real phone unless `TELEPHONY_ALLOW_SYNTHETIC=1`.
+- **Emergency without AI.** Detection, the guidance, the alert and its first send never call a model or a voice provider. If the voice service fails, the device reads the same fixed words with its own speech engine, and the Call 112 button stays on screen.
 
 ## Phase 2 checks (not assumed now)
 - Verify the exact Anthropic model identifiers and Sarvam STT/TTS model names, formats and language codes against official docs and real calls before coding against them.

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { listDevices } from "@/server/auth/sessions";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
+import { AlertsPanel } from "./alerts-panel";
 import { CaregiverDashboard } from "./dashboard";
 import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton } from "../ui/actions";
 
@@ -26,6 +27,8 @@ export default async function CaregiverPage() {
           </p>
         )}
       </header>
+
+      <AlertsPanel />
 
       <CaregiverDashboard elderName={overview.elderName} />
 
