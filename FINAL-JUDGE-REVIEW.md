@@ -86,3 +86,25 @@ New features, more languages, a native app, the telephony SMS path, more voice a
 **NOT READY.** Gate status: G0 BLOCKED (official rules and portal fields unverified), G3 PARTIAL (checks pass, one e2e failure undiagnosed, device test pending), G4 NOT RUN (no timed rehearsals, no recording), G5 NOT READY (no public repo, no license, no video, stale PDF).
 
 Next highest-value action: owner reads the portal, then finish the live test, then record one clean three-panel run.
+
+## 7. Reassessment, 1 Dec 2026 about 02:30 IST (commit 34a549f)
+
+Same internal equal-weight rubric, same script (`score-project.py`). Judging-intelligence skill still not installed; method followed manually. **Score: 65.5 / 100 (was 62.7). Still "decent submission". Not a first-prize score.** Points are given only for what was observed or measured in this cycle.
+
+| Criterion | Before | Now | Evidence for the change, or why it did not move |
+|---|---:|---:|---|
+| Problem | 8 | 8 | Unchanged. No real elder or family interviewed |
+| Innovation | 7 | 7 | Unchanged. The Care Intelligence ledger (language, understood, confirmed, consent, recorded, caregiver action) makes the idea visible but is not a new capability |
+| Technical execution | 8 | 8 | 1,033 checks all passing (662, 318, 53) on 1 Dec, tsc clean, lint 0 errors. Still polling, no CSP, one unexplained historical test failure |
+| Sponsor integration | 3 | 3 | **No change.** No Wispr Flow usage logged. Needs the owner's real, dated evidence |
+| UX / design | 6 | 7 | Care Intelligence now typography-led (Bricolage Grotesque and Instrument Sans) with colour fields that follow the latest real event; elder name and age reveal; caregiver verification card first on the family phone, refreshed when the care feed changes. Seen in screenshots at 1366x768 and 1920x1080 on a mock-provider build. **Not seen on a physical phone** |
+| Demo | 5 | 5 | **No change.** Still no recording. I did not run a real-voice end-to-end test: that needs the owner's phone and Sarvam credit. Screenshots used inserted synthetic rows, not live speech |
+| Real-world impact | 6 | 6 | Unchanged. Zero real users; 85.7% accuracy below target |
+| Completeness | 8 | 8 | Unchanged. Telephony still off, so no live family call |
+| Reliability | 6 | 7 | Twilio read-only check: 0 calls, 0 messages. Gate held through a container restart (401 before, during, after). Watchdog cut to 5 s. Scheduler test now pins its slot. **Not proven:** the 29 Nov failure was never reproduced and its cause is unknown; the watchdog reaction to a live recreate was not run; no physical-device test |
+| Pitch | 5 | 6 | PDF rebuilt: 15 pages, about 870 KB, text-extractable, current test counts, two real three-panel screenshots with honest captions. **Video not recorded** |
+| Memorability | 7 | 7 | Unchanged |
+
+**Remaining deductions that no code change fixes:** no recorded demo (Demo, Pitch), no Wispr Flow evidence (Sponsor, 7 points), no real users (Impact), no physical-device acceptance (UX, Reliability). Recovering the first two needs about an hour of the owner's real work tonight; nothing else here is worth building before the deadline.
+
+**Submission readiness: NOT READY.** Blockers: video, physical-device acceptance, public repository and license decision, Wispr Flow evidence decision, dashboard fields (video limit, repo rules). Nothing is pushed, deployed or submitted.
