@@ -14,6 +14,9 @@ import { Onboarding } from "./onboarding";
 import { LangSwitch } from "./lang-switch";
 import { greeting, words } from "./i18n";
 import { VoicePanel } from "./voice-panel";
+import { SceneShell } from "./scene-art";
+import { loadOnboarding } from "@/server/voice/onboarding";
+import { initialScene } from "@/lib/scene";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +26,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function ElderPage({ searchParams }: { searchParams: Promise<{ form?: string }> }) {
   const form = (await searchParams).form === "1";
-  const user = await currentUser();
+  const user = await currentUser("elder");
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
   const [overview, persona, setup, lang, proactiveOn] = await Promise.all([
@@ -33,6 +36,8 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
     getUiLanguage(user.userId),
     proactiveEnabled(user.userId),
   ]);
+  const ob = await loadOnboarding(user.userId);
+  const scene = initialScene({ onboarded: setup.onboarded, step: ob.state?.step ?? null });
   const w = words(lang);
   const providers = providerStatus();
   const llm = selectLlm();
@@ -40,7 +45,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="elder-stage" lang={lang}>
-      <div className="app app-fixed">
+      <SceneShell initial={scene}>
         <div className="app-top">
           <LangSwitch lang={lang} label={w.langLabel} />
           <Link href="/elder/more" className="menu-btn" data-testid="menu-link">
@@ -74,7 +79,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
 
         <EmergencyBar lang={lang} />
         <p className="demo-note">Synthetic demo · not a medical or emergency service</p>
-      </div>
+      </SceneShell>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { words, type Lang } from "./i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useScene } from "./scene-art";
 
 type AlertStatus = { id: string; state: string; createdAt: string; text: string } | null;
 
@@ -11,6 +12,7 @@ type AlertStatus = { id: string; state: string; createdAt: string; text: string 
  */
 export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
   const w = words(lang);
+  const { setScene } = useScene();
   const [alert, setAlert] = useState<AlertStatus>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,17 +40,28 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
   const poll = useCallback(async () => {
     try {
       const res = await fetch("/api/alerts/status", { cache: "no-store" });
-      if (res.ok) setAlert(((await res.json()) as { alert: AlertStatus }).alert);
+      if (res.ok) {
+        const next = ((await res.json()) as { alert: AlertStatus }).alert;
+        setAlert(next);
+        // The picture follows the real alert: red while it is open, calm once a family member has really acknowledged it.
+        // Only a recent alert drives the picture; an old one from an earlier session must not.
+        const recent = next ? Date.now() - new Date(next.createdAt).getTime() < 30 * 60_000 : false;
+        if (!recent) return;
+        if (next?.state === "open" || next?.state === "escalated") setScene("help");
+        else if (next?.state === "acknowledged") setScene("connected");
+      }
     } catch {
       /* offline: the last good information stays on screen */
     }
-  }, []);
+  }, [setScene]);
 
+  // Faster while an alert is open, so the elder sees a real acknowledgement soon after it happens.
+  const watching = alert?.state === "open" || alert?.state === "escalated";
   useEffect(() => {
     void poll();
-    const t = setInterval(() => document.visibilityState === "visible" && void poll(), 8000);
+    const t = setInterval(() => document.visibilityState === "visible" && void poll(), watching ? 2500 : 8000);
     return () => clearInterval(t);
-  }, [poll]);
+  }, [poll, watching]);
 
   async function sendAlert() {
     setConfirming(false);

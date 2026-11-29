@@ -1,3 +1,4 @@
+import { appendCareEvent } from "@/server/events";
 import { and, eq } from "drizzle-orm";
 import type { SessionUser, Tx } from "@/server/auth/sessions";
 import { detectConfirmation } from "@/server/care/confirmation";
@@ -213,6 +214,7 @@ const rememberPrivately = (actor: SessionUser, kind: "family" | "interest" | "ro
     .insert(schema.elderMemories)
     .values({ householdId: actor.householdId, elderId: actor.userId, kind, label, value })
     .onConflictDoUpdate({ target: [schema.elderMemories.elderId, schema.elderMemories.kind, schema.elderMemories.label], set: { value, updatedAt: new Date() } });
+  await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "memory.saved", payload: { kind } }); // kind only, never the words
 };
 
 /** One answer in, one reply out. `language` on the result is the language the reply (and from now on the conversation) is in. */
@@ -304,6 +306,7 @@ function rawStep({ actor, language, transcript, state, voice }: ObContext): Step
           const open = await tx.select({ name: schema.medicationDrafts.heardName }).from(schema.medicationDrafts).where(and(eq(schema.medicationDrafts.elderId, actor.userId), eq(schema.medicationDrafts.status, "draft")));
           if (open.some((d) => d.name.toLowerCase() === med.toLowerCase())) return;
           await tx.insert(schema.medicationDrafts).values({ householdId: actor.householdId, elderId: actor.userId, heardName: med, heardSlots: slots });
+          await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "medication.draft_created", payload: {} });
         },
       };
     }
@@ -383,7 +386,7 @@ export function planOnboarding(ctx: ObContext): { plan: CarePlan; language: Voic
   const s = stepOnboarding(ctx);
   const plan: CarePlan = {
     reply: { text: s.text, mode: "ask", emotion: "warm" },
-    outcome: { kind: s.next ? "noted" : "recorded", detail: { what: "onboarding", step: ctx.state.step, ...(s.voice ? { voice: s.voice } : {}) } },
+    outcome: { kind: s.next ? "noted" : "recorded", detail: { what: "onboarding", step: ctx.state.step, next: s.next?.step ?? null, ...(s.voice ? { voice: s.voice } : {}) } },
     apply: async (tx) => {
       await s.apply?.(tx);
       if (s.next) await tx.update(schema.users).set({ voiceOnboarding: s.next }).where(eq(schema.users.id, ctx.actor.userId));

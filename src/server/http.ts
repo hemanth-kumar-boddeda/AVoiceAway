@@ -3,16 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { AppError } from "@/server/errors";
 import { ProviderError } from "@/server/providers/types";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
+import { laneCookie, laneOfRequest, SESSION_COOKIE, sessionCookieOptions, type Lane } from "@/server/auth/cookies";
 import { resolveSession, SESSION_TTL_DAYS, type Role, type SessionUser } from "@/server/auth/sessions";
 
-export async function currentUser(): Promise<SessionUser | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return resolveSession(token);
+/** `lane` is the screen's own role lane (see cookies.ts); without one, the plain session cookie is used. */
+export async function currentUser(lane?: Lane): Promise<SessionUser | null> {
+  const jar = await cookies();
+  return resolveSession((lane && jar.get(laneCookie(lane))?.value) || jar.get(SESSION_COOKIE)?.value);
 }
 
 export function sessionFromRequest(req: NextRequest) {
-  return resolveSession(req.cookies.get(SESSION_COOKIE)?.value);
+  const lane = laneOfRequest(req.nextUrl.pathname, req.headers.get("referer"));
+  return resolveSession((lane && req.cookies.get(laneCookie(lane))?.value) || req.cookies.get(SESSION_COOKIE)?.value);
 }
 
 function isHttps(req: NextRequest) {
@@ -20,11 +22,14 @@ function isHttps(req: NextRequest) {
 }
 
 export function setSessionCookie(res: NextResponse, req: NextRequest, token: string, role: Role) {
-  res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions({ secure: isHttps(req), maxAgeSeconds: SESSION_TTL_DAYS[role] * 86_400 }));
+  const options = sessionCookieOptions({ secure: isHttps(req), maxAgeSeconds: SESSION_TTL_DAYS[role] * 86_400 });
+  res.cookies.set(SESSION_COOKIE, token, options);
+  res.cookies.set(laneCookie(role), token, options);
 }
 
 export function clearSessionCookie(res: NextResponse, req: NextRequest) {
-  res.cookies.set(SESSION_COOKIE, "", sessionCookieOptions({ secure: isHttps(req), maxAgeSeconds: 0 }));
+  const gone = sessionCookieOptions({ secure: isHttps(req), maxAgeSeconds: 0 });
+  for (const name of [SESSION_COOKIE, laneCookie("elder"), laneCookie("caregiver")]) res.cookies.set(name, "", gone);
 }
 
 /** Best effort: first X-Forwarded-For hop (set by the hosting proxy), else a shared bucket. */

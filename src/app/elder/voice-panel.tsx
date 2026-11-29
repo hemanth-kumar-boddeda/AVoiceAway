@@ -1,5 +1,7 @@
 "use client";
 
+import { isScene } from "@/lib/scene";
+import { useScene } from "./scene-art";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BAR_COUNT, emptyLevels, MicSession, type AudioLevels } from "@/lib/mic-session";
@@ -64,6 +66,7 @@ function WaveBars({ levels, live, reduced }: { levels: React.MutableRefObject<Au
 export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN", onboarding = false, children }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang; onboarding?: boolean; children?: React.ReactNode }) {
   const w = words(lang);
   const router = useRouter();
+  const { setScene } = useScene();
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [active, setActive] = useState(false);
   const [heard, setHeard] = useState(false);
@@ -283,6 +286,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         streak.current.quiet = 0;
         streak.current.errors = 0;
         streak.current.turns += 1;
+        if (isScene(data.scene)) setScene(data.scene); // the picture follows what really happened in this turn
         setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language, fixedGuidance: data.guidance === "fixed" });
         // A spoken change to language, voice or speed: the screen is re-read so it is written in the new language too.
         if (data.care?.kind === "changed" && data.care.detail?.what === "settings") router.refresh();

@@ -17,7 +17,7 @@ import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton 
 export const dynamic = "force-dynamic";
 
 export default async function CaregiverPage() {
-  const user = await currentUser();
+  const user = await currentUser("caregiver");
   if (!user) redirect("/");
   if (user.role !== "caregiver") redirect("/elder");
 

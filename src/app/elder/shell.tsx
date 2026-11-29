@@ -7,7 +7,7 @@ import { words, type Lang } from "./i18n";
 
 /** The signed-in elder and the language their screens are written in. Anyone else is sent away, exactly as the home screen does. */
 export async function loadElder() {
-  const user = await currentUser();
+  const user = await currentUser("elder");
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
   const lang = await getUiLanguage(user.userId);

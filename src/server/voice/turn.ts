@@ -20,6 +20,7 @@ import { myDayAsk, planMyDaySpeech } from "@/server/care/my-day-speech";
 import { planSettings, settingsAsk } from "@/server/care/settings-speech";
 import { planOnboarding, type ObState } from "./onboarding";
 import { inVoice, inVoiceByScript } from "./voice-grammar";
+import { sceneForTurn, type Scene } from "@/lib/scene";
 import { GENTLE_PACE, soundsLow } from "./situation";
 import { detectSessionControl, GOODBYE, NOTHING_TO_REPEAT, type SessionControl } from "./session-control";
 import { isMemoryRequest, listMemories, memoryConsentActive, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
@@ -45,7 +46,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
 };
 
 export type TurnResult =
-  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
+  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; scene?: Scene; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
 
 // Fixed text, not model output: used when nothing intelligible was heard.
@@ -350,6 +351,14 @@ ${replyDirective(language)}` }],
   const chosen = carePlan?.outcome.detail?.voice;
   reply = inVoiceByScript(reply, chosen === "male" || chosen === "female" ? chosen : voicePref);
   const replyLanguage = languageFromScript(reply) ?? "en-IN";
+  // The picture on the elder's screen follows what actually happened this turn (never a timer).
+  const detail = carePlan?.outcome.detail;
+  const scene = sceneForTurn({
+    emergency: urgent.urgent || detail?.reason === "emergency_check",
+    onboarding: detail?.what === "onboarding" ? { next: typeof detail.next === "string" ? detail.next : null } : null,
+    myDay: myDayAsk(transcript) !== null,
+    low: soundsLow(transcript),
+  });
 
   let raised: Raised | null = null;
   const stored = await db.transaction(async (tx) => {
@@ -365,7 +374,7 @@ ${replyDirective(language)}` }],
       .values({ householdId: actor.householdId, elderId: actor.userId, role: "assistant", text: reply, language: replyLanguage, mode, emotion, idempotencyKey, latencyMs: latency, createdAt: repliedAt })
       .returning({ id: schema.conversationTurns.id });
     // Ids and language only: the words themselves never go into the shared event feed.
-    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language: replyLanguage } });
+    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language: replyLanguage, scene, outcome: carePlan?.outcome.kind ?? null, what: typeof detail?.what === "string" ? detail.what : null, step: typeof detail?.step === "string" ? detail.step : null, next: typeof detail?.next === "string" ? detail.next : null, urgent: urgent.urgent } });
     if (urgent.urgent) {
       // Kind only: never the words. This is guidance shown to the person; it is not an alert and nobody was contacted.
       await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.urgent_guidance", payload: { turnId: assistantTurn.id, kind: urgent.kind, ...(suspected ? { uncertain: true } : {}), language: replyLanguage } });
@@ -392,7 +401,7 @@ ${replyDirective(language)}` }],
   const alert = raised as Raised | null;
   // Start sending now rather than waiting for the next scheduled pass. A failure here changes nothing: the scheduler retries.
   if (alert && !alert.duplicate) void dispatchDue(telephonyFromEnv()).catch((err) => console.error("[alert] dispatch failed:", err instanceof Error ? err.message : err));
-  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, control, care: carePlan?.outcome ?? null, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: latency };
+  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, control, care: carePlan?.outcome ?? null, scene, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: latency };
 }
 
 /** Only the elder who owns the turn can fetch it; anything else is "not found". */
