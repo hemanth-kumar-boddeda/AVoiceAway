@@ -36,7 +36,7 @@ describe("buildSystemPrompt", () => {
     });
 
     it("keeps English words in English letters inside Telugu and Hindi", () => {
-      expect(prompt).toMatch(/keep English words in English letters/i);
+      expect(prompt).toMatch(/keep those words as they said them, in English letters/i);
     });
 
     it("is short and spoken: one to two short sentences, at most one question, no lists or emoji", () => {
@@ -54,17 +54,17 @@ describe("buildSystemPrompt", () => {
   });
 
   describe("language", () => {
-    it("makes the latest message decide the reply language, even if earlier turns used another", () => {
-      expect(prompt).toMatch(/most recent message/i);
-      expect(prompt).toMatch(/even if earlier messages/i);
-      expect(prompt).toMatch(/detected as Telugu/);
+    it("keeps the chosen language for the whole conversation, whatever words or names the latest message holds", () => {
+      expect(prompt).toMatch(/the language this person chose, for the whole conversation/i);
+      expect(prompt).toMatch(/names, medicine names, numbers and English words/i);
+      expect(prompt).toMatch(/Change language only if they clearly ask/i);
+      expect(prompt).not.toMatch(/most recent message/i);
     });
 
-    it("does not claim a language was detected when it was not (typed Latin text)", () => {
-      const undetected = buildSystemPrompt({ elderName: "Lakshmi (synthetic)", language: null });
-      expect(undetected).not.toMatch(/detected as/i);
-      expect(undetected).toMatch(/not detected/i);
-      expect(undetected).toMatch(/most recent message/i);
+    it("never asks for Telugu or Hindi in English letters", () => {
+      expect(prompt).toMatch(/Never write Telugu or Hindi words in English letters/i);
+      const none = buildSystemPrompt({ elderName: "Lakshmi (synthetic)", language: null });
+      expect(none).not.toMatch(/detected as/i);
     });
   });
 

@@ -83,7 +83,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   // Even with no conversation key at all, a typed emergency gets the fixed 112 guidance (it never needed the model).
   const emergency = await elder.request.post("/api/voice/turn", { headers: { origin: BASE_URL, "idempotency-key": "keyless-urgent-1", "content-type": "application/json" }, data: { text: "I have chest pain" } });
   expect(emergency.status()).toBe(200);
-  expect((await emergency.json()).reply).toMatch(/Call 112/);
+  expect((await emergency.json()).reply).toMatch(/112/);
 
   // Keyless voice API: a clear 503 naming the missing key, and nothing stored.
   const keyless = await elder.request.post("/api/voice/turn", { headers: { origin: BASE_URL, "idempotency-key": "keyless-test-1", "content-type": "application/json" }, data: { text: "hello" } });

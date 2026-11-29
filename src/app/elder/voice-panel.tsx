@@ -1,6 +1,7 @@
 "use client";
 
 import { isScene } from "@/lib/scene";
+import { isVisual } from "@/lib/visuals";
 import { useScene } from "./scene-art";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -66,7 +67,7 @@ function WaveBars({ levels, live, reduced }: { levels: React.MutableRefObject<Au
 export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN", onboarding = false, children }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang; onboarding?: boolean; children?: React.ReactNode }) {
   const w = words(lang);
   const router = useRouter();
-  const { setScene } = useScene();
+  const { show } = useScene();
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [active, setActive] = useState(false);
   const [heard, setHeard] = useState(false);
@@ -76,7 +77,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
   const exchangeBox = useRef<HTMLDivElement | null>(null);
   // The newest words are brought into view: on a small phone the panel scrolls, and the reply must not hide behind the controls.
   useEffect(() => {
-    if (exchange) exchangeBox.current?.scrollIntoView?.({ block: "end" });
+    if (exchange) exchangeBox.current?.scrollIntoView?.({ block: "nearest" });
   }, [exchange, phase]);
   const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -286,7 +287,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         streak.current.quiet = 0;
         streak.current.errors = 0;
         streak.current.turns += 1;
-        if (isScene(data.scene)) setScene(data.scene); // the picture follows what really happened in this turn
+        if (isScene(data.scene)) show(data.scene, Array.isArray(data.visuals) ? data.visuals.filter(isVisual).slice(0, 2) : null); // the picture follows what really happened in this turn
         setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language, fixedGuidance: data.guidance === "fixed" });
         // A spoken change to language, voice or speed: the screen is re-read so it is written in the new language too.
         if (data.care?.kind === "changed" && data.care.detail?.what === "settings") router.refresh();

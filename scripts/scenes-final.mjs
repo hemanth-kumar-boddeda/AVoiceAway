@@ -30,7 +30,8 @@ let n = 0;
 await page.route("**/api/voice/turn", (r) => {
   const scene = SCENES[Math.min(n + 1, SCENES.length - 1)];
   n += 1;
-  return r.fulfill({ contentType: "application/json", body: JSON.stringify({ status: "ok", turnId: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, transcript: "(mock)", reply: "Mocked reply for the scene capture.", language: "en-IN", replyLanguage: "en-IN", scene, care: { kind: "noted", detail: {} }, control: null, replayed: false, latencyMs: {} }) });
+  const VIS = { medicines: ["medicine"], family: ["woman", "girl"], privacy: ["privacy"], day: ["calendar"], help: ["phone"], connected: ["heart"], world: ["plant", "music"] };
+  return r.fulfill({ contentType: "application/json", body: JSON.stringify({ status: "ok", turnId: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, transcript: "(mock)", reply: "Mocked reply for the scene capture.", language: "en-IN", replyLanguage: "en-IN", scene, visuals: VIS[scene] ?? [], care: { kind: "noted", detail: {} }, control: null, replayed: false, latencyMs: {} }) });
 });
 await page.route("**/api/voice/tts**", (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: readFileSync("tests/fixtures/fake-speech.wav") }));
 await page.goto(`${BASE}/elder`);

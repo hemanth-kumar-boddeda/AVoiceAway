@@ -1126,33 +1126,18 @@ summary {
   isolation: isolate;
   transition: background-color 0.9s ease, background-image 0.9s ease;
 }
-.scene-art {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.scene-fade {
-  animation: scene-in 0.9s ease both;
-}
-@keyframes scene-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-.float {
-  animation: float-y 6.5s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-@keyframes float-y {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-9px) rotate(2.5deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .float, .scene-fade { animation: none; }
-}
+/* One small visual area, top right: at most two generic illustrations that follow the conversation. Never takes clicks. */
+.vstage { position: absolute; top: 84px; right: 14px; display: flex; gap: 8px; z-index: 1; pointer-events: none; }
+.vtile { margin: 0; display: grid; justify-items: center; gap: 2px; min-width: 56px; animation: vtile-in 0.3s ease both; }
+.vtile[data-leaving="true"] { animation: vtile-out 0.3s ease both; }
+.vtile img { display: block; width: 50px; height: 50px; }
+.vtile figcaption { font-size: 12px; line-height: 1.2; opacity: 0.8; }
+.vfam { display: flex; }
+.vfam img { width: 34px; height: 34px; margin-left: -8px; }
+.vfam img:first-child { margin-left: 0; }
+@keyframes vtile-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes vtile-out { from { opacity: 1; } to { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .vtile, .vtile[data-leaving="true"] { animation: none; } }
 html:not([data-theme="dark"]) .app[data-scene="welcome"] { background-image: linear-gradient(170deg, #e7dcfa 0%, #f3e6ee 55%, #fbeedd 100%); }
 html:not([data-theme="dark"]) .app[data-scene="name"] { background-image: linear-gradient(170deg, #fdf9f1 0%, #fbeee2 100%); }
 html:not([data-theme="dark"]) .app[data-scene="age"] { background-image: linear-gradient(170deg, #fbdcc6 0%, #fbe9dc 100%); }
@@ -1167,7 +1152,8 @@ html:not([data-theme="dark"]) .app[data-scene="help"] { background-image: linear
 html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: linear-gradient(170deg, #cfe3d0 0%, #e9f1e5 100%); }
 
 /* ---------- /experience : three synchronized phones (presenter page) ---------- */
-.xp{--xp-s:1;--xp-lav:#6b5fb5;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:14px 24px 12px;background:radial-gradient(1200px 500px at 50% -10%,#efe8fb 0,transparent 70%),#fbf5ea;color:#2b1030;font-family:var(--sans)}
+:root{--xp-s:1}
+.xp{--xp-lav:#6b5fb5;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:14px 24px 12px;background:radial-gradient(1200px 500px at 50% -10%,#efe8fb 0,transparent 70%),#fbf5ea;color:#2b1030;font-family:var(--sans)}
 .xp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
 .xp-brand{display:flex;flex-direction:column;gap:2px}
 .xp-word{font:700 1.05rem var(--serif);letter-spacing:.01em}
@@ -1215,11 +1201,11 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .xp-med[data-state="verified"] em{color:#1f5a3f}
 .xp-sharing{border-radius:12px;padding:8px 12px;background:#efe8fb;color:#3c2a7a;font-weight:600;font-size:.82rem}
 .xp-sharing[data-on="true"]{background:#e4f1e8;color:#1f5a3f}
-.xp-stream{flex:1;min-height:90px}
+.xp-stream{flex:1;min-height:90px;overflow:hidden}
 .xp-stream ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .xp-stream li{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;animation:xp-in .35s ease-out}
 .xp-stream li i{width:8px;height:8px;border-radius:50%;background:var(--c,#6b5fb5);margin-top:5px;flex:none}
-.xp-note{margin:0;color:#6e6376;font-size:.74rem}
+.xp-note{flex:none;margin:0;color:#6e6376;font-size:.74rem}
 /* timeline */
 .xp-loop ol{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:clamp(8px,2.2vw,40px)}
 .xp-loop li{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;opacity:.5;position:relative}
@@ -1237,3 +1223,15 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 @keyframes xp-blink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.xp *{animation:none!important}}
 @media (max-width:900px){.xp-top{grid-template-columns:1fr}.xp-stage{flex-direction:column;align-items:center;overflow:auto}.xp-link{display:none}.xp-loop small{display:none}}
+
+/* A long first reply (the language question) must not push the orb out of view on a short phone: smaller, still readable, type. */
+@media (max-height: 860px) {
+  [data-testid="reply"] { font-size: 1.1rem; line-height: 1.45; }
+}
+@media (max-height: 860px) {
+  .center [data-testid="reply"] { font-size: 1.1rem; line-height: 1.45; }
+  .app-fixed:has([data-testid="reply"]) .greet { display: none; }
+}
+@media (max-height: 860px) {
+  .app-fixed:has([data-testid="reply"]) [data-testid="setup-form-link"] { display: none; }
+}

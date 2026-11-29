@@ -126,36 +126,36 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObDraft): stri
     case "language":
       return T(
         l,
-        "నమస్కారం! నేను ఎ వాయిస్ అవే, మీతో మాట్లాడే ఒక కంప్యూటర్ సహాయకురాలిని. ముందుగా, మీరు ఏ భాషలో మాట్లాడాలనుకుంటున్నారు: తెలుగు, హిందీ, లేదా ఇంగ్లీష్?",
-        "नमस्ते! मैं ए वॉइस अवे हूँ, आपसे बात करने वाली एक कंप्यूटर सहायक। सबसे पहले, आप किस भाषा में बात करना चाहेंगे: तेलुगु, हिन्दी या अंग्रेज़ी?",
+        "నమస్కారం అండి! నేను ఎ వాయిస్ అవే. మీతో మాట్లాడటానికి ఉన్న ఒక కంప్యూటర్ సహాయకురాలిని. ముందుగా చెప్పండి, మీకు ఏ భాషలో మాట్లాడటం సౌకర్యంగా ఉంటుంది: తెలుగు, హిందీ, లేదా ఇంగ్లీష్?",
+        "नमस्ते जी! मैं ए वॉइस अवे हूँ, आपसे बात करने के लिए बनी एक कंप्यूटर सहायक। सबसे पहले बताइए, आप किस भाषा में बात करना चाहेंगे: तेलुगु, हिन्दी या अंग्रेज़ी?",
         "Hello! I'm AVoiceAway, a computer assistant you can simply talk to. First, which language would you like to talk in: Telugu, Hindi or English?",
       );
     case "name":
-      return T(l, "మిమ్మల్ని ఏమని పిలవాలి? మీ పేరు చెప్పండి.", "मैं आपको क्या कहकर बुलाऊँ? अपना नाम बताइए।", "What should I call you? Please tell me your name.");
+      return T(l, "మిమ్మల్ని ఏమని పిలవమంటారు అండి? మీ పేరు చెప్పండి.", "मैं आपको किस नाम से बुलाऊँ जी? अपना नाम बताइए।", "What should I call you? Please tell me your name.");
     case "name_confirm":
-      return T(l, `మీ పేరు ${draft?.name} అనేనా?`, `क्या आपका नाम ${draft?.name} है?`, `I heard ${draft?.name}. Is that right?`);
+      return T(l, `మీ పేరు ${draft?.name} కదండీ?`, `आपका नाम ${draft?.name} है, सही?`, `I heard ${draft?.name}. Is that right?`);
     case "age":
-      return T(l, "మీకు ఇష్టమైతే, మీ వయసు చెప్పండి. వద్దనుకుంటే “వద్దు” అనండి.", "अगर आप चाहें तो अपनी उम्र बताइए। नहीं बताना चाहें तो “छोड़ो” कहिए।", "If you're comfortable, tell me your age. Or just say skip.");
+      return T(l, "మీ వయసు చెప్పగలరా అండి? చెప్పడం ఇష్టం లేకపోతే పర్వాలేదు, “వద్దు” అనండి.", "अगर आप बताना चाहें तो अपनी उम्र बताइए जी। नहीं बताना हो तो “छोड़ो” कह दीजिए।", "If you're comfortable, tell me your age. Or just say skip.");
     case "address":
-      return T(l, "నేను మిమ్మల్ని ఎలా సంబోధించాలి: పేరుతో గౌరవంగా, “అమ్మా”, లేదా “నాన్నగారు”?", "मैं आपको कैसे संबोधित करूँ: नाम और “जी” के साथ, “अम्मा”, या “नन्ना”?", "How would you like me to address you: by name with respect, as “Amma”, or as “Nanna”?");
+      return T(l, "నేను మిమ్మల్ని ఎలా పిలిస్తే బాగుంటుంది అండి? పేరు పెట్టి గౌరవంగా పిలవనా, “అమ్మా” అనా, లేక “నాన్నగారు” అనా?", "मैं आपको कैसे बुलाऊँ जी: नाम के साथ “जी” लगाकर, “अम्मा”, या “नन्ना”?", "How would you like me to address you: by name with respect, as “Amma”, or as “Nanna”?");
     case "voice":
-      return T(l, "నేను ఆడ గొంతులో మాట్లాడనా, లేక మగ గొంతులోనా?", "मैं महिला की आवाज़ में बोलूँ या पुरुष की आवाज़ में?", "Would you like me to speak in a woman's voice or a man's voice?");
+      return T(l, "నేను ఆడ గొంతుతో మాట్లాడనా అండి, లేక మగ గొంతుతోనా?", "मैं महिला की आवाज़ में बोलूँ या पुरुष की आवाज़ में?", "Would you like me to speak in a woman's voice or a man's voice?");
     case "meds":
       return T(
         l,
-        "మీరు రోజూ వేసుకునే మందులు ఉన్నాయా? ఒక్కొక్క మందు పేరు చెప్పండి. లేకపోతే “లేవు” అనండి. నేను పేరు మాత్రమే రాసుకుంటాను; మోతాదు మీ కుటుంబం ప్రిస్క్రిప్షన్‌తో సరిచూస్తారు.",
-        "क्या रोज़ की कोई दवा चलती है? एक-एक दवा का नाम बताइए। नहीं हो तो “कोई नहीं” कहिए। मैं सिर्फ़ नाम लिखूँगी; मात्रा आपका परिवार पर्चे से मिलाएगा।",
+        "మీరు రోజూ వేసుకునే మందులు ఏమైనా ఉన్నాయా అండి? ఒక్కో మందు పేరు చెప్పండి. లేకపోతే “లేవు” అనండి. నేను పేరు మాత్రమే రాసుకుంటాను. మోతాదు మీ కుటుంబం ప్రిస్క్రిప్షన్ చూసి సరిచేస్తారు.",
+        "क्या आप रोज़ कोई दवा लेते हैं? एक-एक करके दवा का नाम बताइए जी, और कोई नहीं है तो “कोई नहीं” कह दीजिए। मैं सिर्फ़ नाम लिखूँगी; मात्रा आपके घर वाले पर्चा देखकर भरेंगे।",
         "Do you take any regular medicines? Tell me one name at a time, or say none. I only write down the name; your family will check the dose against your prescription.",
       );
     case "meds_slot":
-      return T(l, `${draft?.med} ఎప్పుడు వేసుకుంటారు: ఉదయం, మధ్యాహ్నం, సాయంత్రం, లేదా రాత్రి? ఒకటి కంటే ఎక్కువ చెప్పవచ్చు.`, `${draft?.med} कब लिया जाता है: सुबह, दोपहर, शाम या रात? एक से ज़्यादा भी बता सकते हैं।`, `When do you usually take ${draft?.med}: morning, afternoon, evening or night? You can say more than one.`);
+      return T(l, `${draft?.med} ఎప్పుడు వేసుకుంటారు అండి? ఉదయమా, మధ్యాహ్నమా, సాయంత్రమా, రాత్రా? ఒకటి కంటే ఎక్కువ అయినా చెప్పవచ్చు.`, `${draft?.med} आप कब लेते हैं जी: सुबह, दोपहर, शाम या रात? एक से ज़्यादा भी बता सकते हैं।`, `When do you usually take ${draft?.med}: morning, afternoon, evening or night? You can say more than one.`);
     case "meds_more":
-      return T(l, "ఇంకా ఏదైనా మందు ఉందా?", "क्या कोई और दवा है?", "Is there another medicine?");
+      return T(l, "ఇంకా ఏదైనా మందు ఉందా అండి?", "कोई और दवा भी है क्या?", "Is there another medicine?");
     case "people":
       return T(
         l,
-        "మీకు దగ్గరైన వారి గురించి చెప్పండి. ఉదాహరణకు “నా కూతురు” అని, ఆమె పేరుతో కలిపి. వద్దనుకుంటే “వద్దు” అనండి.",
-        "जो लोग आपके करीब हैं उनके बारे में बताइए। जैसे “मेरी बेटी” और उसका नाम। नहीं बताना हो तो “छोड़ो” कहिए।",
+        "మీకు బాగా దగ్గరైన వాళ్ల గురించి చెప్పండి అండి. ఉదాహరణకు “నా కూతురు” అని, ఆమె పేరుతో సహా. చెప్పడం ఇష్టం లేకపోతే “వద్దు” అనండి.",
+        "जो लोग आपके बहुत करीब हैं, उनके बारे में बताइए जी। जैसे “मेरी बेटी” और उसका नाम। नहीं बताना हो तो “छोड़ो” कह दीजिए।",
         "Tell me about someone close to you, for example “my daughter” and her name. Or say skip.",
       );
     case "people_confirm":
@@ -166,7 +166,7 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObDraft): stri
         `${draft?.consent ? "" : "I can remember things you tell me. " + PRIVATE_NOTE(l)}Shall I remember: ${draft?.relation}, ${draft?.person}?`,
       );
     case "interest":
-      return T(l, "మీకు ఏమి చేయడం ఇష్టం? ఉదాహరణకు సంగీతం, వంట, లేదా ఒక టీవీ కార్యక్రమం. ఒక్కటి చెప్పండి.", "आपको क्या करना पसंद है? जैसे संगीत, खाना बनाना या कोई टीवी कार्यक्रम। कोई एक बताइए।", "What do you enjoy? For example music, cooking or a TV show. Just one thing.");
+      return T(l, "మీకు ఏం చేయడం ఇష్టం అండి? పాటలు వినడమా, వంట చేయడమా, లేక ఏదైనా టీవీ కార్యక్రమమా? ఒక్కటి చెప్పండి.", "आपको क्या करना अच्छा लगता है जी? जैसे गाने सुनना, खाना बनाना या कोई टीवी कार्यक्रम। कोई एक बताइए।", "What do you enjoy? For example music, cooking or a TV show. Just one thing.");
     case "interest_confirm":
       return T(
         l,
@@ -175,7 +175,7 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObDraft): stri
         `${draft?.consent ? "" : "I can remember things you tell me. " + PRIVATE_NOTE(l)}Shall I remember: ${draft?.text}?`,
       );
     case "routine":
-      return T(l, "మీ రోజులో రోజూ చేసే పని ఒకటి చెప్పండి, ఉదాహరణకు ఉదయం నడక.", "आपके दिन में रोज़ होने वाली एक बात बताइए, जैसे सुबह की सैर।", "Tell me one thing you do most days, for example a morning walk.");
+      return T(l, "రోజూ మీరు తప్పకుండా చేసే పని ఒకటి చెప్పండి అండి, ఉదాహరణకు ఉదయం నడక.", "आप रोज़ जो एक काम ज़रूर करते हैं, वह बताइए जी, जैसे सुबह की सैर।", "Tell me one thing you do most days, for example a morning walk.");
     case "routine_confirm":
       return T(
         l,
@@ -184,12 +184,12 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObDraft): stri
         `${draft?.consent ? "" : "I can remember things you tell me. " + PRIVATE_NOTE(l)}Shall I remember: ${draft?.text}?`,
       );
     case "family":
-      return T(l, "మీ కుటుంబ సభ్యులు ఇప్పటికే మీ ఫోన్‌తో కనెక్ట్ అయ్యారా?", "क्या आपके परिवार वाले पहले से आपके फ़ोन से जुड़े हैं?", "Is your family already connected to your phone?");
+      return T(l, "మీ కుటుంబ సభ్యులు ఇప్పటికే మీ ఫోన్‌కి కనెక్ట్ అయ్యారా అండి?", "क्या आपके घर वाले पहले से आपके फ़ोन से जुड़े हुए हैं जी?", "Is your family already connected to your phone?");
     case "sharing":
       return T(
         l,
-        "నేను మీ మందుల గురించి, మీ ఆరోగ్యం గురించి మీరు చెప్పినవి మీ కుటుంబంతో పంచుకోవచ్చా? మీ గొంతు రికార్డు చేయను. ఎప్పుడైనా ఆపమని చెప్పవచ్చు. అవునా, కాదా?",
-        "क्या मैं आपकी दवाओं और सेहत के बारे में आपकी बताई बातें आपके परिवार को दिखा सकती हूँ? मैं आपकी आवाज़ रिकॉर्ड नहीं करती। आप कभी भी रोकने को कह सकते हैं। हाँ या नहीं?",
+        "మీ మందుల గురించి, మీ ఆరోగ్యం గురించి మీరు నాకు చెప్పినవి మీ కుటుంబంతో పంచుకోవచ్చా అండి? మీ గొంతును నేను రికార్డు చేయను. మీరు ఎప్పుడైనా ఆపమని చెప్పవచ్చు. చెప్పండి, అవునా, కాదా?",
+        "आपने मुझे अपनी दवाओं और सेहत के बारे में जो बताया, क्या मैं उसे आपके घर वालों को दिखा सकती हूँ जी? मैं आपकी आवाज़ रिकॉर्ड नहीं करती। आप कभी भी रोकने को कह सकते हैं। बताइए, हाँ या नहीं?",
         "May I share what you tell me about your medicines and how you feel with your family? I don't record your voice, and you can stop any time. Yes or no?",
       );
   }
@@ -198,8 +198,8 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObDraft): stri
 const FINISH = (l: VoiceLanguage, shared: boolean) =>
   T(
     l,
-    `సరే, అంతా సిద్ధం. ${shared ? "మీరు చెప్పినవి మీ కుటుంబంతో పంచుకుంటాను." : "ఇప్పుడు ఏదీ పంచుకోవడం లేదు."} మీ కుటుంబం గురించి, మీ ఇష్టాల గురించి ఎప్పుడైనా చెప్పవచ్చు. ఇప్పుడు మాట్లాడండి: ఈ రోజు ఎలా ఉంది?`,
-    `ठीक है, सब तैयार है। ${shared ? "आपकी बताई बातें परिवार को दिखेंगी।" : "अभी कुछ भी साझा नहीं किया जा रहा।"} अपने परिवार या पसंद के बारे में आप कभी भी बता सकते हैं। अब बोलिए: आज कैसा दिन है?`,
+    `సరే అండి, అంతా సిద్ధం! ${shared ? "మీరు చెప్పినవి మీ కుటుంబంతో పంచుకుంటాను." : "ఇప్పుడు ఏదీ పంచుకోవడం లేదు."} మీ కుటుంబం గురించి, మీ ఇష్టాల గురించి ఎప్పుడైనా చెప్పవచ్చు. ఇప్పుడు హాయిగా మాట్లాడుకుందాం. ఈ రోజు ఎలా గడుస్తోంది అండి?`,
+    `ठीक है, सब तैयार है। ${shared ? "आपकी बताई बातें परिवार को दिखेंगी।" : "अभी कुछ भी साझा नहीं किया जा रहा।"} अपने परिवार या पसंद के बारे में आप कभी भी बता सकते हैं। अब आराम से बात करते हैं। आज का दिन कैसा चल रहा है जी?`,
     `All set. ${shared ? "What you tell me will be shared with your family." : "Nothing is being shared for now."} You can tell me about your family and what you enjoy any time. Now just talk to me: how is your day going?`,
   );
 
@@ -297,7 +297,7 @@ function rawStep({ actor, language, transcript, state, voice }: ObContext): Step
         text: T(
           l,
           `${med}ను డ్రాఫ్ట్‌గా రాసుకున్నాను${when ? `, ${when}` : ""}. మీ కుటుంబం ప్రిస్క్రిప్షన్‌తో సరిచూసే వరకు నేను గుర్తు చేయను. ఇంకా మందు ఉందా?`,
-          `मैंने ${med} को ड्राफ़्ट के रूप में लिखा${when ? `, ${when}` : ""}। जब तक आपका परिवार पर्चे से मिला न ले, मैं याद नहीं दिलाऊँगी। क्या कोई और दवा है?`,
+          `मैंने ${med} को ड्राफ़्ट के रूप में लिखा${when ? `, ${when}` : ""}। जब तक आपका परिवार पर्चे से मिला न ले, मैं याद नहीं दिलाऊँगी। कोई और दवा भी है क्या?`,
           `I've written ${med} down as a draft${when ? `, ${when}` : ""}. I won't remind you until your family checks it against your prescription. Is there another medicine?`,
         ),
         next: go("meds_more"),

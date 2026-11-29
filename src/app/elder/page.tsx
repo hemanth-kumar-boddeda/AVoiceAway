@@ -45,7 +45,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="elder-stage" lang={lang}>
-      <SceneShell initial={scene}>
+      <SceneShell initial={scene} lang={lang}>
         <div className="app-top">
           <LangSwitch lang={lang} label={w.langLabel} />
           <Link href="/elder/more" className="menu-btn" data-testid="menu-link">

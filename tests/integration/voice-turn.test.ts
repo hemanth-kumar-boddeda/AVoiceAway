@@ -74,7 +74,7 @@ describe("runVoiceTurn", () => {
     const out = await runVoiceTurn({ actor: elder, providers: p, input: { text: "I took my sugar tablet and now I feel dizzy." }, idempotencyKey: "en1" });
     expect(out).toMatchObject({ status: "ok", language: "en-IN", replyLanguage: "te-IN" });
     const last = log.chatInputs[0];
-    expect(last.system).toMatch(/detected as English/);
+    expect(last.system).toMatch(/Reply in English/);
     expect(last.messages.at(-1)!.content).toContain("[Reply in English.]");
     const rows = await getDb().select().from(schema.conversationTurns).orderBy(schema.conversationTurns.createdAt);
     expect(rows[0].language).toBe("en-IN");
@@ -84,7 +84,7 @@ describe("runVoiceTurn", () => {
     const { elder } = await pairedElder();
     const { p, log } = providers();
     await runVoiceTurn({ actor: elder, providers: p, input: { text: "Nenu morning BP tablet vesukunna, kaani koncham tired ga undi" }, idempotencyKey: "tenglish-typed" });
-    expect(log.chatInputs[0].system).toMatch(/not detected/i);
+    expect(log.chatInputs[0].system).toMatch(/Reply in the language of their message/);
     const rows = await getDb().select().from(schema.conversationTurns).orderBy(schema.conversationTurns.createdAt);
     expect(rows[0].language).toBeNull();
   });
@@ -121,7 +121,7 @@ describe("runVoiceTurn", () => {
     const { p, log } = providers();
     const out = await runVoiceTurn({ actor: elder, providers: p, input: { text: "నమస్తే" }, idempotencyKey: "te-typed" });
     expect(out).toMatchObject({ status: "ok", language: "te-IN" });
-    expect(log.chatInputs[0].system).toMatch(/detected as Telugu/);
+    expect(log.chatInputs[0].system).toMatch(/Reply in Telugu/);
   });
 
   it("speaks the reply in the language of its own script, even when it differs from the input language", async () => {

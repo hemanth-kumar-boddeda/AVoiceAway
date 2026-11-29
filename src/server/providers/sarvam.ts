@@ -8,6 +8,8 @@ const STT_MODEL = "saaras:v4";
 // environment can opt into; speaker names differ between models, so they are configured together.
 export const DEFAULT_TTS_MODEL = "bulbul:v3";
 export const DEFAULT_TTS_SPEAKER = "ritu";
+// The man's voice on bulbul:v3 when no male speaker is configured (shubh is documented as male). Without it the man's voice would sound like the woman's.
+export const DEFAULT_MALE_TTS_SPEAKER = "shubh";
 const TTS_MAX_CHARS = 2500;
 const TTS_STREAM_MAX_CHARS = 3500;
 
@@ -38,7 +40,7 @@ export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
     text,
     language_code: languageCode,
     model,
-    speaker: (voice === "male" ? maleSpeakers[languageCode] : undefined) ?? speakers[languageCode] ?? speaker,
+    speaker: (voice === "male" ? (maleSpeakers[languageCode] ?? (model === DEFAULT_TTS_MODEL ? DEFAULT_MALE_TTS_SPEAKER : undefined)) : undefined) ?? speakers[languageCode] ?? speaker,
     ...(typeof pace === "number" || typeof paceFactor === "number" ? { pace: Math.min(1.5, Math.max(0.5, (pace ?? 1) * (paceFactor ?? 1))) } : {}),
     ...(typeof temperature === "number" ? { temperature } : {}),
   });

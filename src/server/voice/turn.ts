@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { appendCareEvent } from "@/server/events";
 import { consumeRateLimit } from "@/server/rate-limit";
 import type { ChatMessage, Emotion, TtsProvider, VoiceProviders } from "@/server/providers/types";
-import { languageFromRomanized, languageFromScript, languageFromText, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
+import { conversationLanguage, languageFromRomanized, languageFromScript, languageFromText, replyDirective, replyMatchesLanguage, resolveLanguage, type VoiceLanguage } from "./language";
 import { buildSystemPrompt } from "./prompt";
 import { addressWord, getPersona, PACE_FACTOR } from "./persona";
 import { endedWithQuestion, parseStructuredReply, shapeReply, type Mode } from "./reply-contract";
@@ -21,6 +21,7 @@ import { planSettings, settingsAsk } from "@/server/care/settings-speech";
 import { planOnboarding, type ObState } from "./onboarding";
 import { inVoice, inVoiceByScript } from "./voice-grammar";
 import { sceneForTurn, type Scene } from "@/lib/scene";
+import { visualsForTurn, type VisualId } from "@/lib/visuals";
 import { GENTLE_PACE, soundsLow } from "./situation";
 import { detectSessionControl, GOODBYE, NOTHING_TO_REPEAT, type SessionControl } from "./session-control";
 import { isMemoryRequest, listMemories, memoryConsentActive, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
@@ -46,7 +47,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
 };
 
 export type TurnResult =
-  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; scene?: Scene; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
+  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; scene?: Scene; /** One or two generic illustration ids for what was just talked about (never words). */ visuals?: VisualId[]; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
 
 // Fixed text, not model output: used when nothing intelligible was heard.
@@ -143,13 +144,13 @@ export async function runVoiceTurn(args: {
   const latency: { stt?: number; llm?: number } = {};
   let transcript: string;
   // null = the language could not be detected (typed Latin text): never guess the household language for it.
-  let language: VoiceLanguage | null;
+  let heardLanguage: VoiceLanguage | null;
   if ("wav" in input) {
     const t0 = performance.now();
     const heard = await providers.stt.transcribe(input.wav, { signal });
     latency.stt = Math.round(performance.now() - t0);
     transcript = heard.text.trim();
-    language = resolveLanguage(heard.languageCode, elder.preferredLanguage);
+    heardLanguage = resolveLanguage(heard.languageCode, elder.preferredLanguage);
     urgent = detectUrgent(transcript);
     const maybe = urgent.urgent ? null : detectSuspectedUrgent(transcript);
     if (maybe?.suspected) {
@@ -159,8 +160,14 @@ export async function runVoiceTurn(args: {
     if (limited && !urgent.urgent) throw tooMany(); // heard it, it is not an emergency, and the limit is used up
   } else {
     transcript = input.text.trim();
-    language = languageFromText(transcript);
+    heardLanguage = languageFromText(transcript);
   }
+  // The conversation keeps the language the elder chose. One utterance's detected language (a name, a medicine, a borrowed word) never switches it.
+  const choosing = Boolean(elder.voiceOnboarding && !elder.onboardedAt) && (elder.voiceOnboarding as ObState).step === "language";
+  // Someone who has never chosen a language (no onboarding yet) is answered in what they just spoke; once chosen, the chosen language holds.
+  const chosenYet = Boolean(elder.onboardedAt || elder.voiceOnboarding);
+  const explicitLanguage = settingsAsk(transcript)?.language ?? null;
+  const language: VoiceLanguage | null = chosenYet || explicitLanguage ? conversationLanguage({ chosen: elder.preferredLanguage, detected: heardLanguage, explicit: explicitLanguage, choosing }) : heardLanguage;
   if (!transcript) {
     const fallback = language ?? resolveLanguage(null, elder.preferredLanguage);
     return { status: "no_speech", language: fallback, message: inVoice(NO_SPEECH[fallback], fallback, elder.companionVoice === "male" ? "male" : "female") };
@@ -226,7 +233,7 @@ export async function runVoiceTurn(args: {
         },
       };
       ({ text: reply, mode, emotion } = carePlan.reply!);
-    } else if (elder.voiceOnboarding && !elder.onboardedAt) {
+    } else if (elder.voiceOnboarding && !elder.onboardedAt && !(settingsAsk(transcript)?.language && !choosing)) {
       // Spoken setup in progress: one fixed question at a time, no model call. Medicines become drafts only; sharing needs a spoken yes.
       carePlan = planOnboarding({ actor, language: careLanguage, transcript, state: elder.voiceOnboarding as ObState, voice: persona.voice }).plan;
       ({ text: reply, mode, emotion } = carePlan.reply!);
@@ -258,7 +265,18 @@ ${replyDirective(language)}` }],
     });
     latency.llm = Math.round(performance.now() - t1);
     const lastSaathi = [...history].reverse().find((m) => m.role === "assistant");
-    const parsed = parseStructuredReply(raw);
+    let parsed = parseStructuredReply(raw);
+    if (language && (elder.onboardedAt || elder.voiceOnboarding) && !replyMatchesLanguage(parsed.text, language)) {
+      // The model drifted into another language: ask once more, firmly. If it still drifts, a fixed sentence in the right language is spoken instead.
+      const target = language === "en-IN" ? "English" : language === "te-IN" ? "Telugu script" : "Devanagari script";
+      const again = await providers.chat.reply({
+        system: buildSystemPrompt({ elderName: elder.preferredName ?? elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx), persona, memory: await memoryPromptLines(db, actor.userId) }),
+        messages: [...history, { role: "user", content: `${transcript}\n\n${replyDirective(language)} Your previous answer was in the wrong language. Write only in ${target}.` }],
+        signal,
+      });
+      parsed = parseStructuredReply(again);
+      if (!replyMatchesLanguage(parsed.text, language)) parsed = { mode: "continue", emotion: "warm", text: NO_SPEECH[language] };
+    }
     // The model only PROPOSES a care action. Code validates it, and a medicine report waits for the person's yes.
     let gated = gateCare(transcript, parseCare(parsed.care));
     let wellnessNotes: CareIntent[] = [];
@@ -359,6 +377,7 @@ ${replyDirective(language)}` }],
     myDay: myDayAsk(transcript) !== null,
     low: soundsLow(transcript),
   });
+  const visuals = visualsForTurn({ transcript, scene, emergency: urgent.urgent || detail?.reason === "emergency_check" });
 
   let raised: Raised | null = null;
   const stored = await db.transaction(async (tx) => {
@@ -374,7 +393,7 @@ ${replyDirective(language)}` }],
       .values({ householdId: actor.householdId, elderId: actor.userId, role: "assistant", text: reply, language: replyLanguage, mode, emotion, idempotencyKey, latencyMs: latency, createdAt: repliedAt })
       .returning({ id: schema.conversationTurns.id });
     // Ids and language only: the words themselves never go into the shared event feed.
-    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language: replyLanguage, scene, outcome: carePlan?.outcome.kind ?? null, what: typeof detail?.what === "string" ? detail.what : null, step: typeof detail?.step === "string" ? detail.step : null, next: typeof detail?.next === "string" ? detail.next : null, urgent: urgent.urgent } });
+    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.turn", payload: { turnId: assistantTurn.id, language: replyLanguage, scene, visuals, outcome: carePlan?.outcome.kind ?? null, what: typeof detail?.what === "string" ? detail.what : null, step: typeof detail?.step === "string" ? detail.step : null, next: typeof detail?.next === "string" ? detail.next : null, urgent: urgent.urgent } });
     if (urgent.urgent) {
       // Kind only: never the words. This is guidance shown to the person; it is not an alert and nobody was contacted.
       await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "voice.urgent_guidance", payload: { turnId: assistantTurn.id, kind: urgent.kind, ...(suspected ? { uncertain: true } : {}), language: replyLanguage } });
@@ -401,7 +420,7 @@ ${replyDirective(language)}` }],
   const alert = raised as Raised | null;
   // Start sending now rather than waiting for the next scheduled pass. A failure here changes nothing: the scheduler retries.
   if (alert && !alert.duplicate) void dispatchDue(telephonyFromEnv()).catch((err) => console.error("[alert] dispatch failed:", err instanceof Error ? err.message : err));
-  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, control, care: carePlan?.outcome ?? null, scene, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: latency };
+  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, control, care: carePlan?.outcome ?? null, scene, visuals, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: latency };
 }
 
 /** Only the elder who owns the turn can fetch it; anything else is "not found". */

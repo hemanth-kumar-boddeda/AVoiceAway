@@ -81,3 +81,27 @@ export function languageFromRomanized(text: string): VoiceLanguage | null {
   if (Math.max(te, hi) < 2 || te === hi) return null;
   return te > hi ? "te-IN" : "hi-IN";
 }
+
+/**
+ * The language of THIS turn's reply and fixed sentences. It is the language the elder chose (or last asked for), never the
+ * speech recogniser's guess for one utterance: a name, a medicine, a number or a borrowed English word makes recognisers
+ * report another language, and the conversation must not follow that. It changes only when the elder asks to
+ * ("speak Hindi") or while they are still choosing a language in the first setup question.
+ */
+export function conversationLanguage(i: { chosen: string | null | undefined; detected?: string | null; explicit?: VoiceLanguage | null; choosing?: boolean }): VoiceLanguage {
+  if (i.explicit) return i.explicit;
+  if (i.choosing) return resolveLanguage(i.detected, i.chosen ?? "en-IN");
+  return resolveLanguage(null, i.chosen ?? "en-IN");
+}
+
+/**
+ * Whether a reply is written in the conversation language. Telugu and Hindi replies must contain their own script (a name or
+ * one English word may stay in Latin letters); an English reply must contain none. Used to catch a model that drifted.
+ */
+export function replyMatchesLanguage(reply: string, language: VoiceLanguage): boolean {
+  const script = languageFromScript(reply);
+  if (language === "en-IN") return script === null;
+  if (script === language) return true;
+  const latinWords = (reply.match(/[A-Za-z]{2,}/g) ?? []).length;
+  return script === null && latinWords <= 2;
+}

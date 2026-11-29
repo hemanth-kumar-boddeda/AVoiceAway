@@ -156,9 +156,9 @@ export function ExperienceClient() {
   // Phones scale to fit the window; below the minimum scale the page scrolls instead of shrinking text further.
   useLayoutEffect(() => {
     const fit = () => {
-      const h = window.innerHeight - (top.current?.offsetHeight ?? 90) - (bottom.current?.offsetHeight ?? 110) - 64;
+      const h = window.innerHeight - (top.current?.offsetHeight ?? 90) - (bottom.current?.offsetHeight ?? 110) - 80;
       const wFit = (window.innerWidth - 48 - 2 * 56) / (3 * FULL_W);
-      const s = Math.max(0.62, Math.min(1, h / (FULL_H + 44), wFit));
+      const s = Math.max(0.56, Math.min(1, h / (FULL_H + 44), wFit));
       document.documentElement.style.setProperty("--xp-s", s.toFixed(3));
     };
     fit();

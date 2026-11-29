@@ -40,6 +40,16 @@ services:
       CLAUDE_MODEL: ${CLAUDE_MODEL:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-}
+      # Sarvam voice settings (all optional; empty = built-in defaults). Per-language and man's-voice speakers keep one voice identity across a conversation.
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-}
+      SARVAM_TTS_SPEAKER_TE: ${SARVAM_TTS_SPEAKER_TE:-}
+      SARVAM_TTS_SPEAKER_HI: ${SARVAM_TTS_SPEAKER_HI:-}
+      SARVAM_TTS_SPEAKER_EN: ${SARVAM_TTS_SPEAKER_EN:-}
+      SARVAM_TTS_MALE_SPEAKER_TE: ${SARVAM_TTS_MALE_SPEAKER_TE:-}
+      SARVAM_TTS_MALE_SPEAKER_HI: ${SARVAM_TTS_MALE_SPEAKER_HI:-}
+      SARVAM_TTS_MALE_SPEAKER_EN: ${SARVAM_TTS_MALE_SPEAKER_EN:-}
+      SARVAM_TTS_PACE: ${SARVAM_TTS_PACE:-}
+      SARVAM_TTS_TEMPERATURE: ${SARVAM_TTS_TEMPERATURE:-}
       DAILY_VOICE_TURN_CAP: ${DAILY_VOICE_TURN_CAP:-}
       # Phone alerts (Twilio). Empty = texts and calls are recorded as "not sent: not set up", never faked.
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
@@ -51,6 +61,8 @@ services:
       TWILIO_TWIML_MODE: ${TWILIO_TWIML_MODE:-}
       CRON_SECRET: ${CRON_SECRET:-}
       SAATHI_SCHEDULER: ${SAATHI_SCHEDULER:-}
+      # Optional access gate for a temporary public tunnel (see docs/phase-reports/phone-test-runbook.md). Empty = off.
+      ACCESS_GATE_TOKEN: ${ACCESS_GATE_TOKEN:-}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     restart: unless-stopped
