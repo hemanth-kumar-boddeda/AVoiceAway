@@ -2,10 +2,13 @@ import { redirect } from "next/navigation";
 import { listDevices } from "@/server/auth/sessions";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
+import { listDrafts } from "@/server/care/med-drafts";
 import { AlertsPanel } from "./alerts-panel";
+import { DraftsPanel } from "./drafts-panel";
 import { CaregiverDashboard } from "./dashboard";
 import { ThemeToggle } from "../ui/theme-toggle";
 import { DemoStrip } from "../ui/demo-strip";
+import { ServiceStatus } from "../ui/service-status";
 import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton } from "../ui/actions";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +20,7 @@ export default async function CaregiverPage() {
 
   const overview = await getHouseholdOverview(user);
   const devices = await listDevices(user);
+  const drafts = await listDrafts(user);
 
   return (
     <>
@@ -36,6 +40,8 @@ export default async function CaregiverPage() {
 
         <div className="mt-5 flex flex-col gap-6">
           <AlertsPanel />
+
+          <DraftsPanel drafts={drafts} elderName={overview.elderName} />
 
           <CaregiverDashboard elderName={overview.elderName} />
 
@@ -74,6 +80,7 @@ export default async function CaregiverPage() {
                 <h2 id="providers-heading" className="text-lg">Voice services</h2>
                 <p className="muted text-sm">Makes a few tiny real calls to confirm the keys work. Limited to 6 checks per hour.</p>
                 <VerifyProvidersButton />
+                <ServiceStatus />
               </section>
               <SignOutButton />
             </div>

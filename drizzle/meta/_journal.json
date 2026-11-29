@@ -78,6 +78,20 @@
       "when": 1795927819055,
       "tag": "0010_elder_memories",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796014219055,
+      "tag": "0011_speech_pace",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796100619055,
+      "tag": "0012_voice_onboarding",
+      "breakpoints": true
     }
   ]
 }

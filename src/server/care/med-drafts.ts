@@ -1,0 +1,63 @@
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { requireRole, type SessionUser } from "@/server/auth/sessions";
+import { hasActiveConsent } from "@/server/consent";
+import { getDb, schema } from "@/server/db";
+import { AppError } from "@/server/errors";
+import { appendCareEvent } from "@/server/events";
+
+/**
+ * Medicines the elder NAMED during spoken setup. They are drafts: a caregiver reads the name, enters the dose from the actual
+ * prescription, ticks that they checked it, and only then does it join the medicine list and start getting reminders.
+ * Nothing here is inferred, and a draft the elder has not shared (no active consent) is not shown.
+ */
+export const DEFAULT_DUE: Record<string, string> = { morning: "08:00", afternoon: "13:00", evening: "18:00", night: "21:00" };
+const SLOTS = ["morning", "afternoon", "evening", "night"] as const;
+
+export type MedicineDraft = { id: string; heardName: string; heardSlots: string[]; createdAt: string };
+
+export async function listDrafts(actor: SessionUser): Promise<MedicineDraft[]> {
+  requireRole(actor, "caregiver");
+  if (!(await hasActiveConsent(actor.householdId))) return [];
+  const d = schema.medicationDrafts;
+  const rows = await getDb().select().from(d).where(and(eq(d.householdId, actor.householdId), eq(d.status, "draft"))).orderBy(d.createdAt);
+  return rows.map((r) => ({ id: r.id, heardName: r.heardName, heardSlots: r.heardSlots, createdAt: r.createdAt.toISOString() }));
+}
+
+export const ConfirmBody = z.object({
+  name: z.string().trim().min(1).max(60),
+  doseText: z.string().trim().min(1, "Enter the dose exactly as written on the prescription.").max(80),
+  slots: z.array(z.enum(SLOTS)).min(1, "Choose at least one time of day.").max(4),
+  checkedAgainstPrescription: z.literal(true, { message: "Confirm you checked this against the prescription." }),
+});
+
+async function loadOwnDraft(tx: Pick<ReturnType<typeof getDb>, "select">, actor: SessionUser, id: string) {
+  const d = schema.medicationDrafts;
+  const [row] = await tx.select().from(d).where(and(eq(d.id, id), eq(d.householdId, actor.householdId), eq(d.status, "draft"))).limit(1);
+  if (!row) throw new AppError(404, "not_found", "That medicine note was not found, or it was already handled.");
+  return row;
+}
+
+export async function confirmDraft(actor: SessionUser, id: string, input: z.infer<typeof ConfirmBody>) {
+  requireRole(actor, "caregiver");
+  return getDb().transaction(async (tx) => {
+    const draft = await loadOwnDraft(tx, actor, id);
+    const [med] = await tx
+      .insert(schema.medications)
+      .values({ householdId: actor.householdId, elderId: draft.elderId, name: input.name, aliases: [...new Set([draft.heardName.toLowerCase(), input.name.toLowerCase()])], doseText: input.doseText })
+      .returning({ id: schema.medications.id });
+    await tx.insert(schema.medicationSlots).values(input.slots.map((slot) => ({ medicationId: med.id, slot, dueTime: DEFAULT_DUE[slot] })));
+    await tx.update(schema.medicationDrafts).set({ status: "confirmed", resolvedBy: actor.userId, resolvedAt: new Date() }).where(eq(schema.medicationDrafts.id, id));
+    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "medication.draft_confirmed", payload: { medicationId: med.id } });
+    return { medicationId: med.id };
+  });
+}
+
+export async function dismissDraft(actor: SessionUser, id: string) {
+  requireRole(actor, "caregiver");
+  await getDb().transaction(async (tx) => {
+    await loadOwnDraft(tx, actor, id);
+    await tx.update(schema.medicationDrafts).set({ status: "dismissed", resolvedBy: actor.userId, resolvedAt: new Date() }).where(eq(schema.medicationDrafts.id, id));
+    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "medication.draft_dismissed" });
+  });
+}

@@ -35,9 +35,9 @@ const bytes = async (body: ReadableStream<Uint8Array>) => new Uint8Array(await n
 describe("the elder's voice and manner", () => {
   it("defaults to a woman's voice and a friendly manner, and remembers a change", async () => {
     const elder = await elderSession();
-    expect(await getPersona(elder.userId)).toEqual({ voice: "female", style: "friend", address: "respectful" });
+    expect(await getPersona(elder.userId)).toEqual({ voice: "female", style: "friend", address: "respectful", pace: "normal" });
     await setPersona(elder.userId, { voice: "male" });
-    expect(await getPersona(elder.userId)).toEqual({ voice: "male", style: "friend", address: "respectful" });
+    expect(await getPersona(elder.userId)).toEqual({ voice: "male", style: "friend", address: "respectful", pace: "normal" });
   });
 
   it("the chosen persona reaches the conversation prompt and the voice engine", async () => {

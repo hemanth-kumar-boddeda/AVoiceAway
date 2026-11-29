@@ -85,7 +85,7 @@ test("rendered text meets WCAG contrast in dark and light, on the elder and care
   await el.request.post(`${BASE_URL}/api/alerts`, { headers: origin });
   const results: string[] = [];
   const targets = [
-    { ctx: el, url: `${VOICE_UI_BASE_URL}/elder`, name: "elder" },
+    { ctx: el, url: `${VOICE_UI_BASE_URL}/elder?form=1`, name: "elder" },
     { ctx: cg, url: `${BASE_URL}/caregiver`, name: "caregiver" },
   ];
   for (const { ctx, url, name } of targets) {
@@ -157,7 +157,7 @@ test("no sideways scrolling on any phone or tablet width, in every language", as
     const page = await ctx.newPage();
     for (const code of ["te-IN", "hi-IN"]) {
       await el.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { language: code } });
-      await page.goto(`${VOICE_UI_BASE_URL}/elder`);
+      await page.goto(`${VOICE_UI_BASE_URL}/elder?form=1`);
       await page.getByTestId("ob-start").click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${w}px ${code}`).toBe(true);
     }
@@ -168,7 +168,7 @@ test("no sideways scrolling on any phone or tablet width, in every language", as
 test("onboarding language rows show each language in its own script, with a hello and a preview", async ({ browser }) => {
   const { el } = await pair(browser);
   const page = await el.newPage();
-  await page.goto(`${BASE_URL}/elder`);
+  await page.goto(`${BASE_URL}/elder?form=1`);
   await page.getByTestId("ob-start").click();
   await expect(page.getByTestId("ob-lang-te-IN")).toContainText("తెలుగు");
   await expect(page.getByTestId("ob-lang-hi-IN")).toContainText("हिन्दी");

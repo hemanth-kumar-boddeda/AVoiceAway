@@ -19,12 +19,12 @@ describe("first-run setup", () => {
     const e = await elder();
     expect((await getSetup(e.userId)).onboarded).toBe(false);
     await setSetup(e.userId, { language: "hi-IN" });
-    expect(await getSetup(e.userId)).toEqual({ language: "hi-IN", onboarded: false });
+    expect(await getSetup(e.userId)).toEqual({ language: "hi-IN", onboarded: false, name: null });
     await setSetup(e.userId, { onboarded: true });
-    expect(await getSetup(e.userId)).toEqual({ language: "hi-IN", onboarded: true });
+    expect(await getSetup(e.userId)).toEqual({ language: "hi-IN", onboarded: true, name: null });
     // Saving the language later does not undo "finished".
     await setSetup(e.userId, { language: "en-IN" });
-    expect(await getSetup(e.userId)).toEqual({ language: "en-IN", onboarded: true });
+    expect(await getSetup(e.userId)).toEqual({ language: "en-IN", onboarded: true, name: null });
   });
 
   it("keeps each elder's setup separate", async () => {

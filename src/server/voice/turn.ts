@@ -7,7 +7,7 @@ import { consumeRateLimit } from "@/server/rate-limit";
 import type { ChatMessage, Emotion, TtsProvider, VoiceProviders } from "@/server/providers/types";
 import { languageFromRomanized, languageFromScript, languageFromText, replyDirective, resolveLanguage, type VoiceLanguage } from "./language";
 import { buildSystemPrompt } from "./prompt";
-import { addressWord, getPersona } from "./persona";
+import { addressWord, getPersona, PACE_FACTOR } from "./persona";
 import { endedWithQuestion, parseStructuredReply, shapeReply, type Mode } from "./reply-contract";
 import { detectConfirmation, gateCare, inferQuery, mentionsMedicineWord, NOT_A_REPORT, parseCare, QUESTION, type CareIntent } from "@/server/care/intent";
 import { extractMedicationReport } from "@/server/care/extract";
@@ -17,6 +17,8 @@ import { phrases } from "@/server/care/phrases";
 import { givesMedicationDirective, isMedicationAdviceRequest, noMedicineAdvice } from "@/server/care/advice";
 import { loadMedications, mentionsMedication } from "@/server/care/medications";
 import { myDayAsk, planMyDaySpeech } from "@/server/care/my-day-speech";
+import { planSettings, settingsAsk } from "@/server/care/settings-speech";
+import { planOnboarding, type ObState } from "./onboarding";
 import { detectSessionControl, GOODBYE, NOTHING_TO_REPEAT, type SessionControl } from "./session-control";
 import { isMemoryRequest, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
@@ -219,6 +221,14 @@ export async function runVoiceTurn(args: {
         },
       };
       ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (elder.voiceOnboarding && !elder.onboardedAt) {
+      // Spoken setup in progress: one fixed question at a time, no model call. Medicines become drafts only; sharing needs a spoken yes.
+      carePlan = planOnboarding({ actor, language: careLanguage, transcript, state: elder.voiceOnboarding as ObState }).plan;
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (settingsAsk(transcript)) {
+      // "Speak in Hindi", "use a man's voice", "speak slower": changes how AVoiceAway sounds, applied at once, no model call.
+      carePlan = planSettings(settingsAsk(transcript)!, actor.userId, careLanguage);
+      ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (isMemoryRequest(transcript)) {
       // Remember, list or forget what the elder chose to share: closed list, health refused, every change waits for a yes.
       carePlan = await planMemoryRequest(careCtx, transcript, providers.chat, signal);
@@ -411,11 +421,11 @@ function remember(key: string, clip: { audio: Uint8Array; contentType: string })
 /** Speaks a stored assistant reply as one whole audio file. */
 export async function synthesizeTurn(args: { actor: SessionUser; tts: TtsProvider; turnId: string; signal?: AbortSignal }) {
   const { text, language, emotion } = await loadReplyToSpeak(args);
-  const { voice } = await getPersona(args.actor.userId);
-  const key = `${args.turnId}:${voice}`;
+  const { voice, pace } = await getPersona(args.actor.userId);
+  const key = `${args.turnId}:${voice}:${pace}`;
   const hit = clips.get(key);
   if (hit) return hit;
-  const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice });
+  const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice, pace: PACE_FACTOR[pace] });
   remember(key, whole);
   return whole;
 }
@@ -430,16 +440,16 @@ export async function synthesizeTurnStream(args: { actor: SessionUser; tts: TtsP
   // It is labelled as prerecorded to the caller; it is never passed off as a live reply.
   const clip = await readCachedClip(text);
   if (clip) return { body: new Response(clip as BodyInit).body!, contentType: "audio/mpeg", prerecorded: true };
-  const { voice } = await getPersona(args.actor.userId);
-  const key = `${args.turnId}:${voice}`;
+  const { voice, pace } = await getPersona(args.actor.userId);
+  const key = `${args.turnId}:${voice}:${pace}`;
   const hit = clips.get(key);
   if (hit) return { body: new Response(hit.audio as BodyInit).body!, contentType: hit.contentType };
   if (!args.tts.stream) {
-    const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice });
+    const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice, pace: PACE_FACTOR[pace] });
     remember(key, whole);
     return { body: new Response(whole.audio as BodyInit).body!, contentType: whole.contentType };
   }
-  const live = await args.tts.stream(text, language, { signal: args.signal, emotion, voice });
+  const live = await args.tts.stream(text, language, { signal: args.signal, emotion, voice, pace: PACE_FACTOR[pace] });
   // One copy goes to the listener, one is collected. Only a complete clip is kept, so a cut stream is never replayed as a short one.
   const [toListener, toCache] = live.body.tee();
   void (async () => {

@@ -32,6 +32,12 @@ test("health reports database ok and both providers 'key not set'", async ({ req
 test("landing renders without keys and says so", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Miles apart/ })).toBeVisible();
+  // Pairing has its own page, and service status lives in the caregiver's settings, not on the first screen.
+  await expect(page.getByTestId("pair-link")).toHaveAttribute("href", "/pair");
+  await expect(page.getByTestId("provider-sarvam")).toHaveCount(0);
+  await page.getByRole("button", { name: "Enter the judge demo" }).click();
+  await expect(page).toHaveURL(/\/caregiver$/);
+  await page.getByText("Service status").click();
   await expect(page.getByTestId("provider-sarvam")).toContainText("SARVAM_API_KEY not set");
   await expect(page.getByTestId("provider-anthropic")).toContainText("ANTHROPIC_API_KEY not set");
   await expect(page.getByTestId("provider-gemini")).toContainText("GEMINI_API_KEY not set");
@@ -63,7 +69,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 
   const elder = await newPage(browser);
-  await elder.goto("/");
+  await elder.goto("/pair");
   await elder.getByLabel("Pairing code").fill(code.toLowerCase());
   await elder.getByRole("button", { name: "Pair this device" }).click();
   await expect(elder).toHaveURL(/\/elder$/);
@@ -104,11 +110,11 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   await expect(caregiver.getByTestId("medication-list")).toContainText("BP tablet");
 
   const intruder = await newPage(browser);
-  await intruder.goto("/");
+  await intruder.goto("/pair");
   await intruder.getByLabel("Pairing code").fill(code);
   await intruder.getByRole("button", { name: "Pair this device" }).click();
   await expect(intruder.getByRole("alert").filter({ hasText: "not valid" })).toBeVisible();
-  await expect(intruder).toHaveURL(/\/$/);
+  await expect(intruder).toHaveURL(/\/pair$/);
 
   // An elder session cannot reach caregiver-only APIs.
   const forbidden = await elder.request.post("/api/invites", {

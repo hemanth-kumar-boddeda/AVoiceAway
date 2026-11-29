@@ -99,7 +99,7 @@ test("the orb follows the real listening state, and reduced motion stops all orb
 test("onboarding is optional, saves each choice, asks for the microphone, and cannot fake a voice sample", async ({ browser }) => {
   const { elderCtx } = await pair(browser, false, false);
   const page = await elderCtx.newPage();
-  await page.goto(`${BASE_URL}/elder`);
+  await page.goto(`${BASE_URL}/elder?form=1`);
   await expect(page.getByTestId("onboarding")).toBeVisible();
   // The emergency row is usable while it is open.
   await expect(page.getByTestId("sos")).toBeVisible();
@@ -123,7 +123,7 @@ test("onboarding is optional, saves each choice, asks for the microphone, and ca
   await page.getByTestId("ob-done").click();
   await expect(page.getByTestId("onboarding")).toHaveCount(0);
 
-  expect(await (await elderCtx.request.get(`${BASE_URL}/api/elder/setup`)).json()).toEqual({ language: "hi-IN", onboarded: true });
+  expect(await (await elderCtx.request.get(`${BASE_URL}/api/elder/setup`)).json()).toEqual({ language: "hi-IN", onboarded: true, name: null });
   await page.goto(`${BASE_URL}/elder/voice`);
   await expect(page.getByTestId("voice-male")).toBeChecked();
   await expect(page.getByTestId("address-amma")).toBeChecked();
@@ -141,7 +141,7 @@ test("onboarding is optional, saves each choice, asks for the microphone, and ca
 test("skipping onboarding closes it for good, and the caregiver sees the reminder disclosure", async ({ browser }) => {
   const { elderCtx, caregiverCtx } = await pair(browser, true, false);
   const page = await elderCtx.newPage();
-  await page.goto(`${BASE_URL}/elder`);
+  await page.goto(`${BASE_URL}/elder?form=1`);
   await page.getByTestId("ob-skip").click();
   await expect(page.getByTestId("onboarding")).toHaveCount(0);
   await page.reload();

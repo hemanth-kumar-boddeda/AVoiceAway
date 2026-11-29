@@ -1077,3 +1077,15 @@ html[data-theme="dark"] .hero h1 span + span {
 @media (max-height: 760px) {
   .wavebars { height: 1.1rem; }
 }
+
+/* A small, always-reachable alternative link under the main action (for example the setup form). */
+.quiet-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 0.75rem;
+  color: var(--muted, inherit);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 0.95rem;
+}

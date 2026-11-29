@@ -65,7 +65,7 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   const code = (await caregiver.getByTestId("invite-code-elder").textContent())!.trim();
 
   const elder = await (await browser.newContext()).newPage();
-  await elder.goto("/");
+  await elder.goto("/pair");
   await elder.getByLabel("Pairing code").fill(code);
   await elder.getByRole("button", { name: "Pair this device" }).click();
   await expect(elder).toHaveURL(/\/elder$/);

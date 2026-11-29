@@ -21,7 +21,7 @@ test("offline: alert says it was NOT sent, Call 112 stays a dialer link, typed m
   const page = await el.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(`${BASE_URL}/elder`);
+  await page.goto(`${BASE_URL}/elder?form=1`);
   await page.getByTestId("ob-skip").click();
   await expect(page.getByTestId("onboarding")).toHaveCount(0);
 

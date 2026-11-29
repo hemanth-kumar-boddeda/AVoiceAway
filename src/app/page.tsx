@@ -1,18 +1,9 @@
 import Link from "next/link";
-import { currentProviderStatus } from "@/server/env";
-import { selectLlm } from "@/server/providers";
 import { currentUser } from "@/server/http";
-import { PairForm, StartDemoButton } from "./ui/actions";
+import { StartDemoButton } from "./ui/actions";
 import { DemoStrip } from "./ui/demo-strip";
 
 export const dynamic = "force-dynamic";
-
-const PROVIDERS = [
-  { key: "sarvam", name: "Sarvam AI (speech)", env: "SARVAM_API_KEY" },
-  { key: "anthropic", name: "Claude API (understanding)", env: "ANTHROPIC_API_KEY" },
-  { key: "gemini", name: "Gemini API (understanding)", env: "GEMINI_API_KEY" },
-  { key: "elevenlabs", name: "ElevenLabs (AVoiceAway's voice)", env: "ELEVENLABS_API_KEY" },
-] as const;
 
 const MOMENTS = [
   { time: "8:05 am", said: "Nenu morning BP tablet vesukunna.", result: "AVoiceAway asks once. Only after her yes is it recorded, as something she said, never as proof." },
@@ -21,8 +12,6 @@ const MOMENTS = [
 ];
 
 export default async function Home() {
-  const providers = currentProviderStatus();
-  const llm = selectLlm();
   // The landing page must render even when the database is down.
   const user = await currentUser().catch(() => null);
 
@@ -92,34 +81,9 @@ export default async function Home() {
       </section>
 
       <section className="pair-details" aria-labelledby="pair-heading">
-        <h2 id="pair-heading" className="text-xl">Pair this device</h2>
-        <p className="muted mb-3">Enter the one-time code shown on the caregiver&apos;s screen.</p>
-        <PairForm />
-      </section>
-
-      <section className="pair-details">
-        <details>
-          <summary>Service status (for operators)</summary>
-          <ul className="mt-3 flex flex-col gap-2">
-            {PROVIDERS.map((p) => {
-              const s = providers[p.key];
-              return (
-                <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {p.name}
-                    {llm.provider === p.key && <strong className="ml-2 text-sm muted">(in use)</strong>}
-                  </span>
-                  <span className={`chip ${s.verified ? "chip-ok" : s.configured ? "chip-warn" : "chip-bad"}`}>
-                    {s.configured ? s.label : `${p.env} not set`}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted mt-3 text-sm">
-            Voice needs Sarvam (listening), one conversation provider (Claude or Gemini; set LLM_PROVIDER to choose) and ElevenLabs for AVoiceAway&rsquo;s spoken voice (without it, Sarvam speaks). &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
-          </p>
-        </details>
+        <h2 id="pair-heading" className="text-xl">Already have a code?</h2>
+        <p className="muted mb-3">A family member sets up the elder&apos;s phone with a one-time code from the caregiver&apos;s screen.</p>
+        <Link className="btn-secondary" href="/pair" data-testid="pair-link">Pair a phone</Link>
       </section>
 
       <footer className="fine">Self-reported, never verified. A hackathon prototype, not a medical or emergency service.</footer>

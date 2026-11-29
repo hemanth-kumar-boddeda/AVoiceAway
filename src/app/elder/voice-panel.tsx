@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BAR_COUNT, emptyLevels, MicSession, type AudioLevels } from "@/lib/mic-session";
 import { Orb, type OrbState } from "../ui/orb";
@@ -60,8 +61,9 @@ function WaveBars({ levels, live, reduced }: { levels: React.MutableRefObject<Au
   );
 }
 
-export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN", children }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang; children?: React.ReactNode }) {
+export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN", onboarding = false, children }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang; onboarding?: boolean; children?: React.ReactNode }) {
   const w = words(lang);
+  const router = useRouter();
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [active, setActive] = useState(false);
   const [heard, setHeard] = useState(false);
@@ -276,11 +278,16 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         streak.current.errors = 0;
         streak.current.turns += 1;
         setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language, fixedGuidance: data.guidance === "fixed" });
+        // A spoken change to language, voice or speed: the screen is re-read so it is written in the new language too.
+        if (data.care?.kind === "changed" && data.care.detail?.what === "settings") router.refresh();
+        // Spoken setup: the screen is re-read after each answer, so the language, the name and the finished home screen follow what was said.
+        const setupTurn = data.care?.detail?.what === "onboarding";
         const emergency = data.guidance === "fixed" ? { text: data.reply, lang: data.replyLanguage ?? data.language } : undefined;
         if (data.control === "repeat" && lastTurn.current) {
           if (micAvailable) await speak(lastTurn.current, ctrl.signal);
         } else if (micAvailable) await speak(data.turnId, ctrl.signal, emergency);
         if (ctrl.signal.aborted) return;
+        if (setupTurn) router.refresh();
         if (data.control === "end") endSession();
         else if (activeRef.current && streak.current.turns >= MAX_TURNS_PER_SESSION) endSession(w.endedCap);
       } catch (err) {
@@ -295,11 +302,34 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         else setPhase("idle");
       }
     },
-    [endSession, micAvailable, resume, setPhase, speak, w],
+    [endSession, micAvailable, resume, router, setPhase, speak, w],
   );
 
   const sendRef = useRef(send);
   sendRef.current = send;
+
+  // Spoken setup: the current question is fetched as a stored reply and spoken, then the ears open for the answer.
+  async function askSetupQuestion() {
+    setPhase("thinking");
+    session.current?.setMode("hold");
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    try {
+      const res = await fetch("/api/voice/onboarding", { method: "POST", signal: ctrl.signal });
+      if (!res.ok) throw new Error(await apiMessage(res));
+      const data = await res.json();
+      if (data.active) {
+        setExchange({ transcript: "", reply: data.text, language: data.language, replyLanguage: data.language, fixedGuidance: false });
+        if (micAvailable) await speak(data.turnId, ctrl.signal);
+      }
+    } catch (err) {
+      if (!ctrl.signal.aborted) setError(errorMessage(err, w));
+    } finally {
+      if (abort.current === ctrl) abort.current = null;
+      if (activeRef.current) resume();
+      else setPhase("idle");
+    }
+  }
 
   async function startSession() {
     unlockAudio();
@@ -357,8 +387,11 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         meterRaf.current = requestAnimationFrame(loop);
       };
       meterRaf.current = requestAnimationFrame(loop);
-      setPhase("listening");
-      s.setMode("listen");
+      if (onboarding) void askSetupQuestion();
+      else {
+        setPhase("listening");
+        s.setMode("listen");
+      }
     } catch (err) {
       closeSession();
       setError(errorMessage(err, w));

@@ -56,8 +56,16 @@ export const users = pgTable(
     companionStyle: text("companion_style").notNull().default("friend"),
     // How AVoiceAway addresses the elder: respectful (name and గారు / जी), or affectionate (అమ్మా / నాన్నగారు). The elder's own choice.
     companionAddress: text("companion_address").notNull().default("respectful"),
+    /** How fast replies are spoken: slow, normal or fast. Chosen by the elder, by voice or in settings. */
+    speechPace: text("speech_pace").notNull().default("normal"),
     // When the elder finished (or skipped) the first-run setup. Null = not yet; the home screen offers it, never forces it.
     onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+    /** What the elder asked to be called, said aloud during setup. Used for greetings only; the caregiver-set display name is untouched. */
+    preferredName: text("preferred_name"),
+    /** Only if the elder chose to say it. Private to the elder: never shown to caregivers, never sent to the model. */
+    ageYears: integer("age_years"),
+    /** Where the spoken setup conversation has got to (null when not started or finished): { step, draft }. */
+    voiceOnboarding: jsonb("voice_onboarding"),
     // Language of the elder screen's own words. null = English until the elder chooses; separate from the spoken language.
     uiLanguage: text("ui_language"),
     // A caregiver's own phone number (E.164), entered by that caregiver. Used only for emergency SMS and call attempts.
@@ -244,6 +252,24 @@ export const elderMemories = pgTable(
     foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"),
     uniqueIndex("memories_elder_kind_label_uq").on(t.elderId, t.kind, t.label),
   ],
+);
+
+// A medicine the elder NAMED aloud during setup. It is only a note of what they said: it has no dose, creates no reminder and is not
+// on their medicine list until a caregiver checks it against the prescription and confirms it. Self-reported, never verified by us.
+export const medicationDrafts = pgTable(
+  "medication_drafts",
+  {
+    id: id(),
+    householdId: uuid("household_id").notNull(),
+    elderId: uuid("elder_id").notNull(),
+    heardName: text("heard_name").notNull(),
+    heardSlots: text("heard_slots").array().notNull().default(sql`'{}'::text[]`), // morning/afternoon/evening/night, as said
+    status: text("status").notNull().default("draft"), // draft | confirmed | dismissed
+    resolvedBy: uuid("resolved_by"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade")],
 );
 
 // A care action AVoiceAway has PROPOSED and the elder has not yet confirmed. Nothing here is a care record: a medication

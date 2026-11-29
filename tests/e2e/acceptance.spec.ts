@@ -66,7 +66,7 @@ test("pairing flow in the real pages: a code works once, expired and wrong codes
   await expect(caregiver).toHaveURL(/\/caregiver$/);
 
   const pair = async (page: Page, code: string, name?: string) => {
-    await page.goto("/");
+    await page.goto("/pair");
     await page.getByLabel("Pairing code").fill(code);
     if (name) await page.getByLabel(/Your name/).fill(name);
     await page.getByRole("button", { name: "Pair this device" }).click();
@@ -182,7 +182,7 @@ test("consent withdrawal and hidden kinds: every active caregiver session loses 
   const { code } = await (await H.caregiver.request.post(`${BASE_URL}/api/invites`, { headers: origin, data: { role: "caregiver" } })).json();
   const secondCtx = await browser.newContext();
   const second = await secondCtx.newPage();
-  await second.goto("/");
+  await second.goto("/pair");
   await second.getByLabel("Pairing code").fill(code);
   await second.getByLabel(/Your name/).fill("Meena (synthetic)");
   await second.getByRole("button", { name: "Pair this device" }).click();

@@ -20,7 +20,8 @@ export const dynamic = "force-dynamic";
  * The elder's home, sized like a phone app: language, menu, a greeting, the living orb, ONE large Talk button, a quiet way to type,
  * and the emergency row. Everything else (My Day, memory, voice, sharing, settings) lives on its own screen behind the menu.
  */
-export default async function ElderPage() {
+export default async function ElderPage({ searchParams }: { searchParams: Promise<{ form?: string }> }) {
+  const form = (await searchParams).form === "1";
   const user = await currentUser();
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
@@ -49,18 +50,23 @@ export default async function ElderPage() {
           </Link>
         </div>
 
-        {!setup.onboarded ? (
+        {form && !setup.onboarded ? (
           <div className="sub-body">
             <Onboarding language={setup.language} lang={lang} name={user.displayName} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} />
           </div>
         ) : (
           <>
             <header className="greet">
-              <h1 className="greeting">{greeting(lang, user.displayName, persona.address)}</h1>
-              <p className="greet-sub">{w.howToday}</p>
+              <h1 className="greeting">{greeting(lang, setup.name ?? user.displayName, persona.address)}</h1>
+              <p className="greet-sub">{setup.onboarded ? w.howToday : w.setupHint}</p>
             </header>
-            <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} lang={lang}>
+            <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider) && setup.onboarded} missing={missing} lang={lang} onboarding={!setup.onboarded}>
               <AlertsPanel proactiveOn={proactiveOn} lang={lang} part="prompts" />
+              {!setup.onboarded && (
+                <Link href="/elder?form=1" className="quiet-link" data-testid="setup-form-link">
+                  {w.setupForm}
+                </Link>
+              )}
             </VoicePanel>
           </>
         )}
