@@ -16,6 +16,7 @@ import { removeSaveClaims } from "@/server/care/claims";
 import { phrases } from "@/server/care/phrases";
 import { givesMedicationDirective, isMedicationAdviceRequest, noMedicineAdvice } from "@/server/care/advice";
 import { loadMedications, mentionsMedication } from "@/server/care/medications";
+import { myDayAsk, planMyDaySpeech } from "@/server/care/my-day-speech";
 import { isMemoryRequest, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
 import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
@@ -212,6 +213,10 @@ export async function runVoiceTurn(args: {
     } else if (isMedicationAdviceRequest(transcript, named)) {
       // Whether to take, skip or change a medicine is never AVoiceAway's to say: fixed answer, no model call.
       carePlan = { reply: { text: noMedicineAdvice(careLanguage), mode: "continue", emotion: "soft" }, outcome: { kind: "advice_declined" } };
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (myDayAsk(transcript)) {
+      // "What medicines do I have today", "who is coming": answered from the My Day records with fixed sentences, no model call.
+      carePlan = await planMyDaySpeech(actor, myDayAsk(transcript)!, careLanguage, now);
       ({ text: reply, mode, emotion } = carePlan.reply!);
     } else {
     const history = await loadHistory(actor.userId);
