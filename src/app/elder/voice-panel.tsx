@@ -1,16 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { encodeWav16kMono } from "@/lib/wav";
-import { Orb } from "../ui/orb";
+import { BAR_COUNT, emptyLevels, MicSession, type AudioLevels } from "@/lib/mic-session";
+import { Orb, type OrbState } from "../ui/orb";
 import { words, type Lang, type Words } from "./i18n";
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 type Exchange = { transcript: string; reply: string; language: string; replyLanguage: string; fixedGuidance: boolean };
 type Pending = { key: string; body: BodyInit; headers?: Record<string, string> };
 
-const MAX_RECORD_MS = 28_000; // the server rejects recordings over 30 s
 const START_TIMEOUT_MS = 10_000; // no sound this long after asking: treat the stream as failed and fetch the whole clip
+const RESUME_DELAY_MS = 600; // after a reply ends, wait for the room to settle before listening again, so the tail of the reply is never heard as speech
+const MAX_TURNS_PER_SESSION = 30; // a long chat pauses itself; nothing keeps listening or spending without limit
+const MAX_QUIET_IN_A_ROW = 3; // three "nothing clear heard" answers in a row end the session instead of looping
+const MAX_ERRORS_IN_A_ROW = 3;
 // A silent clip played inside the tap. Browsers (iOS Safari especially) only let a page play sound that a tap "unlocked".
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
@@ -28,89 +31,79 @@ async function apiMessage(res: Response): Promise<string> {
   return json?.error?.message ?? `Request failed (${res.status}).`;
 }
 
-async function decodeToWav(blob: Blob): Promise<Uint8Array> {
-  const ctx = new AudioContext();
-  try {
-    const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-    const mono = new Float32Array(audio.length);
-    for (let c = 0; c < audio.numberOfChannels; c++) {
-      const data = audio.getChannelData(c);
-      for (let i = 0; i < mono.length; i++) mono[i] += data[i] / audio.numberOfChannels;
+/** Bars drawn from the real frequency spectrum of whatever is being heard or played. They settle to nothing in silence. */
+function WaveBars({ levels, live, reduced }: { levels: React.MutableRefObject<AudioLevels>; live: boolean; reduced: boolean }) {
+  const row = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const bars = Array.from(el.children) as HTMLElement[];
+    const set = (v: (i: number) => number) => bars.forEach((b, i) => (b.style.transform = `scaleY(${Math.max(0.08, Math.min(1, v(i))).toFixed(3)})`));
+    if (!live || reduced) {
+      set(() => 0.08);
+      return;
     }
-    return encodeWav16kMono(mono, audio.sampleRate);
-  } finally {
-    void ctx.close();
-  }
+    let raf = 0;
+    const loop = () => {
+      set((i) => levels.current.bars[i] * 1.4);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [live, reduced, levels]);
+  return (
+    <div ref={row} className="wavebars" aria-hidden="true" data-testid="wavebars" data-live={live}>
+      {Array.from({ length: BAR_COUNT }, (_, i) => (
+        <span key={i} />
+      ))}
+    </div>
+  );
 }
 
 export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN", children }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang; children?: React.ReactNode }) {
   const w = words(lang);
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [phase, setPhaseState] = useState<Phase>("idle");
+  const [active, setActive] = useState(false);
+  const [heard, setHeard] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
+  const [reduced, setReduced] = useState(false);
   const typedField = useRef<HTMLInputElement | null>(null);
 
-  const recorder = useRef<MediaRecorder | null>(null);
-  const stream = useRef<MediaStream | null>(null);
-  const chunks = useRef<Blob[]>([]);
-  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const session = useRef<MicSession | null>(null);
+  const activeRef = useRef(false);
+  const phaseRef = useRef<Phase>("idle");
   const abort = useRef<AbortController | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const lastTurn = useRef<string | null>(null);
   const [canReplay, setCanReplay] = useState(false);
-  const discard = useRef(false);
+  const streak = useRef({ quiet: 0, errors: 0, turns: 0 });
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const meterRaf = useRef(0);
 
-  // Real microphone level (0 to 1) for the orb, read from the same stream that is being recorded.
+  // Real audio levels for the orb and the bars: the microphone while listening, the reply audio while speaking.
+  const levels = useRef<AudioLevels>(emptyLevels());
   const level = useRef(0);
-  const meter = useRef<{ ctx: AudioContext; raf: number } | null>(null);
 
-  const stopMeter = useCallback(() => {
-    if (meter.current) {
-      cancelAnimationFrame(meter.current.raf);
-      void meter.current.ctx.close().catch(() => undefined);
-      meter.current = null;
-    }
-    level.current = 0;
+  const setPhase = useCallback((p: Phase) => {
+    phaseRef.current = p;
+    setPhaseState(p);
   }, []);
 
-  const startMeter = useCallback(
-    (media: MediaStream) => {
-      stopMeter();
-      try {
-        const ctx = new AudioContext();
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 512;
-        ctx.createMediaStreamSource(media).connect(analyser);
-        const data = new Uint8Array(analyser.fftSize);
-        const m = { ctx, raf: 0 };
-        const tick = () => {
-          analyser.getByteTimeDomainData(data);
-          let sum = 0;
-          for (const v of data) sum += ((v - 128) / 128) ** 2;
-          level.current = Math.min(1, Math.sqrt(sum / data.length) * 4);
-          m.raf = requestAnimationFrame(tick);
-        };
-        m.raf = requestAnimationFrame(tick);
-        meter.current = m;
-      } catch {
-        /* no level meter: the orb still shows "listening" */
-      }
-    },
-    [stopMeter],
-  );
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
-  const releaseMic = useCallback(() => {
-    if (stopTimer.current) clearTimeout(stopTimer.current);
-    stream.current?.getTracks().forEach((t) => t.stop());
-    stream.current = null;
-    stopMeter();
-  }, [stopMeter]);
-
-  // One audio element for the whole visit, unlocked by the first tap, so later replies are allowed to play on every browser.
+  // One audio element per session, unlocked by the tap, so replies are allowed to play on every browser.
   const audioElement = useCallback(() => {
     if (!player.current) {
       const a = new Audio();
@@ -140,42 +133,70 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
     }
   }, []);
 
+  const closeSession = useCallback(() => {
+    activeRef.current = false;
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    cancelAnimationFrame(meterRaf.current);
+    session.current?.close();
+    session.current = null;
+    // An element that was routed through a closed audio graph can never play again, so the next session gets a new one.
+    player.current = null;
+    levels.current = emptyLevels();
+    level.current = 0;
+  }, []);
+
+  const endSession = useCallback(
+    (message?: string) => {
+      abort.current?.abort();
+      stopPlayback();
+      closeSession();
+      setActive(false);
+      setHeard(false);
+      setPhase("idle");
+      if (message !== undefined) setNotice(message);
+    },
+    [closeSession, setPhase, stopPlayback],
+  );
+
   useEffect(
     () => () => {
-      discard.current = true;
       abort.current?.abort();
-      if (recorder.current?.state === "recording") recorder.current.stop();
-      releaseMic();
       stopPlayback();
+      closeSession();
     },
-    [releaseMic, stopPlayback],
+    [closeSession, stopPlayback],
   );
 
   // Plays an audio source to the end (or until cancelled). `url` may be a streaming endpoint: playback begins as soon
   // as the first bytes arrive, about a quarter of a second after the request, instead of after the whole clip.
-  const playUrl = useCallback(async (url: string, signal: AbortSignal) => {
-    const audio = audioElement();
-    audio.pause();
-    await new Promise<void>((resolve, reject) => {
-      const giveUp = setTimeout(() => reject(new Error("The reply took too long to start.")), START_TIMEOUT_MS);
-      const done = () => clearTimeout(giveUp);
-      audio.onplaying = () => {
-        done();
-        setPhase("speaking");
-      };
-      audio.onended = () => {
-        done();
-        resolve();
-      };
-      audio.onerror = () => {
-        done();
-        reject(new Error("The reply could not be played."));
-      };
-      signal.addEventListener("abort", () => (done(), resolve()), { once: true });
-      audio.src = url;
-      audio.play().catch((e) => (done(), reject(e)));
-    });
-  }, [audioElement]);
+  const playUrl = useCallback(
+    async (url: string, signal: AbortSignal) => {
+      const audio = audioElement();
+      session.current?.attachPlayback(audio);
+      audio.pause();
+      await new Promise<void>((resolve, reject) => {
+        const giveUp = setTimeout(() => reject(new Error("The reply took too long to start.")), START_TIMEOUT_MS);
+        const done = () => clearTimeout(giveUp);
+        audio.onplaying = () => {
+          done();
+          setPhase("speaking");
+          session.current?.setMode("barge"); // only a clear, sustained voice over the reply counts as an interruption
+        };
+        audio.onended = () => {
+          done();
+          resolve();
+        };
+        audio.onerror = () => {
+          done();
+          reject(new Error("The reply could not be played."));
+        };
+        signal.addEventListener("abort", () => (done(), resolve()), { once: true });
+        audio.src = url;
+        audio.play().catch((e) => (done(), reject(e)));
+      });
+    },
+    [audioElement, setPhase],
+  );
 
   const speak = useCallback(
     async (turnId: string, signal: AbortSignal, emergency?: { text: string; lang: string }) => {
@@ -216,11 +237,27 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
     [playUrl, stopPlayback, w],
   );
 
+  // Back to listening after a turn: the reply is over, so wait a moment for its tail to die away, then open the ears again.
+  const resume = useCallback(() => {
+    const s = session.current;
+    if (!s || !activeRef.current) {
+      setPhase("idle");
+      return;
+    }
+    setPhase("listening");
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => {
+      if (activeRef.current && session.current === s && phaseRef.current === "listening") s.setMode("listen");
+    }, RESUME_DELAY_MS);
+  }, [setPhase]);
+
   const send = useCallback(
     async (job: Pending) => {
       setPending(job);
       setError(null);
+      setNotice(null);
       setPhase("thinking");
+      session.current?.setMode("hold");
       const ctrl = new AbortController();
       abort.current = ctrl;
       try {
@@ -229,69 +266,101 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         const data = await res.json();
         setPending(null);
         if (data.status === "no_speech") {
-          setError(data.message);
-          setPhase("idle");
+          // Nothing clear was heard: say so in text only (no spoken reply is paid for), and give up after a few in a row.
+          setNotice(data.message);
+          streak.current.quiet += 1;
+          if (activeRef.current && streak.current.quiet >= MAX_QUIET_IN_A_ROW) endSession(w.endedQuiet);
           return;
         }
+        streak.current.quiet = 0;
+        streak.current.errors = 0;
+        streak.current.turns += 1;
         setExchange({ transcript: data.transcript, reply: data.reply, language: data.language, replyLanguage: data.replyLanguage ?? data.language, fixedGuidance: data.guidance === "fixed" });
-        if (micAvailable) await speak(data.turnId, ctrl.signal, data.guidance === "fixed" ? { text: data.reply, lang: data.replyLanguage ?? data.language } : undefined);
+        const emergency = data.guidance === "fixed" ? { text: data.reply, lang: data.replyLanguage ?? data.language } : undefined;
+        if (data.control === "repeat" && lastTurn.current) {
+          if (micAvailable) await speak(lastTurn.current, ctrl.signal);
+        } else if (micAvailable) await speak(data.turnId, ctrl.signal, emergency);
+        if (ctrl.signal.aborted) return;
+        if (data.control === "end") endSession();
+        else if (activeRef.current && streak.current.turns >= MAX_TURNS_PER_SESSION) endSession(w.endedCap);
       } catch (err) {
-        if (!ctrl.signal.aborted) setError(errorMessage(err, w));
-        else setPending(null);
+        if (!ctrl.signal.aborted) {
+          setError(errorMessage(err, w));
+          streak.current.errors += 1;
+          if (activeRef.current && streak.current.errors >= MAX_ERRORS_IN_A_ROW) endSession();
+        } else setPending(null);
       } finally {
         if (abort.current === ctrl) abort.current = null;
-        setPhase("idle");
+        if (activeRef.current) resume();
+        else setPhase("idle");
       }
     },
-    [micAvailable, speak, w],
+    [endSession, micAvailable, resume, setPhase, speak, w],
   );
 
-  const finishRecording = useCallback(async () => {
-    const parts = chunks.current;
-    chunks.current = [];
-    releaseMic();
-    if (discard.current || parts.length === 0) {
-      discard.current = false;
-      setPhase("idle");
-      return;
-    }
-    setPhase("thinking");
-    try {
-      const wav = await decodeToWav(new Blob(parts, { type: parts[0].type }));
-      const form = new FormData();
-      form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
-      await send({ key: crypto.randomUUID(), body: form });
-    } catch (err) {
-      setError(`Could not read the recording: ${errorMessage(err, w)}`);
-      setPhase("idle");
-    }
-  }, [releaseMic, send, w]);
+  const sendRef = useRef(send);
+  sendRef.current = send;
 
-  async function startRecording() {
+  async function startSession() {
     unlockAudio();
     setError(null);
+    setNotice(null);
     setSpeechNote(null);
     setPending(null);
     stopPlayback();
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    streak.current = { quiet: 0, errors: 0, turns: 0 };
+    if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === "undefined") {
       setError(w.noRecord);
       return;
     }
     try {
-      const media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-      stream.current = media;
-      startMeter(media);
-      const rec = new MediaRecorder(media);
-      recorder.current = rec;
-      chunks.current = [];
-      discard.current = false;
-      rec.ondataavailable = (e) => e.data.size > 0 && chunks.current.push(e.data);
-      rec.onstop = () => void finishRecording();
-      rec.start();
-      stopTimer.current = setTimeout(() => rec.state === "recording" && rec.stop(), MAX_RECORD_MS);
+      const s = await MicSession.open({
+        onSpeechStart: () => setHeard(true),
+        onDiscard: () => setHeard(false),
+        onUtterance: (wav) => {
+          setHeard(false);
+          const form = new FormData();
+          form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
+          void sendRef.current({ key: crypto.randomUUID(), body: form });
+        },
+        onBargeIn: () => {
+          // The person started talking over the reply: stop the reply at once and treat the interruption as their turn.
+          abort.current?.abort();
+          stopPlayback();
+          setHeard(true);
+          setPhase("listening");
+        },
+        onIdle: () => endSession(w.endedIdle),
+      });
+      session.current = s;
+      activeRef.current = true;
+      setActive(true);
+      s.attachPlayback(audioElement());
+      const loop = () => {
+        const cur = session.current;
+        if (!cur) return;
+        const p = phaseRef.current;
+        if (p === "listening") cur.mic.read(levels.current, cur.ctx.sampleRate);
+        else if (p === "speaking" && cur.playback) {
+          cur.playback.read(levels.current, cur.ctx.sampleRate);
+          cur.setPlaybackLevel(levels.current.rms);
+        } else {
+          // Not hearing or playing anything right now: the picture settles instead of pretending.
+          const l = levels.current;
+          l.rms *= 0.8;
+          l.low *= 0.8;
+          l.mid *= 0.8;
+          l.high *= 0.8;
+          for (let i = 0; i < l.bars.length; i++) l.bars[i] *= 0.8;
+        }
+        level.current = levels.current.rms;
+        meterRaf.current = requestAnimationFrame(loop);
+      };
+      meterRaf.current = requestAnimationFrame(loop);
       setPhase("listening");
+      s.setMode("listen");
     } catch (err) {
-      releaseMic();
+      closeSession();
       setError(errorMessage(err, w));
       setPhase("idle");
     }
@@ -312,57 +381,51 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
     }
   }
 
-  function cancel() {
-    discard.current = true;
-    abort.current?.abort();
-    if (recorder.current?.state === "recording") recorder.current.stop();
-    else discard.current = false;
-    releaseMic();
-    stopPlayback();
-    setPhase("idle");
+  function stopEverything() {
+    if (activeRef.current) endSession();
+    else {
+      abort.current?.abort();
+      stopPlayback();
+      setPhase("idle");
+    }
   }
 
-  function onTalk() {
-    if (phase === "thinking") return;
-    if (phase === "idle") void startRecording();
-    else if (phase === "listening") recorder.current?.stop();
-    else if (phase === "speaking") cancel();
-  }
-
-  // Escape stops whatever is happening (listening, thinking or speaking) and returns to rest. cancel() only touches refs and setPhase.
+  // Escape stops whatever is happening (listening, thinking or speaking) and returns to rest.
   useEffect(() => {
-    if (phase === "idle") return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && cancel();
+    if (phase === "idle" && !active) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stopEverything();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  }, [phase, active]);
 
-  const talkLabel = { idle: w.talk, listening: w.tapToSend, thinking: w.thinking, speaking: w.stop }[phase];
+  function onTalk() {
+    if (active || phase !== "idle") stopEverything();
+    else void startSession();
+  }
+
   const status = {
     idle: micAvailable ? w.statusIdle : `${w.voiceNeeds} (${missing.join(" and ")})`,
-    listening: w.statusListening,
+    listening: heard ? w.statusHeard : w.statusListening,
     thinking: w.statusThinking,
     speaking: w.statusSpeaking,
   }[phase];
   const busy = phase !== "idle";
-  const orbOff = !micAvailable || phase === "thinking";
+  const orbState: OrbState = error && !busy ? "error" : phase;
+  const talkLabel = active || busy ? w.stop : w.talk;
 
   return (
     <>
       <div className="center">
         <h2 id="voice-heading" className="sr-only">{w.talk}</h2>
         {children}
-        {/* The orb is the picture of what is really happening. Tapping it does what the Talk button does; screen readers use the button. */}
-        <div className="orb-stage" data-disabled={orbOff} aria-hidden="true" onClick={() => !orbOff && onTalk()}>
-          <Orb state={phase} levelRef={level} />
+        {/* The orb is the picture of what is really happening: it moves with the measured sound of the microphone and of the reply. */}
+        <div className="orb-stage" data-disabled={!micAvailable} aria-hidden="true" onClick={() => micAvailable && onTalk()}>
+          <Orb state={orbState} levelRef={level} levelsRef={levels} />
         </div>
+        <WaveBars levels={levels} live={active && (phase === "listening" || phase === "speaking")} reduced={reduced} />
         <p id="voice-status" role="status" data-testid="voice-status" className="text-center text-lg font-medium" style={{ color: "var(--ink-soft)" }}>{status}</p>
-        {busy && (
-          <button type="button" className="btn-secondary" onClick={cancel}>
-            {w.cancel}
-          </button>
-        )}
+        {notice && <p className="text-center text-base" style={{ color: "var(--ink-soft)" }} data-testid="session-note">{notice}</p>}
 
         <div aria-live="polite" className={exchange || speechNote ? "exchange" : "sr-only"} data-testid="exchange">
           {exchange && (
@@ -390,7 +453,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
                 {w.emergencyCall}
               </a>
             </p>
-            {pending && !busy && (
+            {pending && phase !== "thinking" && phase !== "speaking" && (
               <button type="button" className="btn-secondary mt-2" onClick={() => void send(pending)}>
                 {w.tryAgain}
               </button>
@@ -425,7 +488,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
           </div>
           {!textAvailable && <p className="exchange-label">Typing needs a conversation key (ANTHROPIC_API_KEY or GEMINI_API_KEY), which is not set.</p>}
         </form>
-        <button type="button" onClick={onTalk} disabled={!micAvailable} aria-disabled={phase === "thinking"} className="talk" data-testid="talk">
+        <button type="button" onClick={onTalk} disabled={!micAvailable} className="talk" data-testid="talk" data-session={active ? "on" : "off"}>
           <svg aria-hidden width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <rect x="9" y="3" width="6" height="12" rx="3" />
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />

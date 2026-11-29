@@ -38,8 +38,8 @@
   --summary-to: #2b1030;
   --glow: rgb(142 118 214 / 0.14);
   --bar-h: 5.5rem;
-  --serif: var(--font-serif), "Fraunces", Georgia, "Times New Roman", serif;
-  --sans: var(--font-sans), "Figtree", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Nirmala UI", Roboto, sans-serif;
+  --serif: var(--font-serif), "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --sans: var(--font-sans), "Instrument Sans", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Nirmala UI", Roboto, sans-serif;
 }
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -118,8 +118,8 @@ h2,
 h3,
 .serif {
   font-family: var(--serif);
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 :lang(te),
 :lang(te) h1,
@@ -351,7 +351,8 @@ p {
 }
 .orb[data-state="listening"] .orb-fallback {
   filter: saturate(1.25) hue-rotate(-18deg);
-  animation: orb-breathe 1.6s ease-in-out infinite;
+  animation: none;
+  transform: scale(calc(1 + var(--lvl, 0) * 0.16));
 }
 .orb[data-state="thinking"] .orb-fallback {
   filter: hue-rotate(30deg);
@@ -359,7 +360,12 @@ p {
 }
 .orb[data-state="speaking"] .orb-fallback {
   filter: hue-rotate(-50deg) saturate(1.1);
-  animation: orb-breathe 0.9s ease-in-out infinite;
+  animation: none;
+  transform: scale(calc(1 + var(--lvl, 0) * 0.16));
+}
+.orb[data-state="error"] .orb-fallback {
+  filter: saturate(0.7) hue-rotate(20deg);
+  animation: none;
 }
 @keyframes orb-breathe {
   50% {
@@ -1043,3 +1049,31 @@ html[data-theme="dark"] .hero h1 span + span {
 .app-top .seg { flex-wrap: wrap; max-width: 100%; border-radius: 1.6rem; }
 /* With very large text the page scrolls, but the emergency row stays pinned to the bottom of the screen. */
 .emergency-bar { position: sticky; bottom: 0; z-index: 20; }
+@media (max-width: 430px) {
+  .app-top .seg button { padding: 0 0.55rem; font-size: 1rem; }
+  .app-top .menu-btn { padding: 0 0.7rem; }
+}
+/* Bars drawn from the measured spectrum of the microphone or of the reply. They rest as a thin line when nothing is heard. */
+.wavebars {
+  display: flex;
+  height: 1.6rem;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+}
+.wavebars span {
+  display: block;
+  width: 4px;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--lav-2);
+  transform: scaleY(0.08);
+  transform-origin: center;
+}
+.wavebars[data-live="true"] span {
+  background: var(--accent-text);
+}
+@media (max-height: 760px) {
+  .wavebars { height: 1.1rem; }
+}

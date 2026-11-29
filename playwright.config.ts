@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 export const E2E_DATABASE_URL =
@@ -35,7 +36,7 @@ export default defineConfig({
         channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
         permissions: ["microphone"],
         // Chromium's built-in fake microphone (a test tone). Real-microphone checks are manual and reported separately.
-        launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] },
+        launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${path.resolve("tests/fixtures/fake-speech.wav")}`, "--autoplay-policy=no-user-gesture-required"] },
       },
     },
   ],

@@ -1,12 +1,19 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { encodeWav16kMono, parseWavInfo } from "../../src/lib/wav";
-import { VOICE_UI_BASE_URL } from "../../playwright.config";
+import postgres from "postgres";
+import { E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
 
 // Elder microphone client against a FAKE microphone (Chromium test tone) and MOCKED /api/voice/* responses.
 // This verifies recording, WAV conversion, cancellation, retry and error display. It does not test Sarvam or Claude.
 test.skip(!!process.env.E2E_BASE_URL, "needs the placeholder-key server started by Playwright");
 test.use({ baseURL: VOICE_UI_BASE_URL });
 
+test.beforeEach(async () => {
+  // Each test creates its own demo household; clear the demo rate limit so a test run on its own never trips it.
+  const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
+  await sql`truncate households, rate_limits restart identity cascade`;
+  await sql.end();
+});
 const origin = { origin: VOICE_UI_BASE_URL };
 const silence = Buffer.from(encodeWav16kMono(new Float32Array(3200), 16_000));
 const okTurn = { status: "ok", turnId: "11111111-1111-4111-8111-111111111111", transcript: "నేను బాగున్నాను", reply: "మంచిది అమ్మా.", language: "te-IN", replayed: false, latencyMs: {} };
@@ -43,14 +50,13 @@ test("fake mic → stop → uploads a 16 kHz mono WAV with an idempotency key �
     return route.fulfill({ status: 200, contentType: "audio/wav", body: silence });
   });
 
+  // One tap starts the session; the fake microphone then "speaks" and the page finds the end of the utterance by itself.
   await page.getByRole("button", { name: "Talk" }).click();
   await expect(page.getByTestId("voice-status")).toContainText("Listening");
-  await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: "Tap to send" }).click();
 
   await expect(page.getByTestId("reply")).toHaveText("మంచిది అమ్మా.");
   await expect(page.getByTestId("exchange")).toContainText("నేను బాగున్నాను");
-  expect(uploads).toHaveLength(1);
+  expect(uploads.length).toBeGreaterThanOrEqual(1);
   expect(uploads[0].key).toMatch(/^[0-9a-f-]{36}$/);
   const raw = uploads[0].body;
   const riff = raw.indexOf("RIFF");
@@ -59,7 +65,8 @@ test("fake mic → stop → uploads a 16 kHz mono WAV with an idempotency key �
   expect(info).toMatchObject({ sampleRate: 16_000, channels: 1, bitsPerSample: 16 });
   expect(info.durationSeconds).toBeGreaterThan(0.5);
   await expect.poll(() => ttsUrl).toContain(`turn=${okTurn.turnId}`);
-  await expect(page.getByTestId("voice-status")).toContainText(/Tap Talk|speaking/i);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByTestId("voice-status")).toContainText(/Tap Talk/);
 });
 
 test("a failed send shows the server's message and 'Try again' resends with the SAME idempotency key", async ({ page, browser }) => {
@@ -72,16 +79,14 @@ test("a failed send shows the server's message and 'Try again' resends with the 
   await page.route("**/api/voice/tts**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: silence }));
 
   await page.getByRole("button", { name: "Talk" }).click();
-  await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Tap to send" }).click();
-  await expect(page.getByTestId("voice-error")).toContainText("Sarvam is unavailable (503).");
+  await expect(page.getByTestId("voice-error")).toContainText("Sarvam is unavailable (503).", { timeout: 15_000 });
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("reply")).toHaveText("మంచిది అమ్మా.");
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBe(keys[1]);
 });
 
-test("Cancel while thinking aborts the request and shows no reply", async ({ page, browser }) => {
+test("Stop while thinking aborts the request and shows no reply", async ({ page, browser }) => {
   await elderPage(page, browser);
   let aborted = false;
   await page.route("**/api/voice/turn", async (route) => {
@@ -91,10 +96,8 @@ test("Cancel while thinking aborts the request and shows no reply", async ({ pag
   page.on("requestfailed", (req) => req.url().includes("/api/voice/turn") && (aborted = true));
 
   await page.getByRole("button", { name: "Talk" }).click();
-  await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Tap to send" }).click();
-  await expect(page.getByTestId("voice-status")).toContainText("thinking");
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("voice-status")).toContainText("thinking", { timeout: 15_000 });
+  await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByTestId("voice-status")).toContainText("Tap Talk");
   await page.waitForTimeout(3500);
   await expect(page.getByTestId("reply")).toHaveCount(0);
@@ -179,9 +182,7 @@ test("silence shows the server's 'did not hear' message without a reply", async 
   await elderPage(page, browser);
   await page.route("**/api/voice/turn", (route) => json(route, 200, { status: "no_speech", language: "en-IN", message: "I couldn't hear you. Please try again." }));
   await page.getByRole("button", { name: "Talk" }).click();
-  await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Tap to send" }).click();
-  await expect(page.getByTestId("voice-error")).toContainText("couldn't hear you");
+  await expect(page.getByTestId("session-note")).toContainText("couldn't hear you", { timeout: 15_000 });
   await expect(page.getByTestId("reply")).toHaveCount(0);
 });
 

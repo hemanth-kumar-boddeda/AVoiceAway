@@ -92,7 +92,7 @@ test("the orb follows the real listening state, and reduced motion stops all orb
   await expect(orb).toHaveAttribute("data-state", "listening");
   await expect(page.getByTestId("voice-status")).toContainText("Listening");
   expect(await page.getByTestId("orb-fallback").evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Stop" }).click();
   await expect(orb).toHaveAttribute("data-state", "idle");
 });
 

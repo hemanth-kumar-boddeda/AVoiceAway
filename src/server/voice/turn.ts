@@ -17,6 +17,7 @@ import { phrases } from "@/server/care/phrases";
 import { givesMedicationDirective, isMedicationAdviceRequest, noMedicineAdvice } from "@/server/care/advice";
 import { loadMedications, mentionsMedication } from "@/server/care/medications";
 import { myDayAsk, planMyDaySpeech } from "@/server/care/my-day-speech";
+import { detectSessionControl, GOODBYE, NOTHING_TO_REPEAT, type SessionControl } from "./session-control";
 import { isMemoryRequest, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
 import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
@@ -40,7 +41,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
 };
 
 export type TurnResult =
-  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
+  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; replayed: boolean; latencyMs: { stt?: number; llm?: number } }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
 
 // Fixed text, not model output: used when nothing intelligible was heard.
@@ -68,6 +69,7 @@ async function findReplay(elderId: string, idempotencyKey: string) {
     mode: (assistantTurn.mode ?? "continue") as Mode,
     emotion: (assistantTurn.emotion ?? "neutral") as Emotion,
     guidance: isUrgentReplyText(assistantTurn.text) ? ("fixed" as const) : null,
+    control: null,
     care: null, // the outcome of a care step is not replayed; the records themselves are in the database
     replayed: true,
     latencyMs: (assistantTurn.latencyMs ?? {}) as { stt?: number; llm?: number },
@@ -166,6 +168,7 @@ export async function runVoiceTurn(args: {
   const now = args.now ?? new Date();
   const pending = await getOpenPending(db, actor.userId, now);
   let confirmed = false;
+  let control: SessionControl | null = null;
   // AVoiceAway asked "do you need urgent help?" after a bare "help me": a plain yes is an explicit request, a plain no closes the question.
   const emergencyAnswer = pending?.kind === "emergency_check" ? detectConfirmation(transcript) : null;
   if (emergencyAnswer === "yes" && !urgent.urgent) urgent = { urgent: true, kind: "help_request" };
@@ -180,9 +183,19 @@ export async function runVoiceTurn(args: {
     const persona = await getPersona(actor.userId);
     const careCtx = { address: addressWord(persona.address), db, householdId: actor.householdId, elderId: actor.userId, timeZone: household?.timezone ?? "Asia/Kolkata", now, language: careLanguage, transcript };
     const answer = pending ? detectConfirmation(transcript) : null;
+    // "Goodbye" or "say that again": whole short utterances only, never while a plain yes/no answer is awaited.
+    control = !pending || !answer ? detectSessionControl(transcript) : null;
     const meds = await loadMedications(db, actor.householdId, actor.userId);
     const named = mentionsMedication(meds, transcript);
-    if (pending && answer && pending.kind === "medication_report") {
+    if (control === "end") {
+      carePlan = { reply: { text: GOODBYE[careLanguage], mode: "continue", emotion: "warm" }, outcome: { kind: "ignored", detail: { reason: "session_end" } } };
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (control === "repeat") {
+      const [last] = await db.select({ text: schema.conversationTurns.text }).from(schema.conversationTurns).where(and(eq(schema.conversationTurns.elderId, actor.userId), eq(schema.conversationTurns.role, "assistant"))).orderBy(desc(schema.conversationTurns.createdAt)).limit(1);
+      if (!last) control = null;
+      carePlan = { reply: { text: last?.text ?? NOTHING_TO_REPEAT[careLanguage], mode: "continue", emotion: "warm" }, outcome: { kind: "ignored", detail: { reason: "repeat" } } };
+      ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (pending && answer && pending.kind === "medication_report") {
       // A plain yes or no to the question just asked: handled from the stored proposal, with no model call.
       confirmed = true;
       carePlan = await planConfirmation(careCtx, pending, answer);
@@ -361,7 +374,7 @@ ${replyDirective(language)}` }],
   const alert = raised as Raised | null;
   // Start sending now rather than waiting for the next scheduled pass. A failure here changes nothing: the scheduler retries.
   if (alert && !alert.duplicate) void dispatchDue(telephonyFromEnv()).catch((err) => console.error("[alert] dispatch failed:", err instanceof Error ? err.message : err));
-  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, care: carePlan?.outcome ?? null, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: latency };
+  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, control, care: carePlan?.outcome ?? null, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: latency };
 }
 
 /** Only the elder who owns the turn can fetch it; anything else is "not found". */

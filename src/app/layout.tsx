@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces, Noto_Sans_Devanagari, Noto_Sans_Telugu } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, Noto_Sans_Devanagari, Noto_Sans_Telugu } from "next/font/google";
 import "./globals.css";
 
-// Concept A (Ivory Hearth): Fraunces for display, Figtree for text, Noto for Telugu and Devanagari. Fonts are fetched at build time
+// Concept A (Ivory Hearth): Bricolage Grotesque for headlines, Instrument Sans for text, Noto for Telugu and Devanagari. Fonts are fetched at build time
 // and served from this app, so no request goes to Google when someone uses it.
-const serif = Fraunces({ subsets: ["latin"], variable: "--font-serif", display: "swap", axes: ["opsz"] });
-const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const serif = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-serif", display: "swap", axes: ["opsz"] });
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const telugu = Noto_Sans_Telugu({ subsets: ["telugu"], variable: "--font-telugu", display: "swap", preload: false });
 const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-devanagari", display: "swap", preload: false });
 

@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import type { AudioLevels } from "@/lib/mic-session";
 
-export type OrbState = "idle" | "listening" | "thinking" | "speaking";
+export type OrbState = "idle" | "listening" | "thinking" | "speaking" | "error";
 
 const VERT = `attribute vec2 p; varying vec2 v_uv; void main(){ v_uv = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
 // An iridescent pearl: thin-film colour that shifts with the viewing angle and a slow flowing noise. Energy and swirl
 // come from the real state of the conversation (listening, thinking, speaking); nothing here is decoration on a timer.
 const FRAG = `precision highp float;
 varying vec2 v_uv;
-uniform float u_time, u_energy, u_swirl, u_hue;
+uniform float u_time, u_energy, u_swirl, u_hue, u_rms, u_low, u_mid, u_high;
 uniform vec3 u_tint;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -17,7 +18,10 @@ float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*noise(p); p*=2.03; a*=.5; } return s; }
 void main(){
   vec2 uv = v_uv*2.-1.;
-  float R = .68;
+  // The edge breathes with the real sound: loudness expands it, low/mid/high bands each bend it at their own pace.
+  float ang0 = atan(uv.y, uv.x);
+  float wob = u_low*.10*sin(ang0*3.+u_time*1.7) + u_mid*.07*sin(ang0*5.-u_time*2.3) + u_high*.05*sin(ang0*8.+u_time*3.1);
+  float R = .64*(1. + u_rms*.12 + wob);
   float r = length(uv)/R;
   float glow = exp(-max(r-1.,0.)*4.2) * (.10 + .30*u_energy) * (1.-smoothstep(.62,.98,length(uv)));
   float t = u_time;
@@ -30,6 +34,7 @@ void main(){
     mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
     vec2 p = rot*n.xy*1.6;
     float w = fbm(p + vec2(t*.14, -t*.1) + fbm(p*1.3 - t*.12) * (.8 + 1.2*u_energy));
+    w += sin((r - t*1.2)*14.) * u_rms * .08; // ripples travel outward only while there is sound
     float fres = pow(1.-z, 2.2);
     float phase = w*1.5 + fres*1.1 + u_hue;
     // Ivory Hearth palette: lavender, rose and apricot only, flowing into each other like the concept's pearl.
@@ -50,6 +55,7 @@ void main(){
 // Per state: how lively, how fast it swirls, a slow colour offset, and a gentle tint. The order never changes: idle is calm and pearl-white.
 const LOOK: Record<OrbState, { energy: number; swirl: number; hue: number; tint: [number, number, number] }> = {
   idle: { energy: 0.18, swirl: 0.35, hue: 0.0, tint: [1, 1, 1] },
+  error: { energy: 0.08, swirl: 0.15, hue: 0.9, tint: [1.04, 0.93, 0.92] },
   listening: { energy: 0.45, swirl: 0.8, hue: 0.12, tint: [1.06, 0.94, 0.9] },
   thinking: { energy: 0.7, swirl: 2.4, hue: 0.45, tint: [0.92, 0.95, 1.08] },
   speaking: { energy: 0.55, swirl: 1.1, hue: 0.7, tint: [0.96, 1.04, 0.97] },
@@ -79,10 +85,11 @@ function webglAvailable(): boolean {
  * animates: the orb is drawn once per state change. It is decoration for the eyes only (aria-hidden); the status text and the
  * button label always say what is happening.
  */
-export function Orb({ state, levelRef }: { state: OrbState; levelRef?: MutableRefObject<number> }) {
+export function Orb({ state, levelRef, levelsRef }: { state: OrbState; levelRef?: MutableRefObject<number>; levelsRef?: MutableRefObject<AudioLevels> }) {
   const [renderer, setRenderer] = useState<"css" | "webgl">("css");
   const [reduced, setReduced] = useState(false);
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<OrbState>(state);
   const redraw = useRef<(() => void) | null>(null);
 
@@ -99,6 +106,21 @@ export function Orb({ state, levelRef }: { state: OrbState; levelRef?: MutableRe
     stateRef.current = state;
     redraw.current?.();
   }, [state]);
+
+  // The CSS orb has no shader, so its size follows the same measured loudness through one custom property.
+  useEffect(() => {
+    if (renderer !== "css" || reduced || !root.current) return;
+    const el = root.current;
+    let raf = 0;
+    const loop = () => {
+      const s = stateRef.current;
+      const rms = s === "listening" || s === "speaking" ? (levelsRef?.current.rms ?? levelRef?.current ?? 0) : 0;
+      el.style.setProperty("--lvl", rms.toFixed(3));
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [renderer, reduced, levelRef, levelsRef]);
 
   useEffect(() => {
     if (renderer !== "webgl" || !canvas.current) return;
@@ -123,7 +145,7 @@ export function Orb({ state, levelRef }: { state: OrbState; levelRef?: MutableRe
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       const u = (n: string) => gl.getUniformLocation(prog, n);
-      const [uTime, uEnergy, uSwirl, uHue, uTint] = [u("u_time"), u("u_energy"), u("u_swirl"), u("u_hue"), u("u_tint")];
+      const [uTime, uEnergy, uSwirl, uHue, uTint, uRms, uLow, uMid, uHigh] = [u("u_time"), u("u_energy"), u("u_swirl"), u("u_hue"), u("u_tint"), u("u_rms"), u("u_low"), u("u_mid"), u("u_high")];
       const size = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = Math.max(64, Math.round(el.clientWidth * dpr));
@@ -134,7 +156,7 @@ export function Orb({ state, levelRef }: { state: OrbState; levelRef?: MutableRe
         gl.viewport(0, 0, el.width, el.height);
       };
       // Eased values, so a state change glides instead of jumping.
-      const cur = { energy: LOOK.idle.energy, swirl: LOOK.idle.swirl, hue: LOOK.idle.hue, tint: [...LOOK.idle.tint] as number[] };
+      const cur = { energy: LOOK.idle.energy, swirl: LOOK.idle.swirl, hue: LOOK.idle.hue, tint: [...LOOK.idle.tint] as number[], rms: 0, low: 0, mid: 0, high: 0 };
       let t = 0;
       let last = performance.now();
       const frame = (now: number, still = false) => {
@@ -142,10 +164,17 @@ export function Orb({ state, levelRef }: { state: OrbState; levelRef?: MutableRe
         last = now;
         const look = LOOK[stateRef.current];
         const s = stateRef.current;
-        const level = s === "listening" ? (levelRef?.current ?? 0) : 0;
-        const pulse = s === "speaking" && !still ? 0.18 * Math.sin(now / 150) + 0.1 * Math.sin(now / 97) : 0;
+        // Only real, measured sound moves the orb: the microphone while listening, the reply audio while speaking.
+        const live = s === "listening" || s === "speaking";
+        const lv = live ? levelsRef?.current : undefined;
+        const level = live ? (lv?.rms ?? levelRef?.current ?? 0) : 0;
         const k = still ? 1 : 1 - Math.exp(-dt * 5);
-        cur.energy += (look.energy + level * 0.9 + pulse - cur.energy) * k;
+        cur.energy += (look.energy + level * 0.9 - cur.energy) * k;
+        const fast = still ? 1 : 1 - Math.exp(-dt * 14);
+        cur.rms += (level - cur.rms) * fast;
+        cur.low += ((lv?.low ?? 0) - cur.low) * fast;
+        cur.mid += ((lv?.mid ?? 0) - cur.mid) * fast;
+        cur.high += ((lv?.high ?? 0) - cur.high) * fast;
         cur.swirl += (look.swirl - cur.swirl) * k;
         cur.hue += (look.hue - cur.hue) * k;
         cur.tint = cur.tint.map((v, i) => v + (look.tint[i] - v) * k);
@@ -158,6 +187,10 @@ export function Orb({ state, levelRef }: { state: OrbState; levelRef?: MutableRe
         gl.uniform1f(uSwirl, cur.swirl);
         gl.uniform1f(uHue, cur.hue);
         gl.uniform3f(uTint, cur.tint[0], cur.tint[1], cur.tint[2]);
+        gl.uniform1f(uRms, cur.rms);
+        gl.uniform1f(uLow, cur.low);
+        gl.uniform1f(uMid, cur.mid);
+        gl.uniform1f(uHigh, cur.high);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       };
       const loop = (now: number) => {
@@ -185,10 +218,10 @@ export function Orb({ state, levelRef }: { state: OrbState; levelRef?: MutableRe
       el.removeEventListener("webglcontextlost", lost);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [renderer, reduced, levelRef]);
+  }, [renderer, reduced, levelRef, levelsRef]);
 
   return (
-    <div className="orb" data-testid="orb" data-state={state} data-renderer={renderer} data-reduced-motion={reduced ? "true" : "false"} aria-hidden="true">
+    <div ref={root} className="orb" data-testid="orb" data-state={state} data-renderer={renderer} data-reduced-motion={reduced ? "true" : "false"} aria-hidden="true">
       {renderer === "webgl" ? <canvas ref={canvas} className="orb-canvas" data-testid="orb-canvas" /> : <div className="orb-fallback" data-testid="orb-fallback" />}
     </div>
   );
