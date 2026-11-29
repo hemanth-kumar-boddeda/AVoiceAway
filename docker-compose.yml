@@ -48,6 +48,8 @@ services:
       SARVAM_TTS_MALE_SPEAKER_TE: ${SARVAM_TTS_MALE_SPEAKER_TE:-}
       SARVAM_TTS_MALE_SPEAKER_HI: ${SARVAM_TTS_MALE_SPEAKER_HI:-}
       SARVAM_TTS_MALE_SPEAKER_EN: ${SARVAM_TTS_MALE_SPEAKER_EN:-}
+      # Voice per language and voice (model/speaker travel together). Tenglish is spoken with the Telugu voice, Hinglish with the Hindi voice.
+      SARVAM_TTS_PROFILES: ${SARVAM_TTS_PROFILES:-te-IN:female=bulbul:v4-flash/kavitha_te_conversation;te-IN:male=bulbul:v3/shubh;hi-IN:female=bulbul:v4-flash/ritu_hi_conversation;hi-IN:male=bulbul:v4-flash/aayan_hi_conversational;en-IN:female=bulbul:v4-flash/simran_en_conversation;en-IN:male=bulbul:v3/shubh}
       SARVAM_TTS_PACE: ${SARVAM_TTS_PACE:-}
       SARVAM_TTS_TEMPERATURE: ${SARVAM_TTS_TEMPERATURE:-}
       DAILY_VOICE_TURN_CAP: ${DAILY_VOICE_TURN_CAP:-}

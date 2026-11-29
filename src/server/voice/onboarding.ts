@@ -195,7 +195,7 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObDraft): stri
   }
 }
 
-const FINISH = (l: VoiceLanguage, shared: boolean) =>
+export const FINISH = (l: VoiceLanguage, shared: boolean) =>
   T(
     l,
     `సరే అండి, అంతా సిద్ధం! ${shared ? "మీరు చెప్పినవి మీ కుటుంబంతో పంచుకుంటాను." : "ఇప్పుడు ఏదీ పంచుకోవడం లేదు."} మీ కుటుంబం గురించి, మీ ఇష్టాల గురించి ఎప్పుడైనా చెప్పవచ్చు. ఇప్పుడు హాయిగా మాట్లాడుకుందాం. ఈ రోజు ఎలా గడుస్తోంది అండి?`,

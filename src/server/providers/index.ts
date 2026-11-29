@@ -3,7 +3,7 @@ import { consumeRateLimit } from "@/server/rate-limit";
 import { budgetedStt, budgetedTts } from "@/server/voice/budget";
 import { createElevenLabsTts } from "./elevenlabs";
 import { createGeminiChat } from "./gemini";
-import { createSarvamStt, createSarvamTts } from "./sarvam";
+import { createSarvamStt, createSarvamTts, parseTtsProfiles } from "./sarvam";
 import { ProviderError, type ChatProvider, type LlmName, type SttProvider, type TtsName, type TtsProvider, type VoiceProviders } from "./types";
 
 type Env = Record<string, string | undefined>;
@@ -96,6 +96,7 @@ export function getProviders(env: Env = process.env): VoiceProviders {
         speaker: env.SARVAM_TTS_SPEAKER?.trim() || undefined,
         speakers: perLanguage,
         maleSpeakers,
+        profiles: parseTtsProfiles(env.SARVAM_TTS_PROFILES),
         pace: ranged(env.SARVAM_TTS_PACE, 0.5, 2),
         temperature: ranged(env.SARVAM_TTS_TEMPERATURE, 0.01, 1),
       })

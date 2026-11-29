@@ -32,15 +32,29 @@ export function createSarvamStt({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
   };
 }
 
-type TtsOptions = Options & { model?: string; speaker?: string; speakers?: Record<string, string>; /** Speakers used when the elder chose the man's voice, per language. A language without one uses the default speaker. */ maleSpeakers?: Record<string, string>; pace?: number; temperature?: number };
+/** A model and the speaker that belongs to it (speaker names differ between bulbul models, so they travel together). */
+export type TtsProfile = { model: string; speaker: string };
+/** "te-IN:female=bulbul:v4-flash/kavitha_te_conversation; te-IN:male=bulbul:v3/shubh" -> { "te-IN:female": {...}, "te-IN:male": {...} }. Malformed entries are ignored. */
+export function parseTtsProfiles(raw: string | undefined): Record<string, TtsProfile> {
+  const out: Record<string, TtsProfile> = {};
+  for (const part of (raw ?? "").split(";")) {
+    const m = /^\s*([a-z]{2}-IN):(female|male)\s*=\s*([\w:.-]+)\/([\w.-]+)\s*$/.exec(part);
+    if (m) out[`${m[1]}:${m[2]}`] = { model: m[3], speaker: m[4] };
+  }
+  return out;
+}
 
-export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, model = DEFAULT_TTS_MODEL, speaker = DEFAULT_TTS_SPEAKER, speakers = {}, maleSpeakers = {}, pace, temperature }: TtsOptions): TtsProvider {
+type TtsOptions = Options & { /** Model and speaker per language and voice ("te-IN:male"); wins over model/speaker/speakers/maleSpeakers. */ profiles?: Record<string, TtsProfile>; model?: string; speaker?: string; speakers?: Record<string, string>; /** Speakers used when the elder chose the man's voice, per language. A language without one uses the default speaker. */ maleSpeakers?: Record<string, string>; pace?: number; temperature?: number };
+
+export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, model = DEFAULT_TTS_MODEL, speaker = DEFAULT_TTS_SPEAKER, speakers = {}, maleSpeakers = {}, profiles = {}, pace, temperature }: TtsOptions): TtsProvider {
   // enable_preprocessing: Sarvam normalises numbers and English words before speaking (its guidance for "112" and Tenglish).
   const common = (text: string, languageCode: string, voice?: "female" | "male", paceFactor?: number) => ({
     text,
     language_code: languageCode,
+    ...(profiles[`${languageCode}:${voice === "male" ? "male" : "female"}`] ?? {
     model,
     speaker: (voice === "male" ? (maleSpeakers[languageCode] ?? (model === DEFAULT_TTS_MODEL ? DEFAULT_MALE_TTS_SPEAKER : undefined)) : undefined) ?? speakers[languageCode] ?? speaker,
+    }),
     ...(typeof pace === "number" || typeof paceFactor === "number" ? { pace: Math.min(1.5, Math.max(0.5, (pace ?? 1) * (paceFactor ?? 1))) } : {}),
     ...(typeof temperature === "number" ? { temperature } : {}),
   });

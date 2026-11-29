@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSarvamStt, createSarvamTts } from "@/server/providers/sarvam";
+import { createSarvamStt, createSarvamTts, parseTtsProfiles } from "@/server/providers/sarvam";
 import { ProviderError } from "@/server/providers/types";
 import { encodeWav16kMono } from "@/lib/wav";
 
@@ -86,6 +86,25 @@ describe("Sarvam voice choice (woman or man)", () => {
     await tts.speak("hi", "te-IN");
     await tts.speak("hi", "en-IN", { voice: "male" });
     expect(calls.map((c) => JSON.parse(String(c.init.body)).speaker)).toEqual(["tarun_te_narration", "kavitha_te_conversation", "kavitha_te_conversation", "aparna_en_companion"]);
+  });
+});
+
+describe("Sarvam per-language, per-voice model profiles", () => {
+  const ok = () => new Response(JSON.stringify({ audios: [Buffer.from("x").toString("base64")] }), { status: 200, headers: { "content-type": "application/json" } });
+  const profiles = parseTtsProfiles("te-IN:female=bulbul:v4-flash/kavitha_te_conversation; te-IN:male=bulbul:v3/shubh; hi-IN:female=bulbul:v4-flash/ritu_hi_conversation; bad; x:y=z");
+  it("parses well-formed entries and ignores the rest", () => {
+    expect(Object.keys(profiles)).toEqual(["te-IN:female", "te-IN:male", "hi-IN:female"]);
+    expect(profiles["te-IN:male"]).toEqual({ model: "bulbul:v3", speaker: "shubh" });
+  });
+  it("sends the profile's model AND speaker together, and falls back to the global setting without one", async () => {
+    const { f, calls } = fakeFetch(ok);
+    const tts = createSarvamTts({ apiKey: "k", fetch: f, profiles });
+    await tts.speak("hi", "te-IN", { voice: "female" });
+    await tts.speak("hi", "te-IN", { voice: "male" });
+    await tts.speak("hi", "hi-IN");
+    await tts.speak("hi", "en-IN");
+    const sent = calls.map((c) => JSON.parse(String(c.init.body)));
+    expect(sent.map((b) => [b.model, b.speaker])).toEqual([["bulbul:v4-flash", "kavitha_te_conversation"], ["bulbul:v3", "shubh"], ["bulbul:v4-flash", "ritu_hi_conversation"], ["bulbul:v3", "ritu"]]);
   });
 });
 
