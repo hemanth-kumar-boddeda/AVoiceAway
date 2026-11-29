@@ -173,8 +173,12 @@ export async function applyProviderReceipt(notificationId: string, status: strin
   if (!n || (n.channel !== "sms" && n.channel !== "call")) return false;
   const update = mapStatus(n.channel, status, extra);
   if (!update) return false;
-  if (update.state === "failed" ? RANK[n.state] >= RANK.delivered || n.state === "failed" : RANK[update.state] <= RANK[n.state]) return false;
-  await setState(db, n.id, n.householdId, update.state, { evidence: update.evidence, lastError: update.error ?? null, nextAttemptAt: null });
+  // The rule is applied INSIDE the UPDATE, not on the row read above: two receipts arriving together (Twilio's "sent" and
+  // "delivered") must never let the older one overwrite the newer after both read "pending".
+  const allowedFrom = (Object.keys(RANK) as Delivery[]).filter((s) => !(update.state === "failed" ? RANK[s] >= RANK.delivered || s === "failed" : RANK[update.state] <= RANK[s]));
+  const moved = await db.update(schema.notifications).set({ state: update.state, evidence: update.evidence, lastError: update.error ?? null, nextAttemptAt: null, updatedAt: new Date() }).where(and(eq(schema.notifications.id, n.id), inArray(schema.notifications.state, allowedFrom))).returning({ id: schema.notifications.id });
+  if (!moved.length) return false;
+  await appendCareEvent(db, { householdId: n.householdId, type: "notification.state", payload: { notificationId: n.id, state: update.state } });
   return true;
 }
 
@@ -318,6 +322,9 @@ export async function elderAlertStatus(actor: SessionUser, language: string, now
   if (!a) return null;
   const notes = await db.select({ state: schema.notifications.state, channel: schema.notifications.channel }).from(schema.notifications).where(eq(schema.notifications.alertId, a.id));
   const live = notes.filter((n) => n.state !== "failed");
-  const view = { state: a.state, acknowledged: a.state === "acknowledged", reached: (live.some((n) => n.state === "delivered" || n.state === "acknowledged") ? "delivered" : live.length ? "app_or_phone_sent" : "none") as "none" | "app_or_phone_sent" | "delivered", noFamilyAlerted: live.length === 0 && a.state !== "acknowledged" };
+  // "I'm trying more people" is only true while a text or call to a family phone is still alive. If every phone row failed
+  // (provider not configured, no number), the elder must not be told more people are being tried.
+  const stillTryingPhones = notes.some((n) => n.channel !== "in_app" && n.state !== "failed");
+  const view = { state: (a.state === "escalated" && !stillTryingPhones ? "open" : a.state) as typeof a.state, acknowledged: a.state === "acknowledged", reached: (live.some((n) => n.state === "delivered" || n.state === "acknowledged") ? "delivered" : live.length ? "app_or_phone_sent" : "none") as "none" | "app_or_phone_sent" | "delivered", noFamilyAlerted: live.length === 0 && a.state !== "acknowledged" };
   return { id: a.id, state: a.state, createdAt: a.createdAt.toISOString(), text: elderAlertLine(asLanguage(language), view), call112: true };
 }

@@ -17,8 +17,11 @@ const HISTORY = /(?<![a-z])(did\s+i|have\s+i|had\s+i|kya\s+maine)(?![a-z])|వ�
 
 export function isMedicationAdviceRequest(transcript: string, namesMedicine: boolean): boolean {
   const t = transcript.normalize("NFC");
-  if (HISTORY.test(t) || !(namesMedicine || MEDICINE_WORD.test(t))) return false;
-  return ASKING.test(t) || INTENT.test(t) || (CHANGE_WORD.test(t) && /[?？]\s*$/.test(t));
+  if (!(namesMedicine || MEDICINE_WORD.test(t))) return false;
+  // Judge sentence by sentence: "Did I take my sugar tablet? Should I take one more?" holds a lookup AND a request for advice.
+  const parts = t.split(/[?？.!।]+\s*/u).filter(Boolean);
+  const endsWithQuestion = /[?？]\s*$/.test(t);
+  return parts.some((p, i) => !HISTORY.test(p) && (ASKING.test(p) || INTENT.test(p) || (CHANGE_WORD.test(p) && endsWithQuestion && i === parts.length - 1)));
 }
 
 // Something the model said that tells the person to take, skip, stop, double or change a medicine.

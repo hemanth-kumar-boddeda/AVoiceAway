@@ -28,7 +28,7 @@ export function parseCare(value: unknown): CareIntent | null {
 const NOT_TAKEN_WORDS = new RegExp(`${NEGATION.source}|le(?:du|dhu)(?![a-z])|nahi(?:n)?(?![a-z])|(?<![a-z])(?:didn'?t|haven'?t|hadn'?t|never)(?![a-z])`, "iu");
 // Not a first-person report of something that happened: a hypothetical, an instruction, or about someone else.
 export const NOT_A_REPORT =
-  /(?<![a-z])(if|what\s+if|suppose|imagine|should\s+i|shall\s+i|when\s+should|remind|he|she|they|his|her|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister))(?![a-z])|ఒకవేళ|ఆయన|ఆవిడ|అతను|ఆమె|वो|उन्होंने|अगर|मान\s+लो|उनकी/iu;
+  /(?<![a-z])(if|what\s+if|suppose|imagine|should\s+i|shall\s+i|when\s+should|remind|he|she|they|his|her|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister)|i'?ll|i\s+will|i\s+am\s+going\s+to|i'?m\s+going\s+to|gonna|plan\s+to|going\s+to\s+take)(?![a-z])|ఒకవేళ|ఆయన|ఆవిడ|అతను|ఆమె|వేసుకుంటా|తీసుకుంటా|వేసుకుందా|वो|उन्होंने|अगर|मान\s+लो|उनकी|लूँगा|लूंगा|लूँगी|लूंगी|लेनी\s+है|लेना\s+है/iu;
 export const QUESTION = /[?？]\s*$|(?<![a-z])(did\s+i|have\s+i|do\s+i|was\s+it|kya\s+maine|maine\s+li\s+kya)(?![a-z])|కదా\s*\?|నేనా|వేసుకున్నానా|తీసుకున్నానా|क्या\s+मैंने|मैंने\s+ली\s+क्या/iu;
 
 // Everyday words for a medicine, as older speakers and speech recognition write them: Telugu మాత్ర/బిళ్ళ/మందు and the

@@ -41,5 +41,20 @@ Sources: [Jeevana home](https://www.jeevana.com/), [FAQ](https://www.jeevana.com
 - They have people, operations, background checks, bookings and, for Papa, millions of visits (its own homepage claim, not verified by us).
 - Saathi is a prototype tested on synthetic speech. No real elder has used it.
 
-## Other voice companions seen in search (company listings only, not tested)
-Saathi AI (Product Hunt; **same name as ours**), JunoDost, Elsy, CareGiver AI (Devpost). These are digital peers. We did not use primary company sites for them, so treat the list as a lead, not an analysis.
+## Digital peers, read from their own pages on 29 Nov 2026
+We read each product's own page or repository. Descriptions are what they say about themselves; we did not use or test them. Two pages could not be read (Devpost and Amazon returned HTTP 403), so CareGiver AI and Alexa Emergency Assist are not compared here.
+
+| | **ElliQ** (Intuition Robotics, US) | **Saathi AI** (same name as ours; HackByte project) | **JunoDost** | **Saathi** (ours) |
+|---|---|---|---|---|
+| What it is | Voice-activated tabletop device with a touchscreen, plus a caregiver app | Hindi-first voice calls over a normal phone; web family dashboard (repository README and Product Hunt listing, April 2026) | Voice-first companion app, free on iOS, Android and web (Product Hunt listing) | Voice-first web app with a family view |
+| Languages stated | None on the pages we read | Hindi and English | "11 languages, including Gujarati and Hindi" | Telugu, Hindi, English, Tenglish, Hinglish |
+| Medicines | "Medication reminders, health and pain tracking"; no verification claim | Not mentioned; reminders can be scheduled | Not mentioned | Records only what was reported; "reported", never "verified"; asks before writing |
+| Emergency | "Not a medical device"; encourages contacting caregivers; no SOS or acknowledgement claim | "Risk detection and escalation"; no detail on who is told or whether anyone acknowledges | Not mentioned | Call 112 one tap; alert to family; a real call with press-1 acknowledgement observed once; not an emergency service |
+| Family sees | Caregiver app notifications about well-being and activity | Dashboard: updates and alerts | "Keeps the family updated" | Timeline, alerts and who acknowledged, each state labelled truthfully |
+| Price shown | None readable | None | Free | Prototype; cost per turn not measured |
+
+**What the pages do not show (not the same as "they do not have it"):** none of the three describes a closed loop from a spoken report, to a confirmed record, to a family call that someone answers and acknowledges, or separate truthful delivery states. We say "not visible on the pages we read", not "nobody does this".
+
+**Honest limits of this comparison.** Company pages are marketing. Saathi AI is a small hackathon repository. Our own claims rest on tests, a small sample of synthetic speech and one real call.
+
+**Positioning.** Saathi is not generic AI companionship. It is conversation to action: what an older person says becomes an accountable family record, in her own language, with safety states that tell the truth.

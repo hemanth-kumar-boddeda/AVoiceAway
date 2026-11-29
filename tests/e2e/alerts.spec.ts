@@ -58,7 +58,8 @@ test("the SOS button raises an alert; the caregiver sees its true state, acknowl
 
   const [row] = await sql`select state, acknowledged_by is not null as by from alerts`;
   expect(row).toEqual({ state: "acknowledged", by: true });
-  const states = await sql`select channel, state from notifications order by channel`;
+  // Only the alert's own notices: a scheduled medicine reminder's "no response" notice may exist at some hours of the day.
+  const states = await sql`select channel, state from notifications where kind = 'alert' and alert_id is not null order by channel`;
   expect(states).toEqual([{ channel: "in_app", state: "acknowledged" }]);
 });
 

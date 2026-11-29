@@ -111,7 +111,15 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
       /(fell|fallen)\s*(down)?.{0,25}(can'?t|cannot|unable\s+to)\s*(get\s*up|move|stand)/iu,
       /పడిపోయ.{0,40}లేవ(లేక|లేను|లేకపోతు)/u,
       /गिर\s*(गई|गया|गयी).{0,30}उठ\s*नहीं/u,
+      // Romanized: the fall and "cannot get up" often arrive as two clauses, so "cannot get up" counts on its own here.
+      /(?<![a-z])uth\s+nahi[n]?\s+pa\s+rah[iae](?![a-z])/iu,
+      /(?<![a-z])(levalekapotunna|levalekunna|levalenu|lewalekapotunna|levalekapothunna)(?![a-z])/iu,
     ],
+  },
+  {
+    // Romanized Telugu "I cannot breathe": the Telugu-script forms are matched above.
+    kind: "breathing",
+    patterns: [/(?<![a-z])(oo?piri|uupiri)\s*(aadatledu|aadatle|aadadam\s+ledu|aadatledhu|aadatlede)(?![a-z])/iu],
   },
 ];
 
@@ -124,6 +132,18 @@ const NOT_NOW_OR_NOT_ME =
   /(?<![a-z])(if|what\s+if|suppose|imagine|in\s+case|yesterday|last\s+(night|week|month|year)|(years?|days?|weeks?|months?)\s+ago|earlier|he|she|they|his|her|their|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister|cousin)|someone|somebody|serial|movie|show|news|story|article|reading|watched|heard)(?![a-z])|నిన్న|గత\s|క్రితం|ఒకవేళ|పక్కింటి|మా\s*(ఆయనకు|ఆవిడకు|అమ్మకు|నాన్నకు)|వాళ్ళకి|వాళ్లకి|అతనికి|ఆమెకు|టీవీ|సినిమా|సీరియల్|अगर|मान\s+लो|मानो|(?<![\p{L}\p{M}])कल(?![\p{L}\p{M}])|पिछले|पहले|पड़ोसी|उन्हें|उनको|उसे|उसको|टीवी|फिल्म|सीरियल|खबर/iu;
 
 const CLAUSE_BREAK = /[.,;:!?।\n]+|\s+(?:but|however|though|kaani|కానీ|కాని|కాకపోతే|లేకపోతే|लेकिन|मगर|परंतु)\s+/iu;
+
+// "It is not going away" means the symptom is still there: these phrases carry a negation word but do not cancel the symptom.
+const STILL_THERE =
+  /(?<![a-z])(not|isn'?t|won'?t|doesn'?t|hasn'?t|haven'?t)\s+(going\s+away|easing|stopping|letting\s+up|getting\s+better|improving|leaving|reducing)(?![a-z])|తగ్గడం\s*లేదు|తగ్గట్లేదు|తగ్గటం\s*లేదు|कम\s+नहीं\s+हो\s+रहा|ठीक\s+नहीं\s+हो\s+रहा|(?<![a-z])(taggatledu|taggadam\s+ledu)(?![a-z])/giu;
+
+// "Since last night" / "कल से" is the past word of a symptom that has lasted until now, not a finished event.
+const LASTED_UNTIL_NOW =
+  /(?<![a-z])(since|from)\s+(last\s+night|last\s+evening|yesterday|this\s+morning|morning)(?![a-z])|నిన్న\s*(నుండి|నుంచి|నుంచీ)|(?<![\p{L}\p{M}])कल\s+(रात\s+)?से(?![\p{L}\p{M}])/giu;
+
+// A fall in one clause and its injury in the next ("I fell in the bathroom, my hip hurts a lot").
+const FELL = /(?<![a-z])(i\s+)?(fell|fallen|slipped\s+and\s+fell|slipped\s+down)(?![a-z])(?!\s+asleep)/iu;
+const INJURY = /(?<![a-z])(hurts?|hurting|pain(ful)?|bleeding|broke|broken|swollen|can'?t\s+(move|get\s+up|stand|walk))(?![a-z])/iu;
 
 const words = (s: string, n: number, fromEnd: boolean) => {
   const w = s.trim().split(/\s+/).filter(Boolean);
@@ -142,18 +162,22 @@ function firstUnnegatedMatch(clause: string, pattern: Pattern): boolean {
     end += rest.index + rest[0].length;
   }
   const before = words(clause.slice(0, m.index), 4, true);
-  const after = words(clause.slice(end), 4, false);
+  const after = words(clause.slice(end).replace(STILL_THERE, " "), 4, false);
   // The matched words themselves may contain a negation ("can't breathe", "सांस नहीं आ रही"): only the neighbours count.
   return !NEGATION.test(before) && !NEGATION.test(after);
 }
 
 export function detectUrgent(text: string): UrgentResult {
   const normalised = text.normalize("NFC").toLowerCase().replace(/[’‘`]/g, "'");
-  for (const clause of normalised.split(CLAUSE_BREAK)) {
+  const clauses = normalised.split(CLAUSE_BREAK).map((c) => c.replace(LASTED_UNTIL_NOW, " "));
+  for (const [i, clause] of clauses.entries()) {
     if (!clause || NOT_NOW_OR_NOT_ME.test(clause)) continue;
     for (const rule of RULES) {
       if (rule.patterns.some((p) => firstUnnegatedMatch(clause, p))) return { urgent: true, kind: rule.kind };
     }
+    // "I fell in the bathroom, my hip hurts a lot": the fall and the injury arrive in separate clauses.
+    const next = clauses[i + 1];
+    if (next && FELL.test(clause) && INJURY.test(next) && !NOT_NOW_OR_NOT_ME.test(next) && !NEGATION.test(next)) return { urgent: true, kind: "fall" };
   }
   return { urgent: false };
 }

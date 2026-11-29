@@ -76,7 +76,8 @@ export async function redeemInvite(input: { code: string; deviceLabel: string; d
       householdId: invite.householdId,
       actorUserId: userId,
       type: "device.paired",
-      payload: { role: invite.role, sessionId: session.sessionId },
+      // Who made the invite is recorded: an elder session minted by a caregiver is a known limit of invite pairing (no identity check), so it must be traceable.
+      payload: { role: invite.role, sessionId: session.sessionId, invitedBy: invite.createdBy },
     });
     return { ...session, role: invite.role };
   });

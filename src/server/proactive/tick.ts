@@ -17,16 +17,27 @@ export const markSchedulerRunning = () => void (state.running = true);
 export async function runTick(opts: { telephony?: Telephony; now?: Date } = {}) {
   const now = opts.now ?? new Date();
   const telephony = opts.telephony ?? telephonyFromEnv();
-  try {
-    const prompts = await materializePrompts(now);
-    const settled = await settlePrompts(now);
-    const escalation = await escalateDue(now);
-    const sent = await dispatchDue(telephony, now);
-    state.lastTickAt = now.toISOString();
-    state.lastError = null;
-    return { prompts, settled, escalation, sent };
-  } catch (err) {
-    state.lastError = err instanceof Error ? err.message.slice(0, 200) : "tick failed";
-    throw err;
+  // Each step runs on its own: a failure in reminders must never stop alert escalation or sending. The first error is
+  // still reported (state.lastError) and rethrown after every step has had its turn.
+  const errors: unknown[] = [];
+  const step = async <T>(fn: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await fn();
+    } catch (err) {
+      errors.push(err);
+      return null;
+    }
+  };
+  const prompts = await step(() => materializePrompts(now));
+  const settled = await step(() => settlePrompts(now));
+  const escalation = await step(() => escalateDue(now));
+  const sent = await step(() => dispatchDue(telephony, now));
+  if (errors.length) {
+    const first = errors[0];
+    state.lastError = first instanceof Error ? first.message.slice(0, 200) : "tick failed";
+    throw first;
   }
+  state.lastTickAt = now.toISOString();
+  state.lastError = null;
+  return { prompts: prompts!, settled: settled!, escalation: escalation!, sent: sent! }; // no errors above, so every step returned
 }

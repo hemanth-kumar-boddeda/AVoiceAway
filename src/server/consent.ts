@@ -61,7 +61,7 @@ export async function setConsent(actor: SessionUser, granted: boolean) {
       householdId: actor.householdId,
       actorUserId: actor.userId,
       type: granted ? "consent.granted" : "consent.revoked",
-      payload: { kind: CARE_SHARING_CONSENT.kind, textVersion: CARE_SHARING_CONSENT.textVersion },
+      payload: { kind: CARE_SHARING_CONSENT.kind, textVersion: CARE_SHARING_CONSENT.textVersion, sessionId: actor.sessionId },
     });
   });
 }
