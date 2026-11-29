@@ -11,6 +11,8 @@ const COOKIE = "avoiceaway_gate";
 export function middleware(req: NextRequest) {
   const token = process.env.ACCESS_GATE_TOKEN?.trim();
   if (!token) return NextResponse.next();
+  // Twilio cannot carry the cookie. These three routes authenticate themselves (per-call HMAC token and/or Twilio signature, 403 otherwise).
+  if (req.nextUrl.pathname === "/api/telephony/twiml" || req.nextUrl.pathname === "/api/telephony/gather" || req.nextUrl.pathname === "/api/telephony/status" || req.nextUrl.pathname === "/api/telephony/audio") return NextResponse.next();
   if (req.cookies.get(COOKIE)?.value === token) return NextResponse.next();
   if (req.nextUrl.searchParams.get("k") === token) {
     const clean = req.nextUrl.clone();

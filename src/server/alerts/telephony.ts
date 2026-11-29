@@ -32,8 +32,10 @@ export const E164 = /^\+[1-9]\d{7,14}$/;
 const xml = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
 
 /** What the person hears when the call is answered. Press 1 = "I have seen this", which acknowledges the alert. */
-export function callTwiml(text: string, language: string, gatherUrl: string | null): string {
+export function callTwiml(text: string, language: string, gatherUrl: string | null, playUrl: string | null = null): string {
   const say = (t: string) => `<Say language="${xml(language)}">${xml(t)}</Say>`;
+  // Regional audio (Telugu has no Twilio voice): the clip already contains the "press 1" sentence. If Twilio cannot fetch it, the call ends quietly rather than speaking the wrong language.
+  if (playUrl && gatherUrl) return `<Response><Gather numDigits="1" timeout="10" action="${xml(gatherUrl)}"><Play>${xml(playUrl)}</Play></Gather><Play>${xml(playUrl)}</Play></Response>`;
   if (!gatherUrl) return `<Response>${say(text)}${say(text)}</Response>`;
   return `<Response><Gather numDigits="1" timeout="8" action="${xml(gatherUrl)}">${say(text)}${say("Press 1 to say you have seen this alert.")}</Gather>${say(text)}</Response>`;
 }

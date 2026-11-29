@@ -107,4 +107,11 @@ Same internal equal-weight rubric, same script (`score-project.py`). Judging-int
 
 **Remaining deductions that no code change fixes:** no recorded demo (Demo, Pitch), no Wispr Flow evidence (Sponsor, 7 points), no real users (Impact), no physical-device acceptance (UX, Reliability). Recovering the first two needs about an hour of the owner's real work tonight; nothing else here is worth building before the deadline.
 
+### Update, 1 Dec 2026 (after the telephony, moments and stage-layout work)
+**Score not changed: 65.5 / 100.** The brief asks to re-score only on genuine new evidence. What is new is code and automated results, not live results, so no points are added.
+
+New and tested by automation only: the access gate now lets Twilio's four self-authenticating callbacks through (unit-tested, 401 for everything else); a synthetic household can ring only numbers on `TELEPHONY_AUTHORIZED_NUMBERS` (integration-tested, fail closed); a Telugu call plays a Sarvam audio clip in a press-1 Gather (TwiML unit-tested, **never heard on a real call**); the tunnel script now stops the app, opens ngrok against nothing, and restarts the app with the gate on, so no configuration change happens behind an open tunnel (syntax-checked, **not run**); the family phone shows "Little moments"; the stage keeps the bottom-right corner free for the presenter camera. Checks: 665 unit, 319 integration, 53 end to end, all passing.
+
+**Not done and not claimed:** a real call to the authorized number; the end-to-end spoken acknowledgement and three-screen update with a real Twilio callback; hands-free correction, interruption and goodbye on a physical phone; persistent memory across paired sessions on a physical phone; a new moment type extracted from stories (the existing wellness labels are re-labelled, not re-extracted, so wedding or missing-granddaughter stories are **not** verified to appear); orb state redesign (unchanged); Design DNA, Genjutsu Cast and GSAP were not used because their provenance was not verified and the existing work did not need them; no recording; no Wispr Flow evidence.
+
 **Submission readiness: NOT READY.** Blockers: video, physical-device acceptance, public repository and license decision, Wispr Flow evidence decision, dashboard fields (video limit, repo rules). Nothing is pushed, deployed or submitted.

@@ -64,6 +64,8 @@ services:
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       TELEPHONY_ALLOW_SYNTHETIC: ${TELEPHONY_ALLOW_SYNTHETIC:-}
+      # Comma-separated E.164 numbers that may ever be rung. Empty = a demonstration household can ring nobody, even with synthetic calling on.
+      TELEPHONY_AUTHORIZED_NUMBERS: ${TELEPHONY_AUTHORIZED_NUMBERS:-}
       # "url": trial accounts refuse inline TwiML, so calls carry a URL and Twilio fetches the words from /api/telephony/twiml.
       TWILIO_TWIML_MODE: ${TWILIO_TWIML_MODE:-}
       CRON_SECRET: ${CRON_SECRET:-}

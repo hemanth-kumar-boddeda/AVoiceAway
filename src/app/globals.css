@@ -1352,3 +1352,14 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .persona-name{font-size:clamp(1.9rem,8vw,2.4rem)}
 .persona-age b{font-size:1.5rem}
 .app:has(.persona) .greet{display:none}
+
+/* Caregiver: a small moment, in the elder's words, with a plain lead. */
+.vc-moment{margin:0;display:flex;flex-direction:column}
+.vc-moment small{font:600 .78rem var(--sans);color:var(--ink-soft)}
+.vc-moment span{font:700 1.25rem/1.25 var(--serif);letter-spacing:-.01em;color:var(--ink)}
+
+/* Presenter camera: the bottom-right corner of /experience is kept empty (the loop strip stops short of it). The dashed guide shows only while controls are visible. */
+.xp-loop{padding-right:260px}
+.xp::after{content:"Presenter camera";position:fixed;right:16px;bottom:14px;width:232px;height:130px;border:1.5px dashed rgb(43 16 48/.3);border-radius:14px;display:grid;place-items:end center;padding-bottom:6px;font:600 .72rem var(--sans);color:rgb(43 16 48/.45);pointer-events:none}
+.xp[data-clean="true"]::after{display:none}
+@media (max-width:900px){.xp-loop{padding-right:0}.xp::after{display:none}}

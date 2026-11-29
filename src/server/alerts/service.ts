@@ -117,7 +117,35 @@ export async function callTwimlFor(notificationId: string, baseUrl: string, auth
     if (!a || a.state === "acknowledged" || a.state === "closed") return `<Response><Say language="en-IN">This alert has already been handled. Thank you.</Say></Response>`;
   }
   const text = await familyText(db, { household_id: n.householdId, alert_id: n.alertId, prompt_id: n.promptId, kind: n.kind }, language);
-  return callTwiml(text, spoken, `${baseUrl}/api/telephony/gather?n=${n.id}&t=${twimlToken(authToken, n.id)}`);
+  const t = twimlToken(authToken, n.id);
+  // Telugu has no Twilio voice: the call plays Sarvam audio of the same words (fetched, token-protected, charged to the speech budget).
+  const play = language === "te-IN" && process.env.SARVAM_API_KEY?.trim() ? `${baseUrl}/api/telephony/audio?n=${n.id}&t=${t}` : null;
+  return callTwiml(text, spoken, `${baseUrl}/api/telephony/gather?n=${n.id}&t=${t}`, play);
+}
+
+const PRESS_ONE = { "te-IN": "చూశారని చెప్పడానికి ఒకటి నొక్కండి.", "hi-IN": "देखा है, यह बताने के लिए एक दबाइए।", "en-IN": "Press 1 to say you have seen this." } as const;
+
+/** The words of the Telugu call clip: the family message plus the press-1 sentence, rebuilt from the database like the TwiML. Null when the call is not ours or already moot. */
+export async function callAudioFor(notificationId: string): Promise<{ text: string; language: "te-IN" | "hi-IN" | "en-IN" } | null> {
+  const db = getDb();
+  const [n] = await db.select().from(schema.notifications).where(eq(schema.notifications.id, notificationId));
+  if (!n || n.channel !== "call" || n.state === "failed") return null;
+  const [who] = await db.select({ language: schema.users.preferredLanguage }).from(schema.users).where(and(eq(schema.users.id, n.recipientUserId), eq(schema.users.householdId, n.householdId)));
+  const language = asLanguage(who?.language);
+  if (n.alertId) {
+    const [a] = await db.select({ state: schema.alerts.state }).from(schema.alerts).where(and(eq(schema.alerts.id, n.alertId), eq(schema.alerts.householdId, n.householdId)));
+    if (!a || a.state === "acknowledged" || a.state === "closed") return null;
+  }
+  const text = await familyText(db, { household_id: n.householdId, alert_id: n.alertId, prompt_id: n.promptId, kind: n.kind }, language);
+  return { text: `${text} ${PRESS_ONE[language]}`, language };
+}
+
+/** Numbers that may ring. A demonstration household may only ring a number listed in TELEPHONY_AUTHORIZED_NUMBERS (comma separated, E.164). */
+export async function numberAuthorized(db: Db | Tx, householdId: string, phone: string, env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  const list = (env.TELEPHONY_AUTHORIZED_NUMBERS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (list.length) return list.includes(phone);
+  const [h] = await db.select({ demo: schema.households.isSyntheticDemo }).from(schema.households).where(eq(schema.households.id, householdId));
+  return !h?.demo;
 }
 
 /**
@@ -144,6 +172,7 @@ export async function dispatchDue(telephony: Telephony, now = new Date(), env: R
     }
     if (!who?.phone || !E164.test(who.phone)) { await fail("no_phone_number"); continue; }
     if (!(await telephonyAllowed(db, n.household_id, env))) { await fail("blocked_synthetic_household"); continue; }
+    if (n.channel === "call" || n.channel === "sms") if (!(await numberAuthorized(db, n.household_id, who.phone, env))) { await fail("number_not_authorized"); continue; }
     if (!telephony.configured) { await fail("provider_not_configured"); continue; }
     const language = asLanguage(who.language);
     const text = await familyText(db, n, language);

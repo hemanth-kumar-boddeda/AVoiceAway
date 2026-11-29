@@ -55,7 +55,7 @@ describe("a garbled but credible emergency", () => {
     await raiseAlert({ householdId: elder.householdId, elderId: elder.userId, source: "spoken", urgentKind: "chest", uncertain: true, now: T0 });
     const sent: string[] = [];
     const tel: Telephony = { configured: true, receipts: false, send: async (m) => (sent.push(m.text), { providerRef: "SM1" }) };
-    await dispatchDue(tel, T0, { TELEPHONY_ALLOW_SYNTHETIC: "1" });
+    await dispatchDue(tel, T0, { TELEPHONY_ALLOW_SYNTHETIC: "1", TELEPHONY_AUTHORIZED_NUMBERS: "+919876500001" });
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatch(/unclear|not sure/i);
     expect(sent[0]).not.toMatch(/help is (coming|on the way)/i);

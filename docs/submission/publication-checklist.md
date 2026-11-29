@@ -29,7 +29,7 @@
 | Demo video, 3:00 or less, YouTube public or unlisted | **NOT DONE**: script ready, needs your recording |
 | Text-readable PDF, 10 MB or less | DONE: 13 pages, about 129 KB, text-extractable |
 | PDF content: problem, users, sourced market size, dependencies/cost/outage plan, launch plan, actual tests, proposed pilot | DONE |
-| Tests (1 Dec, on db41969 plus panel changes) | 1,033 checks, all passing: 662 unit, 318 integration, 53 end to end. The scheduler end-to-end test failed once on 29 Nov about 21:40 IST; not reproduced, cause unproven; it now asserts its own slot. Typecheck clean, lint 0 errors |
+| Tests (1 Dec, on db41969 plus panel changes) | 1,037 checks, all passing: 665 unit, 319 integration, 53 end to end. The scheduler end-to-end test failed once on 29 Nov about 21:40 IST; not reproduced, cause unproven; it now asserts its own slot. Typecheck clean, lint 0 errors |
 | Security incident (30 Nov) | Gate was off for about 10 minutes behind an open tunnel; Twilio variables were also set. Fixed with `scripts/tunnel.mjs`. Twilio call and message logs checked read-only on 30 Nov: 0 calls, 0 messages since 29 Nov. See `security-incident-2026-11-30.md` |
 | Wispr Flow evidence | None recorded, none claimed. The event page describes Round 2 as "built by voice"; if the owner really built by dictating with Wispr Flow, log it in `wispr-flow-evidence.md` with dates and a recording. Otherwise say nothing beyond the event name |
 | Final judge review | `FINAL-JUDGE-REVIEW.md`: internal rubric 62.7 of 100 (not an official score) |

@@ -15,6 +15,9 @@ type Gate = null | "consent" | "signed_out";
 const SLOT_LABEL: Record<string, string> = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" };
 const KIND_LABEL: Record<WellnessItem["kind"], string> = { symptom: "Symptom", mood: "Mood", meal: "Meal", sleep: "Sleep", activity: "Activity" };
 
+// What the elder said, in the elder's own short words; the lead only says which kind of thing it was. No emotion is ever inferred.
+const KIND_LEAD: Record<WellnessItem["kind"], string> = { symptom: "Mentioned feeling", mood: "Said they feel", meal: "Had", sleep: "Sleep", activity: "Did" };
+
 function ago(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
   if (s < 3) return "just now";
@@ -213,7 +216,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
 
           <div className="cg-cols">
             <section aria-labelledby="wellness-heading">
-              <h2 id="wellness-heading" className="group-title mb-3">Mentioned to AVoiceAway</h2>
+              <h2 id="wellness-heading" className="group-title mb-3">Little moments</h2>
               {data.wellness === null ? (
                 <p className="muted" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
               ) : data.wellness.length === 0 ? (
@@ -223,7 +226,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
                   {data.wellness.map((w) => (
                     <li key={w.id}>
                       <time className="font-bold tabular-nums">{w.timeText}</time>
-                      <p className="text-lg font-semibold"><span lang="und">{w.label}</span> <span className="chip">{KIND_LABEL[w.kind]}</span></p>
+                      <p className="vc-moment"><small>{KIND_LEAD[w.kind]}</small><span lang="und">{w.label}</span></p>
                     </li>
                   ))}
                 </ol>

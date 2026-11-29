@@ -116,5 +116,8 @@ export async function startExperience(label: string) {
   const caregiver = (await resolveSession(demo.token))!;
   const { code } = await createInvite(caregiver, "elder");
   const elder = await redeemInvite({ code, deviceLabel: `${label} (elder panel)` });
+  // Only when the owner authorized a demonstration number (TELEPHONY_AUTHORIZED_NUMBERS), the family phone of this synthetic household is that number.
+  const authorized = (process.env.TELEPHONY_AUTHORIZED_NUMBERS ?? "").split(",")[0]?.trim();
+  if (authorized) await getDb().update(schema.users).set({ phone: authorized }).where(eq(schema.users.id, caregiver.userId));
   return { caregiverToken: demo.token, elderToken: elder.token };
 }
