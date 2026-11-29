@@ -11,6 +11,9 @@ import { proactiveEnabled } from "@/server/proactive/scheduler";
 import { getMyDay } from "@/server/care/my-day";
 import { AlertsPanel } from "./alerts-panel";
 import { MyDayPanel } from "./my-day";
+import { MemoryPanel } from "./memory-panel";
+import { listMemories } from "@/server/care/memory";
+import { getDb } from "@/server/db";
 import { EmergencyBar } from "./emergency-bar";
 import { Onboarding } from "./onboarding";
 import { LangSwitch } from "./lang-switch";
@@ -25,7 +28,7 @@ export default async function ElderPage() {
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
   // Independent reads run together (vercel-react-best-practices: async-parallel).
-  const [overview, sharing, persona, setup, lang, proactiveOn, day] = await Promise.all([
+  const [overview, sharing, persona, setup, lang, proactiveOn, day, memories] = await Promise.all([
     getHouseholdOverview(user),
     getSharing(user.householdId),
     getPersona(user.userId),
@@ -33,6 +36,7 @@ export default async function ElderPage() {
     getUiLanguage(user.userId),
     proactiveEnabled(user.userId),
     getMyDay(user),
+    listMemories(getDb(), user.userId),
   ]);
   const w = words(lang);
   const providers = providerStatus();
@@ -51,6 +55,8 @@ export default async function ElderPage() {
       <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} lang={lang} />
 
       <MyDayPanel day={day} lang={lang} />
+
+      <MemoryPanel items={memories} lang={lang} />
 
       <AlertsPanel proactiveOn={proactiveOn} lang={lang} />
 

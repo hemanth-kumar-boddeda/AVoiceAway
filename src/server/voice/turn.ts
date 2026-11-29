@@ -16,6 +16,7 @@ import { removeSaveClaims } from "@/server/care/claims";
 import { phrases } from "@/server/care/phrases";
 import { givesMedicationDirective, isMedicationAdviceRequest, noMedicineAdvice } from "@/server/care/advice";
 import { loadMedications, mentionsMedication } from "@/server/care/medications";
+import { isMemoryRequest, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
 import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
 import { telephonyFromEnv } from "@/server/alerts/telephony";
@@ -185,6 +186,11 @@ export async function runVoiceTurn(args: {
       confirmed = true;
       carePlan = await planConfirmation(careCtx, pending, answer);
       ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (pending && answer && pending.kind === "memory") {
+      // A plain yes or no to "shall I remember / forget ...?": handled from the stored proposal, no model call.
+      confirmed = true;
+      carePlan = await planMemoryConfirmation(careCtx, pending, answer);
+      ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (emergencyAnswer === "no") {
       carePlan = { reply: { text: urgentQuestionNo(careLanguage), mode: "comfort", emotion: "calm" }, outcome: { kind: "ignored", detail: { reason: "emergency_check_declined" } } };
       ({ text: reply, mode, emotion } = carePlan.reply!);
@@ -199,6 +205,10 @@ export async function runVoiceTurn(args: {
         },
       };
       ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (isMemoryRequest(transcript)) {
+      // Remember, list or forget what the elder chose to share: closed list, health refused, every change waits for a yes.
+      carePlan = await planMemoryRequest(careCtx, transcript, providers.chat, signal);
+      ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (isMedicationAdviceRequest(transcript, named)) {
       // Whether to take, skip or change a medicine is never AVoiceAway's to say: fixed answer, no model call.
       carePlan = { reply: { text: noMedicineAdvice(careLanguage), mode: "continue", emotion: "soft" }, outcome: { kind: "advice_declined" } };
@@ -207,7 +217,7 @@ export async function runVoiceTurn(args: {
     const history = await loadHistory(actor.userId);
     const t1 = performance.now();
     const raw = await providers.chat.reply({
-      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx), persona }),
+      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx), persona, memory: await memoryPromptLines(db, actor.userId) }),
       messages: [...history, { role: "user", content: `${transcript}
 
 ${replyDirective(language)}` }],

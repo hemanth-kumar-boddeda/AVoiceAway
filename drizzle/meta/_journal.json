@@ -71,6 +71,13 @@
       "when": 1795870139803,
       "tag": "0009_alert_uncertain",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795927819055,
+      "tag": "0010_elder_memories",
+      "breakpoints": true
     }
   ]
 }

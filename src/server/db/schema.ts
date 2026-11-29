@@ -226,6 +226,26 @@ export const wellnessEvents = pgTable(
   ],
 );
 
+// What the elder asked AVoiceAway to remember (family names, preferred name, language, upcoming visits, everyday routines),
+// each confirmed aloud first. Never medical details and never raw conversation. Private to the elder: caregivers do not see it.
+export const elderMemories = pgTable(
+  "elder_memories",
+  {
+    id: id(),
+    householdId: uuid("household_id").notNull(),
+    elderId: uuid("elder_id").notNull(),
+    kind: text("kind").notNull(), // family | preferred_name | language | visit | routine
+    label: text("label").notNull(), // "daughter", "Sunday visit", "morning walk"
+    value: text("value").notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"),
+    uniqueIndex("memories_elder_kind_label_uq").on(t.elderId, t.kind, t.label),
+  ],
+);
+
 // A care action AVoiceAway has PROPOSED and the elder has not yet confirmed. Nothing here is a care record: a medication
 // report exists only after the elder says yes. At most one open proposal per elder; it expires on its own.
 export const pendingCareActions = pgTable(

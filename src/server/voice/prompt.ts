@@ -17,7 +17,7 @@ const givenName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim() 
  */
 export type CarePromptContext = { medLines: string[]; reportLines: string[]; wellnessLines: string[] };
 
-export function buildSystemPrompt({ elderName, language, firstTurn = false, care, persona: chosen }: { elderName: string; language: VoiceLanguage | null; firstTurn?: boolean; care?: CarePromptContext; persona?: Partial<Persona> }) {
+export function buildSystemPrompt({ elderName, language, firstTurn = false, care, persona: chosen, memory = [] }: { elderName: string; language: VoiceLanguage | null; firstTurn?: boolean; care?: CarePromptContext; persona?: Partial<Persona>; /** Things the elder asked to be remembered; empty unless their memory consent is active. */ memory?: string[] }) {
   const persona: Persona = { ...DEFAULT_PERSONA, ...chosen };
   const name = givenName(elderName);
   const detected = language ? `That message was detected as ${LANGUAGE_NAMES[language]}.` : "The language of that message was not detected, so use the language it is written in.";
@@ -80,6 +80,9 @@ export function buildSystemPrompt({ elderName, language, firstTurn = false, care
     "5. Telling you about medicine, a meal, sleep or how they feel: respond naturally and warmly, as a friend would. Records are made by the system (see CARE NOTES), never by you: do not say you saved, noted, recorded, informed or notified anyone, and do not say or imply that anything is checked or verified; it is only what they tell you. If they ask to tell a family member, say you cannot do that yet.",
     "",
     ...careSection(care),
+    ...(memory.length
+      ? ["WHAT THEY ASKED YOU TO REMEMBER (their own words; use naturally, for example a family member's name, never list them, never add to them yourself):", ...memory.map((m) => `- ${m}`), ""]
+      : []),
     "NEVER",
     "- Diagnose, name an illness, say or suggest what causes a symptom, or link a symptom to a medicine (never \"maybe the tablet is making you tired\").",
     "- Advise a dose, or tell them to start, stop, skip or change a medicine.",
