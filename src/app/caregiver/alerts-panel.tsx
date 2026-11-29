@@ -81,9 +81,9 @@ export function AlertsPanel() {
 
   const t = data?.telephony;
   return (
-    <section className="card flex flex-col gap-3" aria-labelledby="alerts-heading" data-testid="alerts-panel">
-      <h2 id="alerts-heading" className="text-lg font-bold">Alerts</h2>
-      {error && <p role="alert" className="text-amber-900" data-testid="alerts-stale">{error}</p>}
+    <section className="flex flex-col gap-3" aria-labelledby="alerts-heading" data-testid="alerts-panel">
+      <h2 id="alerts-heading" className="group-title">Alerts</h2>
+      {error && <p role="alert" style={{ color: "var(--warn-ink)" }} data-testid="alerts-stale">{error}</p>}
       {data && data.alerts.length === 0 && <p data-testid="no-alerts">No alerts in the last 24 hours.</p>}
       <p className="muted text-sm" data-testid="reminder-disclosure">
         Medicine reminders and check-ins reach your family member only while AVoiceAway is open on their phone. There is no push notification yet. If they have not answered, you are told here.
@@ -91,12 +91,12 @@ export function AlertsPanel() {
       {data?.alerts.map((a) => {
         const live = a.state === "open" || a.state === "escalated";
         return (
-          <article key={a.id} className="rounded-2xl border-2 p-4" style={{ borderColor: live ? "var(--danger)" : "var(--line)", background: live ? "var(--live-bg)" : undefined }} data-testid="alert" data-state={a.state}>
+          <article key={a.id} className="rounded-3xl border-2 p-4" style={{ borderColor: live ? "var(--danger)" : "var(--line)", background: live ? "var(--live-bg)" : undefined }} data-testid="alert" data-state={a.state}>
             <p className="text-lg font-bold" data-testid="alert-title">
               {a.source === "sos_button" ? "Pressed the alert button" : a.uncertain ? "Possible emergency heard by voice (speech was unclear, not confirmed)" : "Asked for urgent help by voice"}
               {a.state === "closed" && " (the elder says it was a false alarm; still worth a call)"}
             </p>
-            <p className="text-sm text-stone-700">{new Date(a.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>
+            <p className="text-sm muted">{new Date(a.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>
             {a.state === "acknowledged" && <p data-testid="alert-acked">{a.acknowledgedBy ?? "A family member"} saw this alert. That does not mean help is on the way.</p>}
             {a.state === "escalated" && <p className="font-semibold">Nobody has acknowledged yet. Phone calls are being tried.</p>}
             {a.unreached && <p className="font-semibold text-red-900" data-testid="alert-unreached">No one has acknowledged this alert after 10 minutes. Please call them now.</p>}
@@ -113,23 +113,23 @@ export function AlertsPanel() {
             {live && (
               <button type="button" className="btn-primary mt-2 w-full" onClick={() => void acknowledge(a.id)} data-testid="ack">I have seen this alert</button>
             )}
-            <p className="mt-1 text-sm text-stone-700">AVoiceAway cannot call emergency services. If you cannot reach them, call 112.</p>
+            <p className="mt-1 text-sm muted">AVoiceAway cannot call emergency services. If you cannot reach them, call 112.</p>
           </article>
         );
       })}
 
-      <details className="border-t border-stone-300 pt-3" data-testid="phone-details">
+      <details className="border-t pt-3" style={{ borderColor: "var(--line)" }} data-testid="phone-details">
         <summary className="cursor-pointer py-2 text-lg font-semibold">Text and call alerts: your phone number</summary>
         <div className="flex flex-col gap-2 pt-2">
         <label className="font-semibold" htmlFor="my-phone">Your phone number for text and call alerts</label>
-        <input id="my-phone" data-testid="phone-input" className="rounded-xl border border-stone-400 p-3 text-lg" placeholder="+919876543210" defaultValue={data?.myPhone ?? ""} onChange={(e) => setPhone(e.target.value)} key={data?.myPhone ?? "none"} />
+        <input id="my-phone" data-testid="phone-input" className="field text-lg" placeholder="+919876543210" defaultValue={data?.myPhone ?? ""} onChange={(e) => setPhone(e.target.value)} key={data?.myPhone ?? "none"} />
         <div className="flex gap-2">
           <button type="button" className="btn-secondary" onClick={() => void savePhone(phone || data?.myPhone || null)} data-testid="phone-save">Save number</button>
           {data?.myPhone && <button type="button" className="btn-secondary" onClick={() => void savePhone(null)}>Remove</button>}
         </div>
         {phoneNote && <p role="status" data-testid="phone-note">{phoneNote}</p>}
         {t && (
-          <p className="text-sm text-stone-700" data-testid="telephony-note">
+          <p className="text-sm muted" data-testid="telephony-note">
             {!t.configured
               ? "Text and call alerts are not set up on this server, so only in-app alerts can be delivered."
               : !t.allowedForThisHousehold

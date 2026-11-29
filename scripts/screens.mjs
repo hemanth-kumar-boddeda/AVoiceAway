@@ -49,22 +49,23 @@ for (const vp of [...PHONES, DESKTOP]) {
   await e.close();
 }
 
-// Finish onboarding, add a memory, then capture the everyday elder screens.
+// Finish onboarding, add a memory, then capture the everyday elder screens (home plus each secondary screen) and the caregiver.
 const [elder] = await sql`select id, household_id from users where role = 'elder' limit 1`;
 await el.request.post(`${BASE}/api/elder/setup`, { headers: origin, data: { onboarded: true, language: "en-IN" } });
 await sql`insert into elder_memories (household_id, elder_id, kind, label, value) values (${elder.household_id}, ${elder.id}, 'family', 'daughter', 'Priya'), (${elder.household_id}, ${elder.id}, 'visit', 'Ravi visit', 'Ravi is coming on Sunday')`;
+const SCREENS = [["04-elder-home", "/elder"], ["05-elder-menu", "/elder/more"], ["06-elder-my-day", "/elder/day"], ["07-elder-memory", "/elder/memory"], ["08-elder-voice", "/elder/voice"], ["09-elder-sharing", "/elder/sharing"], ["10-elder-settings", "/elder/settings"]];
 for (const vp of [...PHONES, DESKTOP]) {
-  const e = await page(await el.cookies(), vp, { permissions: ["microphone"] });
-  await e.goto(`${BASE}/elder`);
-  await shot(e, `${vp.name}-04-elder-voice-first-view`, false);
-  await shot(e, `${vp.name}-05-elder-full-my-day-memory-settings`);
-  await e.getByTestId("memory-panel").scrollIntoViewIfNeeded().catch(() => {});
-  await shot(e, `${vp.name}-06-elder-memory-in-view`, false);
-  await e.close();
+  for (const [name, path] of SCREENS) {
+    if (vp.name === "desktop" && !["04-elder-home", "06-elder-my-day"].includes(name)) continue;
+    const e = await page(await el.cookies(), vp, { permissions: ["microphone"] });
+    await e.goto(`${BASE}${path}`);
+    await shot(e, `${vp.name}-${name}`, false);
+    await e.close();
+  }
   const c = await page(await cg.cookies(), vp);
   await c.goto(`${BASE}/caregiver`);
-  await shot(c, `${vp.name}-07-caregiver-dashboard-first-view`, false);
-  await shot(c, `${vp.name}-08-caregiver-dashboard-full`);
+  await shot(c, `${vp.name}-20-caregiver-dashboard-first-view`, false);
+  await shot(c, `${vp.name}-21-caregiver-dashboard-full`);
   await c.close();
 }
 // Emergency: the confirmation step, then the alert-sent state (synthetic household: nobody real is contacted).
@@ -73,13 +74,13 @@ for (const vp of [...PHONES, DESKTOP]) {
   const e = await page(await el.cookies(), PHONES[1]);
   await e.goto(`${BASE}/elder`);
   await e.getByTestId("sos").click();
-  await shot(e, "390-11-elder-emergency-confirm", false);
+  await shot(e, "390-30-elder-emergency-confirm", false);
   await e.getByTestId("sos-yes").click();
   await e.getByTestId("alert-status").waitFor();
-  await shot(e, "390-12-elder-emergency-alert-sent", false);
+  await shot(e, "390-31-elder-emergency-alert-sent", false);
   const c = await page(await cg.cookies(), PHONES[1]);
   await c.goto(`${BASE}/caregiver`);
-  await shot(c, "390-13-caregiver-sees-alert", false);
+  await shot(c, "390-32-caregiver-sees-alert", false);
   await e.close();
   await c.close();
 }
@@ -88,8 +89,7 @@ for (const [lang, tag] of [["hi-IN", "hindi"], ["te-IN", "telugu"]]) {
   await el.request.post(`${BASE}/api/elder/setup`, { headers: origin, data: { language: lang } });
   const e = await page(await el.cookies(), PHONES[1]);
   await e.goto(`${BASE}/elder`);
-  await shot(e, `390-09-elder-${tag}-first-view`, false);
-  await shot(e, `390-10-elder-${tag}-full`);
+  await shot(e, `390-40-elder-${tag}-home`, false);
   await e.close();
 }
 await browser.close();

@@ -21,8 +21,8 @@ export function MemoryPanel({ items, lang }: { items: { id: string; label: strin
   }
 
   return (
-    <section className="card flex flex-col gap-3" aria-labelledby="memory-heading" lang={lang} data-testid="memory-panel">
-      <h2 id="memory-heading" className="text-lg font-bold">{w.memHeading}</h2>
+    <section className="flex flex-col gap-3" aria-labelledby="memory-heading" lang={lang} data-testid="memory-panel">
+      <h2 id="memory-heading" className="sr-only">{w.memHeading}</h2>
       {items.length === 0 ? (
         <p data-testid="memory-empty">{w.memEmpty}</p>
       ) : (

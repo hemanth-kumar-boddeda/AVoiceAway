@@ -1,5 +1,6 @@
 import { createAnthropicChat } from "./anthropic";
 import { consumeRateLimit } from "@/server/rate-limit";
+import { budgetedStt, budgetedTts } from "@/server/voice/budget";
 import { createElevenLabsTts } from "./elevenlabs";
 import { createGeminiChat } from "./gemini";
 import { createSarvamStt, createSarvamTts } from "./sarvam";
@@ -111,5 +112,7 @@ export function getProviders(env: Env = process.env): VoiceProviders {
     const name: LlmName = env.LLM_PROVIDER?.trim().toLowerCase() === "gemini" ? "gemini" : "anthropic";
     chat = { reply: async () => { throw new ProviderError(name, "not_configured", problem); } };
   }
-  return { stt, tts, chat };
+  // Real providers only: every call is charged to the speech budget (seconds of audio, characters of speech) before it is made.
+  const ttsLive = (ttsChoice.provider === "elevenlabs") || (ttsChoice.provider === "sarvam" && Boolean(sarvamKey));
+  return { stt: sarvamKey ? budgetedStt(stt) : stt, tts: ttsLive ? budgetedTts(tts) : tts, chat };
 }

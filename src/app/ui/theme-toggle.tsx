@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-/** Dark (default) or light, remembered on this device. Both are meant to be fully readable; light helps in bright sun. */
+/** Ivory (default) or dark, remembered on this device. Both are meant to be fully readable. */
 export function ThemeToggle({ label = "Colours", dark = "Dark", light = "Light" }: { label?: string; dark?: string; light?: string }) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  useEffect(() => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"), []);
+  const [theme, setTheme] = useState<"dark" | "light">("light");
+  useEffect(() => setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light"), []);
   function choose(t: "dark" | "light") {
     setTheme(t);
     document.documentElement.dataset.theme = t;

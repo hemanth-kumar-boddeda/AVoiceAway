@@ -28,15 +28,20 @@ const PAIRS: [string, string][] = [
 ];
 
 describe("theme contrast (WCAG 2.2 AA, 4.5:1 for text)", () => {
-  const dark = block(":root");
-  const light = { ...dark, ...block('html[data-theme="light"]') };
+  const light = block(":root");
+  const dark = { ...light, ...block('html[data-theme="dark"]') };
   for (const [name, t] of [["dark", dark], ["light", light]] as const) {
     it(`every text pair in the ${name} theme is at least 4.5:1`, () => {
       const low = PAIRS.map(([f, b]) => ({ f, b, r: contrast(t[f], t[b]) })).filter((x) => x.r < 4.5);
       expect(low).toEqual([]);
     });
   }
-  it("the dark theme uses the near-black #09090F background with warm-white text", () => {
+  it("the default theme is warm ivory with deep plum text", () => {
+    expect(light.paper.toLowerCase()).toBe("#fbf5ea");
+    expect(light.ink.toLowerCase()).toBe("#2b1030");
+    expect(contrast(light.ink, light.paper)).toBeGreaterThan(14);
+  });
+  it("the optional dark theme uses the near-black #09090F background with warm-white text", () => {
     expect(dark.paper.toLowerCase()).toBe("#09090f");
     expect(contrast(dark.ink, dark.paper)).toBeGreaterThan(15);
   });

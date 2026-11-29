@@ -18,8 +18,16 @@ async function elderPage(page: Page, browser: import("@playwright/test").Browser
   const invite = await caregiver.request.post(`${VOICE_UI_BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } });
   const { code } = await invite.json();
   expect((await page.request.post(`${VOICE_UI_BASE_URL}/api/pair`, { headers: origin, data: { code } })).status()).toBe(200);
+  expect((await page.request.post(`${VOICE_UI_BASE_URL}/api/elder/setup`, { headers: origin, data: { onboarded: true } })).status()).toBe(200);
   await page.goto("/elder");
   await expect(page.getByRole("button", { name: "Talk" })).toBeEnabled();
+}
+
+// Typing is the quiet second option: the form opens from "Type instead" and stays open.
+async function typeIn(page: Page, text: string) {
+  const toggle = page.getByTestId("type-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await page.getByLabel("Or type a message").fill(text);
 }
 
 test("fake mic → stop → uploads a 16 kHz mono WAV with an idempotency key → shows transcript and reply → fetches speech", async ({ page, browser }) => {
@@ -108,7 +116,7 @@ test("a blocked microphone explains what to do and typing still works", async ({
 
   await page.getByRole("button", { name: "Talk" }).click();
   await expect(page.getByTestId("voice-error")).toContainText("microphone is blocked");
-  await page.getByLabel("Or type a message").fill("hello AVoiceAway");
+  await typeIn(page, "hello AVoiceAway");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("reply")).toHaveText("Namaste!");
 });
@@ -160,7 +168,7 @@ test("voice API is for elders only and requires a session", async ({ browser, pl
 test("a rate-limited request keeps a Call 112 link right in the error message", async ({ page, browser }) => {
   await elderPage(page, browser);
   await page.route("**/api/voice/turn", (route) => json(route, 429, { error: { code: "rate_limited", message: "Too many voice turns right now. If this is an emergency, press the red Call 112 button." } }));
-  await page.getByLabel("Or type a message").fill("hello there, how are you");
+  await typeIn(page, "hello there, how are you");
   await page.getByRole("button", { name: "Send" }).click();
   const error = page.getByTestId("voice-error");
   await expect(error).toContainText("Too many voice turns");
@@ -182,10 +190,10 @@ test("fixed emergency guidance is labelled as fixed, and ordinary replies are no
   let n = 0;
   await page.route("**/api/voice/turn", (route) => json(route, 200, ++n === 1 ? { ...okTurn, reply: "Please press the red Call 112 button now.", guidance: "fixed" } : okTurn));
   await page.route("**/api/voice/tts**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: silence }));
-  await page.getByLabel("Or type a message").fill("I have chest pain");
+  await typeIn(page, "I have chest pain");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("fixed-guidance")).toContainText("Fixed safety guidance");
-  await page.getByLabel("Or type a message").fill("hello again");
+  await typeIn(page, "hello again");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("reply")).toHaveText("మంచిది అమ్మా.");
   await expect(page.getByTestId("fixed-guidance")).toHaveCount(0);

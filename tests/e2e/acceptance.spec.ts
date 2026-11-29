@@ -62,7 +62,7 @@ async function shareAll(h: HH) {
 test("pairing flow in the real pages: a code works once, expired and wrong codes are refused, a second caregiver can be added and removed", async ({ browser }) => {
   const caregiver = await (await browser.newContext()).newPage();
   await caregiver.goto("/");
-  await caregiver.getByRole("button", { name: "Start synthetic demo as caregiver" }).click();
+  await caregiver.getByRole("button", { name: "Enter the judge demo" }).click();
   await expect(caregiver).toHaveURL(/\/caregiver$/);
 
   const pair = async (page: Page, code: string, name?: string) => {
@@ -208,7 +208,7 @@ test("consent withdrawal and hidden kinds: every active caregiver session loses 
   }
 
   // Withdraw consent: both pages react together, and nothing at all can be fetched afterwards.
-  await H.elder.goto("/elder");
+  await H.elder.goto("/elder/sharing");
   const button = H.elder.getByRole("button", { name: "Stop sharing with my family" });
   await expect(button).toBeVisible();
   // Start the clocks first, then tap: each caregiver page is timed from the moment of the elder's tap.
@@ -237,6 +237,7 @@ test("consent withdrawal and hidden kinds: every active caregiver session loses 
   // Records still exist for the elder (withdrawal stops sharing, it does not delete), and sharing again restores them.
   expect((await sql`select count(*)::int as n from medication_reports where household_id = ${H.id}`)[0].n).toBe(1);
   await H.elder.reload();
+  await H.elder.goto("/elder/sharing");
   await H.elder.getByRole("button", { name: "Yes, share with my family" }).click();
   await expect(H.caregiver.getByTestId("slot-BP tablet-morning")).toHaveAttribute("data-state", "reported_taken", { timeout: 5000 });
 });

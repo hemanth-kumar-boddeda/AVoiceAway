@@ -33,7 +33,7 @@ function useAction() {
     else setError(result.message);
   }
   const errorView = error ? (
-    <p role="alert" className="text-red-800">
+    <p role="alert" className="font-semibold" style={{ color: "var(--bad-ink)" }}>
       {error}
     </p>
   ) : null;
@@ -46,7 +46,7 @@ export function StartDemoButton() {
   return (
     <div className="flex flex-col gap-2">
       <button className="btn-primary" disabled={busy} onClick={() => run(() => postJson("/api/demo"), () => router.push("/caregiver"))}>
-        {busy ? "Creating…" : "Start synthetic demo as caregiver"}
+        {busy ? "Creating…" : "Enter the judge demo"}
       </button>
       {errorView}
     </div>
@@ -72,7 +72,7 @@ export function PairForm() {
       <label className="flex flex-col gap-1 font-semibold">
         Pairing code
         <input
-          className="min-h-12 rounded-xl border-2 border-stone-500 px-3 text-xl tracking-widest uppercase"
+          className="field text-xl tracking-widest uppercase"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           autoComplete="one-time-code"
@@ -82,7 +82,7 @@ export function PairForm() {
       </label>
       <label className="flex flex-col gap-1 font-semibold">
         Your name <span className="font-normal text-stone-600">(only for caregiver codes)</span>
-        <input className="min-h-12 rounded-xl border-2 border-stone-500 px-3" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+        <input className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
       </label>
       <button className="btn-secondary" disabled={busy} type="submit">
         {busy ? "Pairing…" : "Pair this device"}
@@ -175,8 +175,8 @@ export function CompanionChoices({ voice, style, address, lang = "en-IN" }: { vo
     </fieldset>
   );
   return (
-    <section className="card flex flex-col gap-3" aria-labelledby="companion-heading">
-      <h2 id="companion-heading" className="text-lg font-bold">{w.compHeading}</h2>
+    <section className="flex flex-col gap-3" aria-labelledby="companion-heading">
+      <h2 id="companion-heading" className="sr-only">{w.compHeading}</h2>
       {group("voice", w.voiceLegend, voice, [["female", w.woman], ["male", w.man]])}
       {group("style", w.mannerLegend, style, [["friend", w.friend], ["family", w.family]])}
       {group("address", w.addrLegend, address, [["respectful", w.addrResp], ["amma", w.addrAmma], ["nanna", w.addrNanna]])}

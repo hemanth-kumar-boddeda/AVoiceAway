@@ -24,7 +24,7 @@ test("My Day shows the schedule in Telugu, Hindi and English, takes an optional 
   await elderCtx.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { onboarded: true, language: "en-IN" } });
 
   const elder = await elderCtx.newPage();
-  await elder.goto(`${BASE_URL}/elder`);
+  await elder.goto(`${BASE_URL}/elder/day`);
   await expect(elder.getByTestId("my-day")).toBeVisible();
   await expect(elder.getByTestId("my-day")).toContainText("My day");
   await expect(elder.getByTestId("myday-list").locator("li")).toHaveCount(3);

@@ -9,7 +9,7 @@ type Prompt = { id: string; turnId: string; kind: string; text: string; dueAt: s
  * What AVoiceAway says first (medicine reminders and check-ins) and the switch for AVoiceAway's own initiative.
  * The alert button lives in the always-visible emergency bar. Reminders appear here only while this page is open.
  */
-export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: boolean; lang?: Lang }) {
+export function AlertsPanel({ proactiveOn, lang = "en-IN", part }: { proactiveOn: boolean; lang?: Lang; part: "prompts" | "settings" }) {
   const w = words(lang);
   const [enabled, setEnabled] = useState(proactiveOn);
   const [prompts, setPrompts] = useState<Prompt[]>([]);
@@ -24,8 +24,8 @@ export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: bool
         const data = (await p.json()) as { enabled: boolean; prompts: Prompt[] };
         setEnabled(data.enabled);
         setPrompts(data.prompts);
-        // "Shown" is recorded only after the prompt is really on this screen.
-        for (const pr of data.prompts) {
+        // "Shown" is recorded only after the prompt is really on this screen, so only the home screen reports it.
+        for (const pr of part === "prompts" ? data.prompts : []) {
           if (!reported.current.has(pr.id)) {
             reported.current.add(pr.id);
             void fetch(`/api/proactive/${pr.id}/shown`, { method: "POST" });
@@ -35,7 +35,7 @@ export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: bool
     } catch {
       /* offline: the last good information stays on screen */
     }
-  }, []);
+  }, [part]);
 
   useEffect(() => {
     void poll();
@@ -61,18 +61,21 @@ export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: bool
   }
 
   return (
+    part === "prompts" ? (
     <>
       {prompts.map((p) => (
-        <section key={p.id} className="card flex flex-col gap-2" aria-label="AVoiceAway says" data-testid="prompt">
+        <section key={p.id} className="exchange flex flex-col gap-2" aria-label="AVoiceAway says" data-testid="prompt">
           <p className="chip w-fit">{p.kind === "medicine_reminder" ? w.medReminder : w.checkIn}</p>
-          <p className="text-2xl font-semibold leading-snug" data-testid="prompt-text">{p.text}</p>
+          <p className="text-xl font-semibold leading-snug" data-testid="prompt-text">{p.text}</p>
           <button type="button" className="btn-secondary" onClick={() => void hear(p.turnId)} data-testid="prompt-hear">{w.hearIt}</button>
           {playNote && <p style={{ color: "var(--warn-ink)" }}>{playNote}</p>}
           <p className="muted text-sm">{w.answerHint}</p>
         </section>
       ))}
 
-      <section className="card flex flex-col gap-2" aria-labelledby="initiative-heading">
+    </>
+    ) : (
+      <section className="flex flex-col gap-2" aria-labelledby="initiative-heading">
         <h2 id="initiative-heading" className="text-lg font-bold">{w.remindersHeading}</h2>
         <label className="flex items-center gap-3 text-lg" data-testid="proactive-toggle">
           <input type="checkbox" className="h-6 w-6" checked={enabled} onChange={(e) => void toggle(e.target.checked)} />
@@ -82,6 +85,6 @@ export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: bool
           {w.reminderDisclosure}
         </p>
       </section>
-    </>
+    )
   );
 }

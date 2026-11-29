@@ -5,6 +5,7 @@ import { currentUser } from "@/server/http";
 import { AlertsPanel } from "./alerts-panel";
 import { CaregiverDashboard } from "./dashboard";
 import { ThemeToggle } from "../ui/theme-toggle";
+import { DemoStrip } from "../ui/demo-strip";
 import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton } from "../ui/actions";
 
 export const dynamic = "force-dynamic";
@@ -19,51 +20,66 @@ export default async function CaregiverPage() {
 
   return (
     <>
-      <header>
-        <div className="mb-2 flex justify-end"><ThemeToggle /></div>
-        <p className="text-stone-700">Caregiver · {user.displayName}</p>
-        <h1 className="text-3xl font-bold">{overview.elderName}</h1>
+      <DemoStrip />
+      <div className="page-wide">
+        <header className="mb-5 flex items-center justify-between gap-3">
+          <span className="wordmark">AVoiceAway</span>
+          <p className="eyebrow">Caregiver · {user.displayName}</p>
+        </header>
+
+        <h1 className="page-title">{overview.elderName}</h1>
         {overview.isSyntheticDemo && (
-          <p className="mt-1 text-sm text-stone-700">
+          <p className="eyebrow mt-1">
             {overview.name} · expires {overview.expiresAt?.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
           </p>
         )}
-      </header>
 
-      <AlertsPanel />
+        <div className="mt-5 flex flex-col gap-6">
+          <AlertsPanel />
 
-      <CaregiverDashboard elderName={overview.elderName} />
+          <CaregiverDashboard elderName={overview.elderName} />
 
-      <h2 className="settings-heading">Devices and services</h2>
-      <section className="card flex flex-col gap-3" aria-labelledby="pair-heading">
-        <h2 id="pair-heading" className="text-lg font-bold">Add a device</h2>
-        <InviteButton role="elder" label={`Pair ${overview.elderName}'s phone`} />
-        <InviteButton role="caregiver" label="Invite another caregiver" />
-      </section>
+          <h2 className="settings-heading">Devices and settings</h2>
+          <div className="cg-cols" style={{ marginTop: 0 }}>
+            <div className="flex flex-col gap-6">
+              <section className="flex flex-col gap-3" aria-labelledby="pair-heading">
+                <h2 id="pair-heading" className="text-lg">Add a device</h2>
+                <InviteButton role="elder" label={`Pair ${overview.elderName}'s phone`} />
+                <InviteButton role="caregiver" label="Invite another caregiver" />
+              </section>
 
-      <section className="card" aria-labelledby="devices-heading">
-        <h2 id="devices-heading" className="mb-2 text-lg font-bold">Paired devices</h2>
-        <ul className="flex flex-col gap-3">
-          {devices.map((d) => (
-            <li key={d.sessionId} className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                {d.displayName} · {d.deviceLabel}
-                {d.sessionId === user.sessionId && " (this device)"}
-                {d.revokedAt && " · signed out"}
-              </span>
-              {!d.revokedAt && d.sessionId !== user.sessionId && <RevokeDeviceButton sessionId={d.sessionId} label="Sign out" />}
-            </li>
-          ))}
-        </ul>
-      </section>
+              <section aria-labelledby="devices-heading">
+                <h2 id="devices-heading" className="mb-2 text-lg">Paired devices</h2>
+                <ul className="plain-list">
+                  {devices.map((d) => (
+                    <li key={d.sessionId} className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {d.displayName} · {d.deviceLabel}
+                        {d.sessionId === user.sessionId && " (this device)"}
+                        {d.revokedAt && " · signed out"}
+                      </span>
+                      {!d.revokedAt && d.sessionId !== user.sessionId && <RevokeDeviceButton sessionId={d.sessionId} label="Sign out" />}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
 
-      <section className="card flex flex-col gap-2" aria-labelledby="providers-heading">
-        <h2 id="providers-heading" className="text-lg font-bold">Voice services</h2>
-        <p className="text-sm text-stone-700">Makes a few tiny real calls to confirm the keys work. Limited to 6 checks per hour.</p>
-        <VerifyProvidersButton />
-      </section>
-
-      <SignOutButton />
+            <div className="flex flex-col gap-6">
+              <section className="flex flex-col gap-2" aria-label="Colours">
+                <h2 className="text-lg">Colours</h2>
+                <ThemeToggle />
+              </section>
+              <section className="flex flex-col gap-2" aria-labelledby="providers-heading">
+                <h2 id="providers-heading" className="text-lg">Voice services</h2>
+                <p className="muted text-sm">Makes a few tiny real calls to confirm the keys work. Limited to 6 checks per hour.</p>
+                <VerifyProvidersButton />
+              </section>
+              <SignOutButton />
+            </div>
+          </div>
+        </div>
+      </div>
     </>
   );
 }

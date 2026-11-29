@@ -1,28 +1,33 @@
 import type { Metadata, Viewport } from "next";
+import { Figtree, Fraunces, Noto_Sans_Devanagari, Noto_Sans_Telugu } from "next/font/google";
 import "./globals.css";
+
+// Concept A (Ivory Hearth): Fraunces for display, Figtree for text, Noto for Telugu and Devanagari. Fonts are fetched at build time
+// and served from this app, so no request goes to Google when someone uses it.
+const serif = Fraunces({ subsets: ["latin"], variable: "--font-serif", display: "swap", axes: ["opsz"] });
+const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const telugu = Noto_Sans_Telugu({ subsets: ["telugu"], variable: "--font-telugu", display: "swap", preload: false });
+const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-devanagari", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "AVoiceAway: Miles apart. Still together.",
   description: "AVoiceAway. Voice-first family care. Prototype with synthetic demo data only.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#09090f", colorScheme: "dark light" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FBF5EA", colorScheme: "light dark" };
 
-// Runs before first paint so a saved "light" choice never flashes dark. Dark is the default.
-const THEME_SCRIPT = `try{if(localStorage.getItem("saathi-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+// Runs before first paint so a saved "dark" choice never flashes ivory. Ivory (light) is the default; dark is an optional night mode.
+const THEME_SCRIPT = `try{if(localStorage.getItem("saathi-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${serif.variable} ${sans.variable} ${telugu.variable} ${devanagari.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
         <a href="#main" className="skip-link">Skip to main content</a>
-        <div role="note" className="px-4 py-1 text-center text-xs" style={{ background: "var(--note-bg)", color: "var(--note-ink)" }}>
-          Hackathon prototype · synthetic demo data only · not a medical or emergency service
-        </div>
-        <main id="main" className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">{children}</main>
+        <main id="main">{children}</main>
       </body>
     </html>
   );

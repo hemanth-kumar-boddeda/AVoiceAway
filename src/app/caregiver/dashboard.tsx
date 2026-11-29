@@ -130,12 +130,12 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
 
   return (
     <section aria-label={`${elderName}'s day`} className="flex flex-col gap-4" data-testid="dashboard">
-      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-2 border-b sync-bg px-4 py-2 text-sm backdrop-blur" data-testid="sync-bar">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y py-2 text-sm" style={{ borderColor: "var(--line)" }} data-testid="sync-bar">
         <span className="flex items-center gap-2 font-semibold" role="status" data-testid="sync-status">
           <span aria-hidden className={`inline-block h-2.5 w-2.5 rounded-full ${dotColor}`} />
           {statusText}
         </span>
-        <span className="text-stone-700" data-testid="last-updated">
+        <span className="muted" data-testid="last-updated">
           {sinceOk === null ? "Connecting…" : `Last updated ${ago(sinceOk)}`}
         </span>
       </div>
@@ -156,26 +156,24 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
           This device was signed out. Open the app again to sign in.
         </p>
       )}
-      {gate === null && !data && <p className="rounded-2xl border border-stone-200 surface-bg p-5 text-stone-700">Loading {elderName}&apos;s day…</p>}
+      {gate === null && !data && <p className="rounded-2xl border border-stone-200 surface-bg p-5 muted">Loading {elderName}&apos;s day…</p>}
 
       {data && (
         <>
-          <nav aria-label="Choose a day" className="flex gap-2">
+          <div role="group" aria-label="Choose a day" className="seg self-start">
             {dayTabs(data.today).map((t) => (
               <button
                 key={t.date}
                 onClick={() => choose(t.date)}
                 aria-pressed={(date ?? data.today) === t.date}
-                className={`min-h-12 rounded-full px-5 text-base font-semibold ${(date ?? data.today) === t.date ? "" : "border-2 surface-bg"}`}
-                style={(date ?? data.today) === t.date ? { background: "var(--accent)", color: "var(--on-accent)" } : { borderColor: "var(--ink-soft)", color: "var(--ink)" }}
-              >
+                              >
                 {t.label}
               </button>
             ))}
-          </nav>
+          </div>
 
           {data.newSince > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-300 bg-indigo-50 p-3" data-testid="new-updates">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3" style={{ background: "var(--accent-soft)", color: "var(--ink)", borderColor: "var(--lav-2)" }} data-testid="new-updates">
               <span>
                 {data.newSince} new {data.newSince === 1 ? "update" : "updates"} since you last looked
               </span>
@@ -191,35 +189,52 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
             </p>
           )}
 
-          <article className="rounded-3xl p-5 on-strong shadow-sm" style={{ background: "var(--summary-from)", boxShadow: "inset 4px 0 0 var(--accent)" }} aria-labelledby="summary-heading">
-            <h2 id="summary-heading" className="text-sm font-semibold uppercase tracking-wide summary-ink">
+          <section aria-labelledby="summary-heading">
+            <h2 id="summary-heading" className="group-title">
               {data.date === data.today ? "Today at a glance" : "That day at a glance"}
             </h2>
-            <ul className="mt-2 flex flex-col gap-2" data-testid="summary">
+            <ul className="flex flex-col" data-testid="summary">
               {data.summary.map((line, i) => (
-                <li key={i} className={i === data.summary.length - 1 ? "text-sm summary-ink" : "text-lg leading-snug"}>
+                <li key={i} className={i === data.summary.length - 1 ? "eyebrow mt-2" : "sentence"}>
                   {line}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-sm summary-ink" data-testid="last-conversation">
+            <p className="eyebrow mt-3" data-testid="last-conversation">
               {data.lastConversationAt ? `Last conversation with AVoiceAway: ${new Date(data.lastConversationAt).toLocaleString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}` : "No conversation with AVoiceAway yet."}
             </p>
-          </article>
+          </section>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="card" aria-labelledby="meds-heading">
-              <h2 id="meds-heading" className="mb-3 text-lg font-bold">Medicines</h2>
+          <div className="cg-cols">
+            <section aria-labelledby="wellness-heading">
+              <h2 id="wellness-heading" className="group-title mb-3">Mentioned to AVoiceAway</h2>
+              {data.wellness === null ? (
+                <p className="muted" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
+              ) : data.wellness.length === 0 ? (
+                <p className="muted" data-testid="wellness-empty">Nothing mentioned {data.date === data.today ? "yet today" : "that day"}.</p>
+              ) : (
+                <ol className="tl" data-testid="wellness-list">
+                  {data.wellness.map((w) => (
+                    <li key={w.id}>
+                      <time className="font-bold tabular-nums">{w.timeText}</time>
+                      <p className="text-lg font-semibold"><span lang="und">{w.label}</span> <span className="chip">{KIND_LABEL[w.kind]}</span></p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+            <div><section aria-labelledby="meds-heading">
+              <h2 id="meds-heading" className="group-title mb-3">Medicines</h2>
               {data.medications === null ? (
-                <p className="text-stone-700" data-testid="medication-hidden">{elderName} has chosen not to share medicine reports.</p>
+                <p className="muted" data-testid="medication-hidden">{elderName} has chosen not to share medicine reports.</p>
               ) : data.medications.length === 0 ? (
-                <p className="text-stone-700">No medicines are on the list yet.</p>
+                <p className="muted">No medicines are on the list yet.</p>
               ) : (
                 <ul className="flex flex-col gap-4" data-testid="medication-list">
                   {data.medications.map((m) => (
                     <li key={m.id}>
                       <p className="font-semibold">{m.name}</p>
-                      <p className="text-sm text-stone-700">{m.fullName}</p>
+                      <p className="text-sm muted">{m.fullName}</p>
                       <ul className="mt-1 flex flex-col gap-2">
                         {m.slots.map((s) => (
                           <SlotRow key={s.slot} name={m.name} slot={s} />
@@ -230,32 +245,13 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
                 </ul>
               )}
             </section>
+            <p className="note-box mt-4" data-testid="dashboard-note">{data.note}</p>
+            <a className="btn-primary mt-4 w-full" href="/api/care/report?days=7" download data-testid="download-report">Download 7-day care report</a></div>
 
-            <section className="card" aria-labelledby="wellness-heading">
-              <h2 id="wellness-heading" className="mb-3 text-lg font-bold">Mentioned to AVoiceAway</h2>
-              {data.wellness === null ? (
-                <p className="text-stone-700" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
-              ) : data.wellness.length === 0 ? (
-                <p className="text-stone-700" data-testid="wellness-empty">Nothing mentioned {data.date === data.today ? "yet today" : "that day"}.</p>
-              ) : (
-                <ul className="flex flex-col gap-3" data-testid="wellness-list">
-                  {data.wellness.map((w) => (
-                    <li key={w.id} className="flex items-baseline justify-between gap-3 border-b border-stone-100 pb-2 last:border-0">
-                      <span>
-                        <span className="mr-2 rounded-md bg-stone-100 px-2 py-0.5 text-sm font-semibold uppercase tracking-wide text-stone-800">{KIND_LABEL[w.kind]}</span>
-                        <span lang="und">{w.label}</span>
-                      </span>
-                      <span className="whitespace-nowrap text-sm text-stone-700">{w.timeText}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            
           </div>
 
-          <p className="text-sm text-stone-700" data-testid="dashboard-note">{data.note}</p>
-          <a className="btn-secondary self-start" href="/api/care/report?days=7" download data-testid="download-report">Download 7-day care report</a>
-          {error && link !== "live" && <p className="text-sm text-stone-600">Connection problem: {error}</p>}
+          {error && link !== "live" && <p className="text-sm muted">Connection problem: {error}</p>}
         </>
       )}
     </section>
@@ -263,30 +259,26 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
 }
 
 function SlotRow({ name, slot }: { name: string; slot: MedicationSlot }) {
-  const tone =
-    slot.state === "reported_taken"
-      ? "border-emerald-300 bg-emerald-50"
-      : slot.state === "reported_not_taken"
-        ? "border-amber-300 bg-amber-50"
-        : "border-stone-300 bg-stone-50";
+  const tone = "";
+  const bg = slot.state === "reported_taken" ? "var(--ok-bg)" : slot.state === "reported_not_taken" ? "var(--warn-bg)" : "var(--surface)";
   const label =
     slot.state === "reported_taken" ? `Reported taken at ${slot.timeText}` : slot.state === "reported_not_taken" ? `Reported not taken at ${slot.timeText}` : "No report";
   const icon = slot.state === "reported_taken" ? "✓" : slot.state === "reported_not_taken" ? "✕" : "–";
   return (
-    <li className={`rounded-xl border p-3 ${tone}`} data-testid={`slot-${name}-${slot.slot}`} data-state={slot.state}>
+    <li className={`rounded-2xl border p-3 ${tone}`} style={{ background: bg, borderColor: "var(--line)" }} data-testid={`slot-${name}-${slot.slot}`} data-state={slot.state}>
       <div className="flex items-start justify-between gap-3">
         <span className="font-medium">
-          {SLOT_LABEL[slot.slot]} <span className="text-sm font-normal text-stone-700">· due {slot.dueTime}</span>
+          {SLOT_LABEL[slot.slot]} <span className="text-sm font-normal muted">· due {slot.dueTime}</span>
         </span>
         <span className="text-right font-semibold">
           <span aria-hidden className="mr-1">{icon}</span>
           {label}
         </span>
       </div>
-      {slot.state === "no_report" && <p className="mt-1 text-sm text-stone-700">Not reported. This does not mean it was missed.</p>}
-      {slot.state !== "no_report" && <p className="mt-1 text-sm text-stone-700">Told to AVoiceAway by the elder. Not checked.</p>}
+      {slot.state === "no_report" && <p className="mt-1 text-sm muted">Not reported. This does not mean it was missed.</p>}
+      {slot.state !== "no_report" && <p className="mt-1 text-sm muted">Told to AVoiceAway by the elder. Not checked.</p>}
       {slot.history.length > 0 && (
-        <p className="mt-1 text-sm text-stone-800" data-testid={`correction-${name}-${slot.slot}`}>
+        <p className="mt-1 text-sm" data-testid={`correction-${name}-${slot.slot}`}>
           Corrected: {slot.history.map((h) => `${h.status === "taken" ? "taken" : "not taken"} at ${h.timeText}`).join(", then ")}, now {slot.state === "reported_taken" ? "taken" : "not taken"}.
         </p>
       )}

@@ -43,6 +43,7 @@ Put your keys in a local `.env` file (git-ignored; see `.env.example`). Never co
 | `SARVAM_TTS_PACE` / `SARVAM_TTS_TEMPERATURE` | speaking pace (0.5 to 2) and expressiveness (0.01 to 1); out-of-range values are ignored | Sarvam defaults |
 | `GEMINI_THINKING_LEVEL` | `MINIMAL`, `LOW`, `MEDIUM` or `HIGH` (`gemini-3.8-flash` needs at least `LOW`) | `MINIMAL` |
 | `DAILY_VOICE_TURN_CAP` | global cap on voice turns per day (cost guard) | `500` |
+| `STT_SECONDS_PER_DAY`, `STT_SECONDS_TOTAL`, `TTS_CHARS_PER_DAY`, `TTS_CHARS_TOTAL` | enforced speech budget: seconds of audio sent to speech-to-text and characters sent to text-to-speech, charged atomically before each live call (all-or-nothing, so a refused call spends nothing). When used up, voice says it is resting; typing, Call 112, the alert button and fixed emergency guidance still work. Provider prices are not returned by the API, so these limit usage; the Sarvam dashboard is the source of truth for spend. | `900` / `3600` / `3000` / `6000` |
 
 **Privacy warning for Gemini:** on Google's free tier, prompts and replies may be used to improve Google's products (per Google's pricing page). Use the free tier with **synthetic demo data only**. Real elder or caregiver data needs a paid tier or another provider, and the consent text must say so.
 

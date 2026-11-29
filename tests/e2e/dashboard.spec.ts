@@ -59,7 +59,7 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   const caregiverCtx = await browser.newContext();
   const caregiver = await caregiverCtx.newPage();
   await caregiver.goto("/");
-  await caregiver.getByRole("button", { name: "Start synthetic demo as caregiver" }).click();
+  await caregiver.getByRole("button", { name: "Enter the judge demo" }).click();
   await expect(caregiver).toHaveURL(/\/caregiver$/);
   await caregiver.getByRole("button", { name: /Pair Lakshmi/ }).click();
   const code = (await caregiver.getByTestId("invite-code-elder").textContent())!.trim();
@@ -76,6 +76,7 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   await expect(caregiver.getByTestId("medication-list")).toHaveCount(0);
 
   // The elder consents on their own device; the caregiver's page opens up by itself.
+  await elder.goto("/elder/sharing");
   await elder.getByRole("button", { name: "Yes, share with my family" }).click();
   await within(caregiver, () => expect(caregiver.getByTestId("summary")).toContainText("Nothing has been reported today."), "consent");
   await expect(caregiver.getByTestId("slot-BP tablet-morning")).toHaveAttribute("data-state", "no_report");
@@ -125,6 +126,7 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   await expect(caregiver.getByTestId("stale-warning")).toHaveCount(0);
 
   // The elder withdraws consent: everything disappears from the caregiver's screen at once.
+  await elder.goto("/elder/sharing");
   await elder.getByRole("button", { name: "Stop sharing with my family" }).click();
   await within(caregiver, () => expect(caregiver.getByTestId("consent-pending")).toBeVisible(), "consent withdrawal");
   await expect(caregiver.getByTestId("medication-list")).toHaveCount(0);
@@ -134,6 +136,7 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   expect(blocked.status()).toBe(403);
 
   // Sharing again restores it, with the earlier history, and a small caregiver can still choose another day.
+  await elder.goto("/elder/sharing");
   await elder.getByRole("button", { name: "Yes, share with my family" }).click();
   await expect(caregiver.getByTestId("slot-BP tablet-morning")).toHaveAttribute("data-state", "reported_not_taken", { timeout: SYNC_BUDGET_MS });
   await caregiver.getByRole("button", { name: "Yesterday" }).click();

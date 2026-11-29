@@ -54,8 +54,8 @@ export function MyDayPanel({ day, lang }: { day: MyDay; lang: Lang }) {
   }
 
   return (
-    <section className="card flex flex-col gap-3" aria-labelledby="myday-heading" lang={lang} data-testid="my-day">
-      <h2 id="myday-heading" className="text-lg font-bold">{w.dayHeading}</h2>
+    <section className="flex flex-col gap-3" aria-labelledby="myday-heading" lang={lang} data-testid="my-day">
+      <h2 id="myday-heading" className="sr-only">{w.dayHeading}</h2>
       {lines.length === 0 ? (
         <p data-testid="myday-empty">{w.dayNone}</p>
       ) : (

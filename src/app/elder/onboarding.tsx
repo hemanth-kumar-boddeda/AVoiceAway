@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { greeting, LANGS, words, type Lang } from "./i18n";
 
 type Props = {
@@ -39,7 +39,15 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
   const [share, setShare] = useState(sharing);
   const [note, setNote] = useState<string | null>(null);
   const [hearing, setHearing] = useState<string | null>(null);
+  const [mic, setMic] = useState<"idle" | "granted" | "denied">("idle");
   const audio = useRef<HTMLAudioElement | null>(null);
+  const heading = useRef<HTMLHeadingElement | null>(null);
+  const first = useRef(true);
+  // Each step replaces the last, so focus moves to the new step's title.
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else heading.current?.focus();
+  }, [step]);
 
   async function save(url: string, body: unknown) {
     setNote(null);
@@ -79,6 +87,15 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
       </span>
     </button>
   );
+  async function allowMic() {
+    try {
+      const m = await navigator.mediaDevices.getUserMedia({ audio: true });
+      m.getTracks().forEach((t) => t.stop()); // only asking permission: nothing is recorded here
+      setMic("granted");
+    } catch {
+      setMic("denied");
+    }
+  }
   const preview = (key: string, query: string, testid: string, label: string) => (
     <button type="button" className="preview-btn" disabled={hearing !== null} onClick={() => void hear(key, query)} data-testid={testid} aria-label={label}>
       <span aria-hidden>{hearing === key ? "…" : "▶"}</span>
@@ -92,13 +109,13 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
   };
 
   return (
-    <section className="card flex flex-col gap-4" aria-labelledby="onboarding-heading" data-testid="onboarding" lang={lang}>
+    <section className="flex flex-col gap-4" aria-labelledby="onboarding-heading" data-testid="onboarding" lang={lang}>
       <div className="flex items-center justify-between gap-2">
-        <h2 id="onboarding-heading" className="text-2xl font-bold">{w.obTitle}</h2>
+        <h1 id="onboarding-heading" ref={heading} tabIndex={-1} className="text-3xl outline-none">{w.obTitle}</h1>
         {step > 0 && <p className="text-base font-semibold" style={{ color: "var(--accent-text)" }}>{w.obStep.replace("{n}", String(step))}</p>}
       </div>
       <div className="progress" aria-hidden>
-        <span style={{ width: `${(step / 4) * 100}%` }} />
+        <span style={{ width: `${(step / 5) * 100}%` }} />
       </div>
 
       {step === 0 && (
@@ -142,6 +159,16 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
 
       {step === 3 && (
         <>
+          <p className="text-lg font-semibold">{w.obMicQ}</p>
+          <button type="button" className="btn-primary text-xl" onClick={() => void allowMic()} disabled={mic === "granted"} data-testid="ob-mic-allow">{w.obMicAllow}</button>
+          {mic === "granted" && <p role="status" className="text-lg font-semibold" data-testid="ob-mic-state">{w.obMicDone}</p>}
+          {mic === "denied" && <p role="status" style={{ color: "var(--bad-ink)" }} data-testid="ob-mic-state">{w.obMicDenied}</p>}
+          <p className="muted text-sm">{w.obMicNote}</p>
+        </>
+      )}
+
+      {step === 4 && (
+        <>
           <p className="text-lg font-semibold">{w.obAddrQ}</p>
           <div className="grid gap-2">
             {(["respectful", "amma", "nanna"] as const).map((k) =>
@@ -152,7 +179,7 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
         </>
       )}
 
-      {step === 4 && (
+      {step === 5 && (
         <>
           <p className="text-lg font-semibold">{w.obShareQ}</p>
           <p>{w.sharingBlurb}</p>
@@ -170,7 +197,7 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
       {step > 0 && (
         <div className="flex gap-2">
           <button type="button" className="btn-secondary flex-1" onClick={() => setStep(step - 1)}>{w.back}</button>
-          {step < 4 ? (
+          {step < 5 ? (
             <button type="button" className="btn-primary flex-1" onClick={() => setStep(step + 1)} data-testid="ob-next">{w.next}</button>
           ) : (
             <button type="button" className="btn-primary flex-1" onClick={() => void finish()} data-testid="ob-done">{w.finish}</button>
@@ -178,7 +205,7 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
         </div>
       )}
       {step > 0 && (
-        <button type="button" className="muted text-base underline" onClick={() => void finish()} data-testid="ob-skip">{w.skipRest}</button>
+        <button type="button" className="muted min-h-12 px-4 text-base underline" onClick={() => void finish()} data-testid="ob-skip">{w.skipRest}</button>
       )}
     </section>
   );

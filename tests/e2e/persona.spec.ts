@@ -17,7 +17,7 @@ test("the elder chooses a man's voice and a family manner, it is remembered afte
   const page = await elderCtx.newPage();
   expect((await page.request.post(`${BASE_URL}/api/pair`, { headers: origin, data: { code } })).status()).toBe(200);
 
-  await page.goto(`${BASE_URL}/elder`);
+  await page.goto(`${BASE_URL}/elder/voice`);
   await expect(page.getByTestId("voice-female")).toBeChecked();
   await expect(page.getByTestId("style-friend")).toBeChecked();
   await page.getByTestId("voice-male").click();

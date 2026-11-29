@@ -1,42 +1,35 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CARE_SHARING_CONSENT } from "@/server/consent";
 import { providerStatus } from "@/server/env";
 import { selectLlm } from "@/server/providers";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
-import { getSharing } from "@/server/consent";
-import { CompanionChoices, ConsentToggle, SharingChoices, SignOutButton } from "../ui/actions";
 import { getPersona, getSetup, getUiLanguage } from "@/server/voice/persona";
 import { proactiveEnabled } from "@/server/proactive/scheduler";
-import { getMyDay } from "@/server/care/my-day";
 import { AlertsPanel } from "./alerts-panel";
-import { MyDayPanel } from "./my-day";
-import { MemoryPanel } from "./memory-panel";
-import { listMemories } from "@/server/care/memory";
-import { getDb } from "@/server/db";
 import { EmergencyBar } from "./emergency-bar";
 import { Onboarding } from "./onboarding";
 import { LangSwitch } from "./lang-switch";
 import { greeting, words } from "./i18n";
-import { ThemeToggle } from "../ui/theme-toggle";
 import { VoicePanel } from "./voice-panel";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * The elder's home, sized like a phone app: language, menu, a greeting, the living orb, ONE large Talk button, a quiet way to type,
+ * and the emergency row. Everything else (My Day, memory, voice, sharing, settings) lives on its own screen behind the menu.
+ */
 export default async function ElderPage() {
   const user = await currentUser();
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
-  // Independent reads run together (vercel-react-best-practices: async-parallel).
-  const [overview, sharing, persona, setup, lang, proactiveOn, day, memories] = await Promise.all([
+  const [overview, persona, setup, lang, proactiveOn] = await Promise.all([
     getHouseholdOverview(user),
-    getSharing(user.householdId),
     getPersona(user.userId),
     getSetup(user.userId),
     getUiLanguage(user.userId),
     proactiveEnabled(user.userId),
-    getMyDay(user),
-    listMemories(getDb(), user.userId),
   ]);
   const w = words(lang);
   const providers = providerStatus();
@@ -44,46 +37,37 @@ export default async function ElderPage() {
   const missing = [!providers.sarvam.configured && "SARVAM_API_KEY not set", !llm.provider && llm.problem].filter(Boolean) as string[];
 
   return (
-    <div className="with-bar flex flex-col gap-6" lang={lang}>
-      <header className="flex flex-col items-center gap-3 text-center" lang={lang}>
-        <LangSwitch lang={lang} label={w.langLabel} />
-        <h1 className="greeting">{greeting(lang, user.displayName, persona.address)}</h1>
-      </header>
+    <div className="elder-stage" lang={lang}>
+      <div className="app app-fixed">
+        <div className="app-top">
+          <LangSwitch lang={lang} label={w.langLabel} />
+          <Link href="/elder/more" className="menu-btn" data-testid="menu-link">
+            <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M4 7h16M4 12h16M4 17h10" />
+            </svg>
+            {w.menu}
+          </Link>
+        </div>
 
-      {!setup.onboarded && <Onboarding language={setup.language} lang={lang} name={user.displayName} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} />}
+        {!setup.onboarded ? (
+          <div className="sub-body">
+            <Onboarding language={setup.language} lang={lang} name={user.displayName} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} />
+          </div>
+        ) : (
+          <>
+            <header className="greet">
+              <h1 className="greeting">{greeting(lang, user.displayName, persona.address)}</h1>
+              <p className="greet-sub">{w.howToday}</p>
+            </header>
+            <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} lang={lang}>
+              <AlertsPanel proactiveOn={proactiveOn} lang={lang} part="prompts" />
+            </VoicePanel>
+          </>
+        )}
 
-      <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} lang={lang} />
-
-      <MyDayPanel day={day} lang={lang} />
-
-      <MemoryPanel items={memories} lang={lang} />
-
-      <AlertsPanel proactiveOn={proactiveOn} lang={lang} />
-
-      <h2 className="settings-heading" lang={lang}>{w.settingsHeading}</h2>
-      <div className="card flex flex-col gap-2" lang={lang}>
-        <ThemeToggle label={w.themeLabel} dark={w.themeDark} light={w.themeLight} />
+        <EmergencyBar lang={lang} />
+        <p className="demo-note">Synthetic demo · not a medical or emergency service</p>
       </div>
-
-      <CompanionChoices voice={persona.voice} style={persona.style} address={persona.address} lang={lang} />
-
-      <section className="card flex flex-col gap-3" aria-labelledby="consent-heading">
-        <h2 id="consent-heading" className="text-lg font-bold">{w.sharingHeading}</h2>
-        <p>{w.sharingBlurb}</p>
-        <p className="muted text-sm">{CARE_SHARING_CONSENT.text}</p>
-        <p data-testid="consent-state" className="font-semibold">
-          {overview.consentActive ? w.sharingOn : w.sharingOff}
-        </p>
-        <ConsentToggle granted={overview.consentActive} lang={lang} />
-        {overview.consentActive && <SharingChoices medication={sharing.medication} wellness={sharing.wellness} lang={lang} />}
-      </section>
-
-      <p className="muted text-sm">
-        {w.barNote}
-      </p>
-
-      <SignOutButton lang={lang} />
-      <EmergencyBar lang={lang} />
     </div>
   );
 }

@@ -31,7 +31,7 @@ test("health reports database ok and both providers 'key not set'", async ({ req
 
 test("landing renders without keys and says so", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "AVoiceAway" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Miles apart/ })).toBeVisible();
   await expect(page.getByTestId("provider-sarvam")).toContainText("SARVAM_API_KEY not set");
   await expect(page.getByTestId("provider-anthropic")).toContainText("ANTHROPIC_API_KEY not set");
   await expect(page.getByTestId("provider-gemini")).toContainText("GEMINI_API_KEY not set");
@@ -40,7 +40,7 @@ test("landing renders without keys and says so", async ({ page }) => {
 test("demo → pair elder → consent gates caregiver view → code cannot be reused", async ({ browser }) => {
   const caregiver = await newPage(browser);
   await caregiver.goto("/");
-  await caregiver.getByRole("button", { name: "Start synthetic demo as caregiver" }).click();
+  await caregiver.getByRole("button", { name: "Enter the judge demo" }).click();
   await expect(caregiver).toHaveURL(/\/caregiver$/);
   await expect(caregiver.getByRole("heading", { name: "Lakshmi (synthetic)" })).toBeVisible();
   await expect(caregiver.getByTestId("consent-pending")).toBeVisible();
@@ -67,6 +67,8 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   await elder.getByLabel("Pairing code").fill(code.toLowerCase());
   await elder.getByRole("button", { name: "Pair this device" }).click();
   await expect(elder).toHaveURL(/\/elder$/);
+  expect((await elder.request.post("/api/elder/setup", { headers: { origin: BASE_URL }, data: { onboarded: true } })).status()).toBe(200);
+  await elder.reload();
   await expect(elder.getByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
   await expect(elder.getByRole("button", { name: "Talk" })).toBeDisabled();
   await expect(elder.getByTestId("voice-status")).toContainText("SARVAM_API_KEY not set and ANTHROPIC_API_KEY or GEMINI_API_KEY not set");
@@ -91,6 +93,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   expect(providers.sarvam).toEqual({ configured: false, verified: false, label: "key not set" });
   expect(providers.anthropic).toEqual({ configured: false, verified: false, label: "key not set" });
   expect(providers.gemini).toEqual({ configured: false, verified: false, label: "key not set" });
+  await elder.goto("/elder/sharing");
   await expect(elder.getByTestId("consent-state")).toHaveText("You are not sharing yet.");
 
   await elder.getByRole("button", { name: "Yes, share with my family" }).click();
@@ -115,6 +118,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   expect(forbidden.status()).toBe(403);
 
   // Revoking consent closes the caregiver view again.
+  await elder.goto("/elder/sharing");
   await elder.getByRole("button", { name: "Stop sharing with my family" }).click();
   await expect(elder.getByTestId("consent-state")).toHaveText("You are not sharing yet.");
   await caregiver.reload();

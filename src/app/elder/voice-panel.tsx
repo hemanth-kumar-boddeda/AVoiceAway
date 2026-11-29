@@ -43,7 +43,7 @@ async function decodeToWav(blob: Blob): Promise<Uint8Array> {
   }
 }
 
-export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN" }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang }) {
+export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN", children }: { micAvailable: boolean; textAvailable: boolean; missing: string[]; lang?: Lang; children?: React.ReactNode }) {
   const w = words(lang);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +51,8 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
   const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [text, setText] = useState("");
+  const [typing, setTyping] = useState(false);
+  const typedField = useRef<HTMLInputElement | null>(null);
 
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -321,10 +323,20 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
   }
 
   function onTalk() {
+    if (phase === "thinking") return;
     if (phase === "idle") void startRecording();
     else if (phase === "listening") recorder.current?.stop();
     else if (phase === "speaking") cancel();
   }
+
+  // Escape stops whatever is happening (listening, thinking or speaking) and returns to rest. cancel() only touches refs and setPhase.
+  useEffect(() => {
+    if (phase === "idle") return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && cancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   const talkLabel = { idle: w.talk, listening: w.tapToSend, thinking: w.thinking, speaking: w.stop }[phase];
   const status = {
@@ -334,87 +346,107 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
     speaking: w.statusSpeaking,
   }[phase];
   const busy = phase !== "idle";
+  const orbOff = !micAvailable || phase === "thinking";
 
   return (
-    <section className="flex flex-col items-center gap-3 text-center" aria-labelledby="voice-heading">
-      <h2 id="voice-heading" className="sr-only">Talk to AVoiceAway</h2>
-      <button
-        type="button"
-        onClick={onTalk}
-        disabled={!micAvailable || phase === "thinking"}
-        aria-pressed={phase === "listening"}
-        className="orb-stage"
-        data-testid="talk"
-      >
-        <Orb state={phase} levelRef={level} />
-        <span className="orb-label">{talkLabel}</span>
-      </button>
-      <p id="voice-status" role="status" data-testid="voice-status" className="text-xl font-medium" style={{ color: "var(--ink-soft)" }}>{status}</p>
-      {busy && (
-        <button type="button" className="btn-secondary" onClick={cancel}>
-          {w.cancel}
-        </button>
-      )}
-
-      <div aria-live="polite" className={`w-full text-left ${exchange || speechNote ? "card" : ""}`} data-testid="exchange">
-        {exchange && (
-          <>
-            <p className="text-stone-600">{w.youSaid}</p>
-            <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
-            <p className="text-stone-600">{w.saathi}</p>
-            <p lang={exchange.replyLanguage} className="text-xl font-semibold" data-testid="reply">{exchange.reply}</p>
-            {exchange.fixedGuidance && <p className="text-sm text-stone-600" data-testid="fixed-guidance">{w.fixedGuidance}</p>}
-          </>
+    <>
+      <div className="center">
+        <h2 id="voice-heading" className="sr-only">{w.talk}</h2>
+        {children}
+        {/* The orb is the picture of what is really happening. Tapping it does what the Talk button does; screen readers use the button. */}
+        <div className="orb-stage" data-disabled={orbOff} aria-hidden="true" onClick={() => !orbOff && onTalk()}>
+          <Orb state={phase} levelRef={level} />
+        </div>
+        <p id="voice-status" role="status" data-testid="voice-status" className="text-center text-lg font-medium" style={{ color: "var(--ink-soft)" }}>{status}</p>
+        {busy && (
+          <button type="button" className="btn-secondary" onClick={cancel}>
+            {w.cancel}
+          </button>
         )}
-        {speechNote && <p className="mt-2 text-amber-900" data-testid="speech-note">{speechNote}</p>}
+
+        <div aria-live="polite" className={exchange || speechNote ? "exchange" : "sr-only"} data-testid="exchange">
+          {exchange && (
+            <>
+              <p className="exchange-label">{w.youSaid}</p>
+              <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
+              <p className="exchange-label">{w.saathi}</p>
+              <p lang={exchange.replyLanguage} className="text-xl font-semibold" data-testid="reply">{exchange.reply}</p>
+              {exchange.fixedGuidance && <p className="exchange-label mt-1" data-testid="fixed-guidance">{w.fixedGuidance}</p>}
+            </>
+          )}
+          {speechNote && <p className="mt-2" style={{ color: "var(--warn-ink)" }} data-testid="speech-note">{speechNote}</p>}
+        </div>
         {exchange && canReplay && micAvailable && phase === "idle" && (
           <button type="button" className="btn-secondary mt-2" onClick={() => void replay()} data-testid="replay">
             {w.playAgain}
           </button>
         )}
+
+        {error && (
+          <div role="alert" className="alert-box" data-testid="voice-error">
+            <p>{error}</p>
+            <p className="mt-2">
+              <a href="tel:112" className="font-semibold underline">
+                {w.emergencyCall}
+              </a>
+            </p>
+            {pending && !busy && (
+              <button type="button" className="btn-secondary mt-2" onClick={() => void send(pending)}>
+                {w.tryAgain}
+              </button>
+            )}
+          </div>
+        )}
+        <p className="exchange-label rule-note text-center">{w.notesRule}</p>
       </div>
 
-      {error && (
-        <div role="alert" className="w-full rounded-xl bg-red-50 p-3 text-left text-red-900" data-testid="voice-error">
-          <p>{error}</p>
-          <p className="mt-2">
-            <a href="tel:112" className="font-semibold underline">
-              {w.emergencyCall}
-            </a>
-          </p>
-          {pending && !busy && (
-            <button type="button" className="btn-secondary mt-2" onClick={() => void send(pending)}>
-              {w.tryAgain}
+      <div className="talkwrap">
+        <form
+          id="typed-form"
+          className="sheet flex flex-col gap-2"
+          hidden={!typing}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const message = text.trim();
+            if (!message || busy) return;
+            setText("");
+            typedField.current?.focus();
+            unlockAudio();
+            stopPlayback();
+            void send({ key: crypto.randomUUID(), body: JSON.stringify({ text: message }), headers: { "content-type": "application/json" } });
+          }}
+        >
+          <label className="font-semibold" htmlFor="typed-message">{w.typeLabel}</label>
+          <div className="flex gap-2">
+            <input ref={typedField} id="typed-message" name="message" autoComplete="off" enterKeyHint="send" className="field" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} disabled={!textAvailable} />
+            <button type="submit" className="btn-primary" disabled={!textAvailable || busy || !text.trim()}>
+              {w.send}
             </button>
-          )}
-        </div>
-      )}
-
-      <form
-        className="card flex w-full flex-col gap-2 text-left"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const message = text.trim();
-          if (!message || busy) return;
-          setText("");
-          unlockAudio();
-          stopPlayback();
-          void send({ key: crypto.randomUUID(), body: JSON.stringify({ text: message }), headers: { "content-type": "application/json" } });
-        }}
-      >
-        <label className="font-semibold" htmlFor="typed-message">{w.typeLabel}</label>
-        <div className="flex gap-2">
-          <input id="typed-message" name="message" autoComplete="off" enterKeyHint="send" className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-500 px-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} disabled={!textAvailable} />
-          <button type="submit" className="btn-primary" disabled={!textAvailable || busy || !text.trim()}>
-            {w.send}
-          </button>
-        </div>
-        {!textAvailable && <p className="text-sm text-stone-700">Typing needs a conversation key (ANTHROPIC_API_KEY or GEMINI_API_KEY), which is not set.</p>}
-      </form>
-
-      <p className="text-sm text-stone-700">
-        {w.notesRule}
-      </p>
-    </section>
+          </div>
+          {!textAvailable && <p className="exchange-label">Typing needs a conversation key (ANTHROPIC_API_KEY or GEMINI_API_KEY), which is not set.</p>}
+        </form>
+        <button type="button" onClick={onTalk} disabled={!micAvailable} aria-disabled={phase === "thinking"} className="talk" data-testid="talk">
+          <svg aria-hidden width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+            <rect x="9" y="3" width="6" height="12" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+          {talkLabel}
+        </button>
+        <button
+          type="button"
+          className="link-btn"
+          aria-expanded={typing}
+          aria-controls="typed-form"
+          data-testid="type-toggle"
+          onClick={() => {
+            const open = !typing;
+            setTyping(open);
+            if (open) setTimeout(() => typedField.current?.focus(), 0);
+          }}
+        >
+          {w.typeInstead}
+        </button>
+      </div>
+    </>
   );
 }

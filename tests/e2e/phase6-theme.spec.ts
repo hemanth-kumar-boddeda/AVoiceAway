@@ -8,7 +8,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-async function pair(browser: Browser, width = 390, height = 844) {
+async function pair(browser: Browser, width = 390, height = 844, onboarded = false) {
   await sql`truncate households, rate_limits restart identity cascade`;
   const cg = await browser.newContext({ viewport: { width, height } });
   await cg.request.post(`${BASE_URL}/api/demo`, { headers: origin });
@@ -16,6 +16,7 @@ async function pair(browser: Browser, width = 390, height = 844) {
   const el = await browser.newContext({ viewport: { width, height } });
   await el.request.post(`${BASE_URL}/api/pair`, { headers: origin, data: { code } });
   await el.request.post(`${BASE_URL}/api/consents`, { headers: origin, data: { granted: true } });
+  if (onboarded) await el.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { onboarded: true } });
   return { cg, el };
 }
 
@@ -105,23 +106,24 @@ test("rendered text meets WCAG contrast in dark and light, on the elder and care
   console.log(results.join("\n"));
 });
 
-test("the theme toggle switches, is remembered, and the screen starts dark", async ({ browser }) => {
+test("the screen starts ivory, the optional dark mode switches and is remembered", async ({ browser }) => {
   const { el } = await pair(browser);
   const page = await el.newPage();
-  await page.goto(`${BASE_URL}/elder`);
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(9, 9, 15)");
-  await page.getByTestId("theme-light").click();
+  await page.goto(`${BASE_URL}/elder/settings`);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
-  await page.reload();
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgb(9, 9, 15)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 245, 234)");
   await page.getByTestId("theme-dark").click();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(9, 9, 15)");
+  await page.getByTestId("theme-light").click();
+  await page.reload();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
 });
 
 test("essential controls switch to Telugu, Hindi and English, and the emergency controls stay in view", async ({ browser }) => {
-  const { el } = await pair(browser, 360, 640);
+  const { el } = await pair(browser, 360, 640, true);
   const page = await el.newPage();
   await page.goto(`${VOICE_UI_BASE_URL}/elder`);
   await expect(page.getByRole("button", { name: "Talk" })).toBeVisible();
@@ -179,6 +181,25 @@ test("onboarding language rows show each language in its own script, with a hell
   // Personalised addressing is previewed with the elder's own name.
   await page.getByTestId("ob-next").click();
   await page.getByTestId("ob-next").click();
+  await page.getByTestId("ob-next").click();
   await expect(page.getByTestId("ob-address-respectful")).toContainText("నమస్కారం, Lakshmi గారు");
   await expect(page.getByTestId("ob-address-amma")).toContainText("నమస్కారం అమ్మా");
+});
+
+test("rendered text meets WCAG contrast on every elder screen, in ivory and dark", async ({ browser }) => {
+  const { el } = await pair(browser, 390, 844, true);
+  const bad: string[] = [];
+  for (const route of ["/elder", "/elder/more", "/elder/day", "/elder/memory", "/elder/voice", "/elder/sharing", "/elder/settings"]) {
+    for (const theme of ["light", "dark"] as const) {
+      const page = await el.newPage();
+      await page.addInitScript((t) => localStorage.setItem("saathi-theme", t), theme);
+      await page.goto(`${VOICE_UI_BASE_URL}${route}`);
+      await page.waitForTimeout(400);
+      const rows = await measure(page);
+      expect(rows.length, `${route} ${theme} texts measured`).toBeGreaterThan(3);
+      bad.push(...failures(rows).map((f) => `${route} ${theme}: ${f}`));
+      await page.close();
+    }
+  }
+  expect(bad).toEqual([]);
 });

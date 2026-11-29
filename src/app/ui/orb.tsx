@@ -19,7 +19,7 @@ void main(){
   vec2 uv = v_uv*2.-1.;
   float R = .68;
   float r = length(uv)/R;
-  float glow = exp(-max(r-1.,0.)*4.2) * (.30 + .45*u_energy) * (1.-smoothstep(.62,.98,length(uv)));
+  float glow = exp(-max(r-1.,0.)*4.2) * (.10 + .30*u_energy) * (1.-smoothstep(.62,.98,length(uv)));
   float t = u_time;
   vec3 col = vec3(0.);
   float alpha = 0.;
@@ -32,26 +32,27 @@ void main(){
     float w = fbm(p + vec2(t*.14, -t*.1) + fbm(p*1.3 - t*.12) * (.8 + 1.2*u_energy));
     float fres = pow(1.-z, 2.2);
     float phase = w*1.5 + fres*1.1 + u_hue;
-    vec3 irid = .5 + .5*cos(6.28318*(vec3(0.,.33,.67) + phase));
-    vec3 pearl = mix(vec3(.94,.95,1.), irid, .5 + .35*fres + .25*u_energy);
-    pearl = mix(pearl, pearl*u_tint, .5);
+    // Ivory Hearth palette: lavender, rose and apricot only, flowing into each other like the concept's pearl.
+    float m = .5 + .5*sin(phase*6.28318);
+    vec3 irid = mix(mix(vec3(.80,.74,.95), vec3(.89,.65,.85), smoothstep(0.,.5,m)), vec3(.95,.73,.55), smoothstep(.5,1.,m));
+    vec3 pearl = mix(vec3(.71,.62,.90), irid, .55 + .3*fres + .2*u_energy);
+    pearl = mix(pearl, pearl*u_tint, .6);
     vec3 L = normalize(vec3(-.4,.6,.7));
-    float spec = pow(max(dot(reflect(-L,n), vec3(0.,0.,1.)), 0.), 36.);
-    col = pearl*(.78+.3*z) + irid*fres*.45 + spec*.55;
+    float spec = pow(max(dot(reflect(-L,n), vec3(0.,0.,1.)), 0.), 40.);
+    col = pearl*(.86+.22*z) + irid*fres*.25 + spec*.45;
     alpha = smoothstep(1., .975, r);
   }
-  vec3 glowCol = .5 + .5*cos(6.28318*(vec3(0.,.33,.67) + u_hue + .15));
-  float a = max(alpha, glow*.9);
-  vec3 c = mix(glowCol*glow, col, alpha);
-  gl_FragColor = vec4(c*min(a,1.), min(a,1.));
+  vec3 glowCol = vec3(.56,.46,.84);
+  float ga = glow*.9*(1.-alpha);
+  gl_FragColor = vec4(col*alpha + glowCol*ga, min(alpha + ga, 1.));
 }`;
 
 // Per state: how lively, how fast it swirls, a slow colour offset, and a gentle tint. The order never changes: idle is calm and pearl-white.
 const LOOK: Record<OrbState, { energy: number; swirl: number; hue: number; tint: [number, number, number] }> = {
   idle: { energy: 0.18, swirl: 0.35, hue: 0.0, tint: [1, 1, 1] },
-  listening: { energy: 0.45, swirl: 0.8, hue: 0.12, tint: [1.05, 0.88, 0.82] },
-  thinking: { energy: 0.7, swirl: 2.4, hue: 0.45, tint: [0.85, 0.92, 1.1] },
-  speaking: { energy: 0.55, swirl: 1.1, hue: 0.7, tint: [0.86, 1.06, 0.96] },
+  listening: { energy: 0.45, swirl: 0.8, hue: 0.12, tint: [1.06, 0.94, 0.9] },
+  thinking: { energy: 0.7, swirl: 2.4, hue: 0.45, tint: [0.92, 0.95, 1.08] },
+  speaking: { energy: 0.55, swirl: 1.1, hue: 0.7, tint: [0.96, 1.04, 0.97] },
 };
 
 function compile(gl: WebGLRenderingContext, type: number, src: string) {

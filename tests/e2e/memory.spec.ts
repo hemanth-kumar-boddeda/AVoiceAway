@@ -26,7 +26,7 @@ test("the elder sees and forgets what was remembered; a caregiver cannot", async
   await sql`insert into elder_memories (household_id, elder_id, kind, label, value) values (${e.household_id}, ${e.id}, 'family', 'daughter', 'Priya'), (${e.household_id}, ${e.id}, 'visit', 'Ravi visit', 'Ravi is coming on Sunday')`;
 
   const page = await elderCtx.newPage();
-  await page.goto(`${BASE_URL}/elder`);
+  await page.goto(`${BASE_URL}/elder/memory`);
   await expect(page.getByTestId("memory-list").locator("li")).toHaveCount(2);
   await expect(page.getByTestId("memory-panel")).toContainText("Priya");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

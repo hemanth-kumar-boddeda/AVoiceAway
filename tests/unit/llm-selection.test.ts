@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// These tests check how each provider adapter is configured from the environment. The speech budget needs Postgres and has its own
+// integration tests (tests/integration/speech-budget.test.ts), so here it always lets the call through.
+vi.mock("@/server/rate-limit", async (orig) => ({ ...(await orig<typeof import("@/server/rate-limit")>()), spendBudgets: async () => ({ allowed: true }) }));
 import { getProviders, requireConfigured, selectLlm } from "@/server/providers";
 import { providerStatus } from "@/server/env";
 

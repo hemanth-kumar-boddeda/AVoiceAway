@@ -16,6 +16,15 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
   const [error, setError] = useState<string | null>(null);
 
   const bar = useRef<HTMLElement | null>(null);
+  const noBtn = useRef<HTMLButtonElement | null>(null);
+  const sosBtn = useRef<HTMLButtonElement | null>(null);
+  const wasConfirming = useRef(false);
+  // Keyboard and screen-reader focus follows the two-step confirmation: onto the safe answer when it opens, back onto the alert button when it closes.
+  useEffect(() => {
+    if (confirming) noBtn.current?.focus();
+    else if (wasConfirming.current) sosBtn.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
 
   // Keep the page's bottom padding equal to the bar's real height, so nothing is ever hidden behind it.
   useEffect(() => {
@@ -63,11 +72,13 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
   return (
     <section ref={bar} className="emergency-bar" aria-label="Emergency" data-testid="alert-section">
       <div className="emergency-bar-inner flex flex-col gap-2">
-        {alert && (
-          <p role="status" className="text-base font-semibold leading-snug" data-testid="alert-status">
-            {alert.text}
-          </p>
-        )}
+        <div role="status" aria-live="polite">
+          {alert && (
+            <p className="text-base font-semibold leading-snug" data-testid="alert-status">
+              {alert.text}
+            </p>
+          )}
+        </div>
         {open && (
           <button type="button" className="btn-secondary min-h-11 py-2 text-base" onClick={() => void closeAlert()} data-testid="alert-close">
             {w.falseAlarm}
@@ -79,13 +90,13 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
           </p>
         )}
         {confirming ? (
-          <div className="flex flex-col gap-2" data-testid="sos-confirm">
-            <p className="font-semibold">{w.alertConfirm}</p>
+          <div className="flex flex-col gap-2" role="group" aria-labelledby="sos-confirm-q" data-testid="sos-confirm">
+            <p id="sos-confirm-q" className="font-semibold">{w.alertConfirm}</p>
             <div className="flex gap-2">
               <button type="button" className="sos-btn" onClick={() => void sendAlert()} data-testid="sos-yes">
                 {w.yesSend}
               </button>
-              <button type="button" className="btn-secondary min-h-14 flex-1" onClick={() => setConfirming(false)}>
+              <button ref={noBtn} type="button" className="btn-secondary min-h-14 flex-1" onClick={() => setConfirming(false)}>
                 {w.no}
               </button>
             </div>
@@ -95,7 +106,7 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
             <a href="tel:112" className="call-btn">
               {w.call112}
             </a>
-            <button type="button" className="sos-btn" onClick={() => setConfirming(true)} data-testid="sos">
+            <button ref={sosBtn} type="button" className="sos-btn" onClick={() => setConfirming(true)} data-testid="sos">
               {w.alertFamily}
             </button>
           </div>

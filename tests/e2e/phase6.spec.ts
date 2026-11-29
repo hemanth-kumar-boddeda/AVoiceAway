@@ -8,7 +8,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-async function pair(browser: Browser, consent: boolean) {
+async function pair(browser: Browser, consent: boolean, onboarded = true) {
   await sql`truncate households, rate_limits restart identity cascade`;
   const caregiverCtx = await browser.newContext();
   expect((await caregiverCtx.request.post(`${BASE_URL}/api/demo`, { headers: origin })).status()).toBe(201);
@@ -16,6 +16,7 @@ async function pair(browser: Browser, consent: boolean) {
   const elderCtx = await browser.newContext({ viewport: { width: 360, height: 640 } });
   expect((await elderCtx.request.post(`${BASE_URL}/api/pair`, { headers: origin, data: { code } })).status()).toBe(200);
   if (consent) expect((await elderCtx.request.post(`${BASE_URL}/api/consents`, { headers: origin, data: { granted: true } })).status()).toBe(200);
+  if (onboarded) expect((await elderCtx.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { onboarded: true } })).status()).toBe(200);
   // The voice-UI server shares the database, so the same cookie works there (placeholder keys, so the Talk button is enabled).
   const cookies = await elderCtx.cookies();
   await elderCtx.addCookies(cookies.map((c) => ({ ...c, domain: "localhost" })));
@@ -95,12 +96,12 @@ test("the orb follows the real listening state, and reduced motion stops all orb
   await expect(orb).toHaveAttribute("data-state", "idle");
 });
 
-test("onboarding is optional, saves each choice, and cannot fake a voice sample", async ({ browser }) => {
-  const { elderCtx } = await pair(browser, false);
+test("onboarding is optional, saves each choice, asks for the microphone, and cannot fake a voice sample", async ({ browser }) => {
+  const { elderCtx } = await pair(browser, false, false);
   const page = await elderCtx.newPage();
   await page.goto(`${BASE_URL}/elder`);
   await expect(page.getByTestId("onboarding")).toBeVisible();
-  // Not a gate: the voice screen and the alert bar are usable while it is open.
+  // The emergency row is usable while it is open.
   await expect(page.getByTestId("sos")).toBeVisible();
   await page.getByTestId("ob-start").click();
   await page.getByTestId("ob-lang-hi-IN").click();
@@ -112,6 +113,9 @@ test("onboarding is optional, saves each choice, and cannot fake a voice sample"
   await page.getByTestId("ob-hear-male").click();
   await expect(page.getByTestId("ob-note")).toBeVisible();
   await page.getByTestId("ob-next").click();
+  await page.getByTestId("ob-mic-allow").click();
+  await expect(page.getByTestId("ob-mic-state")).toBeVisible();
+  await page.getByTestId("ob-next").click();
   await page.getByTestId("ob-address-amma").click();
   await page.getByTestId("ob-next").click();
   await page.getByTestId("ob-share-yes").click();
@@ -120,11 +124,14 @@ test("onboarding is optional, saves each choice, and cannot fake a voice sample"
   await expect(page.getByTestId("onboarding")).toHaveCount(0);
 
   expect(await (await elderCtx.request.get(`${BASE_URL}/api/elder/setup`)).json()).toEqual({ language: "hi-IN", onboarded: true });
+  await page.goto(`${BASE_URL}/elder/voice`);
   await expect(page.getByTestId("voice-male")).toBeChecked();
   await expect(page.getByTestId("address-amma")).toBeChecked();
+  await page.goto(`${BASE_URL}/elder/sharing`);
   await expect(page.getByTestId("consent-state")).toContainText("आप परिवार के साथ साझा कर रहे हैं");
   // The disclosure about reminders is on the elder screen.
   // The language chosen in setup (Hindi) rewrote the screen, including the reminder disclosure.
+  await page.goto(`${BASE_URL}/elder/settings`);
   await expect(page.getByTestId("reminder-disclosure")).toContainText("याद दिलाना तभी दिखता है जब यह पेज आपके फ़ोन पर खुला हो");
   // Setup endpoints are for the elder only, and bad input is refused.
   expect((await elderCtx.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { language: "fr-FR" } })).status()).toBe(400);
@@ -132,7 +139,7 @@ test("onboarding is optional, saves each choice, and cannot fake a voice sample"
 });
 
 test("skipping onboarding closes it for good, and the caregiver sees the reminder disclosure", async ({ browser }) => {
-  const { elderCtx, caregiverCtx } = await pair(browser, true);
+  const { elderCtx, caregiverCtx } = await pair(browser, true, false);
   const page = await elderCtx.newPage();
   await page.goto(`${BASE_URL}/elder`);
   await page.getByTestId("ob-skip").click();
