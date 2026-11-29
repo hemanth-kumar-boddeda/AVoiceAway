@@ -10,7 +10,15 @@ export const INVITE_TTL_MINUTES = 15;
 const invalid = () => new AppError(400, "invite_invalid", "This code is not valid. It may be expired or already used.");
 
 export async function createInvite(actor: SessionUser, role: Role) {
-  requireRole(actor, "caregiver");
+  // Who may invite depends on the household. In the synthetic sandbox (judge demos, one device) a caregiver sets everything up.
+  // In a real household the elder's own device is the only authority: a caregiver can never mint an elder session (which could
+  // grant consent as the elder), and a new caregiver is added only by the elder.
+  const [household] = await getDb().select({ sandbox: schema.households.isSyntheticDemo }).from(schema.households).where(eq(schema.households.id, actor.householdId));
+  if (household?.sandbox) requireRole(actor, "caregiver");
+  else {
+    if (role === "elder") throw new AppError(403, "elder_invite_sandbox_only", "Only the elder's own phone can start or join a real household. Elder invites exist only in the synthetic sandbox.");
+    requireRole(actor, "elder");
+  }
   const code = newInviteCode();
   const expiresAt = new Date(Date.now() + INVITE_TTL_MINUTES * 60_000);
   await getDb().transaction(async (tx) => {

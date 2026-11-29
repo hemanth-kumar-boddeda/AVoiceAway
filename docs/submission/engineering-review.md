@@ -16,7 +16,7 @@ Parallel review by the ECC reviewers (healthcare, security, database, silent-fai
 ## Pairing and consent investigation
 
 - Household isolation, the consent gate on every care-record read, device revoke scoping and pairing rate limits held up. A 8+ character code from a 30-symbol alphabet with a 15-minute life is not guessable.
-- **Confirmed limit, not closable without identity verification:** a caregiver can create an elder invite, redeem it themselves and grant consent as the elder. A technical block would also stop a single-device demo. Mitigation added: `device.paired` now records `invitedBy`, and `consent.granted/revoked` record the acting `sessionId` (`tests/integration/pairing-audit.test.ts`). This makes it traceable; it does not prevent it. Production needs caregiver identity verification and an elder-side confirmation.
+- **Confirmed limit, not closable without identity verification:** a caregiver can create an elder invite, redeem it themselves and grant consent as the elder. A technical block would also stop a single-device demo. Mitigation first added: `device.paired` now records `invitedBy`, and `consent.granted/revoked` record the acting `sessionId` (`tests/integration/pairing-audit.test.ts`). This makes it traceable; it does not prevent it. Production needs caregiver identity verification and an elder-side confirmation.
 
 ## Verified results (29 Nov, after all changes)
 
@@ -56,3 +56,9 @@ Parallel review by the ECC reviewers (healthcare, security, database, silent-fai
 ## ECC settings
 
 `.claude/settings.local.json` (git-ignored) disables only the observation, governance and cost-tracking hooks. GateGuard and config-protection stay on. Takes effect after a session restart.
+
+## Update 29 Nov: pairing authority closed for real households
+
+- Real households (`REAL_HOUSEHOLDS_ENABLED=1`, off by default) start on the elder's own phone (`POST /api/household`). In them, `createInvite` refuses elder invites outright and only the elder can invite caregivers, so no caregiver can mint an elder session or consent in the elder's name. A new caregiver still sees nothing until the elder consents.
+- The synthetic sandbox keeps the caregiver-first flow so one device can run the demo; it is the only place that flow exists and its households expire after 24 hours.
+- Tests: `tests/integration/pairing-authorization.test.ts`. Not yet built: a screen for the elder-first start, and adding medicines in a real household.
