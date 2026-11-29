@@ -16,7 +16,7 @@ const SLOT_LABEL: Record<string, string> = { morning: "Morning", afternoon: "Aft
 const KIND_LABEL: Record<WellnessItem["kind"], string> = { symptom: "Symptom", mood: "Mood", meal: "Meal", sleep: "Sleep", activity: "Activity" };
 
 // What the elder said, in the elder's own short words; the lead only says which kind of thing it was. No emotion is ever inferred.
-const KIND_LEAD: Record<WellnessItem["kind"], string> = { symptom: "Mentioned feeling", mood: "Said they feel", meal: "Had", sleep: "Sleep", activity: "Did" };
+const KIND_LEAD: Record<WellnessItem["kind"], string> = { symptom: "Mentioned", mood: "In their words", meal: "Had", sleep: "Sleep", activity: "Mentioned" };
 
 function ago(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));

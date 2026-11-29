@@ -12,7 +12,7 @@ const PARTS = [
     // symptoms
     "pain|ache|hurt|sore|headache|dizzy|giddy|nausea|vomit|cough|fever|(?<![a-z])cold(?![a-z])|weak|tired|swelling|itch|breathless|noppi|dard|bukhar|chakkar|kamzori|neeraasam|neerasam|thakaan|thakan|thakawat|थकान|थकावट|నొప్పి|తలనొప్పి|జ్వరం|దగ్గు|నీరసం|అలసట|వాంతి|తల\\s*తిరుగు|दर्द|बुखार|खांसी|खाँसी|चक्कर|कमज़ोर|कमजोर|थकान|उल्टी",
     // activities
-    "walk|walked|walking|exercise|garden|temple|prayer|visited|cooked|cooking|watched|neighbou?r|called\\s+me|phoned|gudi|puja|pooja|vanta|నడ|గుడి|పూజ|వంట|ఫోన్\\s*చేశ|टहल|मंदिर|पूजा|खाना\\s+बनाया|फोन\\s+किया|mandir|tahal",
+    "walk|walked|walking|exercise|garden|temple|prayer|visited|cooked|cooking|watched|neighbou?r|called\\s+me|phoned|gudi|puja|pooja|vanta|నడ|గుడి|పూజ|వంట|ఫోన్\\s*చేశ|टहल|मंदिर|पूजा|खाना\\s+बनाया|फोन\\s+किया|mandir|tahal|wedding|marriage|celebration|pelli|shaadi|పెళ్లి|శుభకార్యం|शादी|granddaughter|grandson|grandchild|manavaralu|మనవరాలు|మనవడు|పోతి|पोती|पोता|(?<![a-z])miss(ing)?(?![a-z])|yaad|gurthu|గుర్తు|याद",
     // mood
     "(?<![a-z])(sad|happy|lonely|worried|anxious|bored|low|upset|angry|scared|alone)(?![a-z])|badha|santosham|ontari|ekela|akela|udaas|khush|బాధ|సంతోషం|ఒంటరి|భయం|బోర్|उदास|खुश|अकेला|अकेली|चिंता|घबराहट",
 ];
@@ -28,13 +28,15 @@ export async function extractWellnessNotes(chat: ChatProvider, transcript: strin
     system: [
       "You read one thing an older person said (Telugu, Hindi, English or a mix, in any script) and list what they told you about THEMSELVES: how they feel, what they ate or drank, how they slept, what they did, or their mood.",
       'Answer with ONLY a JSON object: {"notes":[{"kind":"symptom"|"mood"|"meal"|"sleep"|"activity","label":"<their own few words, at most 6 words>"}]}',
-      "Rules: include only what the person says is happening or happened to them today or last night. A label is a short plain phrase, never a diagnosis, a cause or advice. Medicines taken are not notes. Leave out questions, hypotheticals, plans, other people, and complaints about phones or devices. If there is nothing, answer {\"notes\":[]}.",
+      "Rules: include only what the person says is happening or happened to them today or last night. A label is a short plain phrase, never a diagnosis, a cause or advice. Medicines taken are not notes. Leave out questions, hypotheticals, other people's news, and complaints about phones or devices. Two kinds of family moment ARE notes: (1) an event the person says they will attend or are looking forward to, as kind activity with their own words including when (\"going to neighbour's daughter's wedding next Sunday\"); (2) missing a family member, as kind mood in their own words (\"missing granddaughter\"). Never add a feeling the person did not say. If there is nothing, answer {\"notes\":[]}.",
       "Examples:",
       '"I had two idlis for breakfast" -> {"notes":[{"kind":"meal","label":"two idlis for breakfast"}]}',
       '"Nenu ee roju tiffin tinnanu, dosa" -> {"notes":[{"kind":"meal","label":"dosa tiffin"}]}',
       '"రాత్రి సరిగ్గా నిద్ర పట్టలేదు, తల కూడా నొప్పిగా ఉంది" -> {"notes":[{"kind":"sleep","label":"సరిగ్గా నిద్ర పట్టలేదు"},{"kind":"symptom","label":"తలనొప్పి"}]}',
       '"Raat ko neend nahi aayi" -> {"notes":[{"kind":"sleep","label":"neend nahi aayi"}]}',
       '"आज मंदिर गई थी, बहुत अच्छा लगा" -> {"notes":[{"kind":"activity","label":"मंदिर गई"},{"kind":"mood","label":"अच्छा लगा"}]}',
+      '"Pakkinti ammayi pelli next Sunday, nenu veltunna, chala santosham" -> {"notes":[{"kind":"activity","label":"going to a wedding next Sunday"},{"kind":"mood","label":"happy about the wedding"}]}',
+      '"Naa manavaralini chala miss avutunna" -> {"notes":[{"kind":"mood","label":"missing granddaughter"}]}',
       '"my neighbour has a fever" -> {"notes":[]}',
       '"what should I eat for dinner" -> {"notes":[]}',
     ].join("\n"),
