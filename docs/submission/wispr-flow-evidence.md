@@ -20,3 +20,13 @@ Wispr Flow is a dictation app that types into any text field. The elder screen h
 - If recorded: "I dictated this sentence with Wispr Flow into AVoiceAway's text box."
 - Never: "built on Wispr Flow", "integrates Wispr Flow", "powered by Wispr Flow", or any result you did not record.
 - If you do not record it: say nothing about Wispr Flow beyond the event name.
+
+## Update 30 Nov 2026: what the event page implies
+The public event page describes Round 2 as one problem statement **built by voice**, and the event sponsor is Wispr Flow. That suggests the strongest authentic Wispr Flow evidence is not inside the product but in how the build was made: dictating instructions to the coding assistant with Wispr Flow. I cannot know whether or how much that happened. It is logged here only if the owner confirms it.
+
+Owner to fill (nothing below is claimed until filled):
+| Date | What was dictated with Wispr Flow (for example prompts to the coding assistant) | Evidence file (screen recording, Wispr Flow history export) | Share of the build, in the owner's own honest words |
+|---|---|---|---|
+| | | | |
+
+Also unchanged: the product does not integrate Wispr Flow, and typing is hidden on the demo stage, so the dictate-into-a-text-box shot is only possible on the plain `/elder` page. Official requirement for Wispr Flow use: not found on the public page; confirm in the participant portal.

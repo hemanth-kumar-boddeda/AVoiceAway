@@ -34,7 +34,7 @@ Sources: [Jeevana home](https://www.jeevana.com/), [FAQ](https://www.jeevana.com
 1. It records only what was said ("reported taken", "no report", never "missed") and asks before it writes.
 2. Alerts use separate truthful states; accepted is not delivered, acknowledged is not rescue.
 3. Telugu and Tenglish first (measured 1.0% character error on synthetic Telugu and Hindi speech, small sample).
-4. Starts with no keys, runs in Docker, 797 automated tests.
+4. Starts with no keys, runs in Docker, 1,033 automated checks (30 Nov 2026).
 
 ## Where the others are stronger (honest)
 

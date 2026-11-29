@@ -2,14 +2,15 @@
 
 A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2, Everyday access track).
 
-> **Status (28 Nov 2026):** Phase 8 submission preparation. Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic speech and synthetic households**; no real elder has used it, and some checks with real people are still open. See [Limits and disclosures](docs/gitbook/limitations.md). 797 automated tests pass.
+> **Status (30 Nov 2026):** Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic households**. No real elder has used it; checks with real people are open. 1,033 automated checks exist (662 unit, 318 integration, 53 end to end: 52 pass, 1 skips itself near midnight). See [FINAL-ACCEPTANCE.md](FINAL-ACCEPTANCE.md) for what is verified by real interaction versus tests only, and [FINAL-JUDGE-REVIEW.md](FINAL-JUDGE-REVIEW.md) for an independent self-assessment including weaknesses. [Limits and disclosures](docs/gitbook/limitations.md).
 
 ## For judges (two minutes)
-1. `docker compose up --build`, open http://localhost:3000. It starts with **no API keys**.
-2. Follow the five numbered steps below (demo household, pair, consent, family view). `curl http://localhost:3000/api/health` shows honest provider status.
-3. Read the measured results in [docs/gitbook/evidence.md](docs/gitbook/evidence.md) and the full reports in `docs/phase-reports/`. Every number is labelled with how it was obtained.
-4. To hear AVoiceAway you need your own keys (see Voice setup). The project's own speech credits are used up, so the voice is shown in the demo video.
-5. More: [GitBook pages](docs/gitbook/README.md), [competitive analysis](docs/gitbook/competitive-analysis.md), [30-day pilot proposal](docs/gitbook/pilot-30-day.md), [judge Q&A](docs/gitbook/judge-qa.md).
+1. `docker compose up --build`, open http://localhost:3000. It starts with **no API keys** and no telephony.
+2. Open http://localhost:3000/experience and press **Start the live experience**: three synchronized phones (the elder's voice companion, Care Intelligence, the family dashboard) on one synthetic household, fitting one screen at 1366x768 and 1920x1080. Without keys, voice is disabled and the page says so; typing is hidden on this stage by design.
+3. Or follow the numbered steps below (fresh household, pair the elder's phone with a code, consent, family view). `curl http://localhost:3000/api/health` shows honest provider status.
+4. Read the measured results in [docs/gitbook/evidence.md](docs/gitbook/evidence.md). Every number is labelled with how it was obtained.
+5. To hear AVoiceAway you need your own keys (see Voice setup). Speech is Sarvam (speech to text and text to speech); replies come from Gemini or Claude. A hard speech budget is enforced in the database. The voice is shown in the demo video.
+6. More: [GitBook pages](docs/gitbook/README.md), [competitive analysis](docs/gitbook/competitive-analysis.md), [30-day pilot proposal](docs/gitbook/pilot-30-day.md), [judge Q&A](docs/gitbook/judge-qa.md).
 
 **Disclosures.** Phone text messages are not available on our trial Twilio account (a family *call* with press-1 acknowledgement was verified once). Nothing is deployed. Intent accuracy was 85.7% on 35 synthetic utterances, below our own 90% pilot target. Not a medical device; call 112 in an emergency.
 
@@ -19,10 +20,11 @@ docker compose up --build
 ```
 Open http://localhost:3000. No API keys are needed. The status panel shows `SARVAM_API_KEY not set` and `ANTHROPIC_API_KEY not set`.
 
-1. Click **Start synthetic demo as caregiver**. This creates a private household with "Lakshmi (synthetic)" and two synthetic medicines. It expires after 24 h.
-2. Click **Pair Lakshmi's phone** to get a one-time code.
-3. In another browser or a private window, enter the code under **Pair this device**. That window becomes the elder's screen.
-4. On the elder screen, choose **Yes, share with my family**. The caregiver view then shows the medicine schedule. Before consent, it shows nothing.
+1. Choose **Start a fresh experience** (an empty synthetic household, no predefined names) or the sample family. Households expire after 24 h.
+2. As the caregiver, create an **elder invite code**.
+3. On the elder's phone or in another browser or private window, enter the code at `/pair`. That window becomes the elder's voice-only screen: tap Talk once, then only speak. Whatever the elder cannot say (exact dose, phone numbers, prescription check) is left for the caregiver.
+4. The elder says yes to sharing with family. Before consent the caregiver sees nothing. Medicines the elder names appear as **drafts** until a caregiver verifies them.
+5. `/experience` instead creates one household with both roles in a single browser for the three-panel demonstration.
 
 **Health check:** `curl http://localhost:3000/api/health`
 
@@ -51,8 +53,10 @@ A key being present only shows as "configured". To confirm it works, sign in as 
 
 **Ports** can be overridden with `APP_PORT` (default 3000) and `DB_PORT` (default 54329, bound to 127.0.0.1).
 
-### AVoiceAway's voice (ElevenLabs)
-AVoiceAway speaks with one fixed female voice, ElevenLabs "Alice" on `eleven_v3_conversational` (provisional, chosen in a listening test). Set `ELEVENLABS_API_KEY` in `.env`; without it Sarvam speaks instead (`TTS_PROVIDER` chooses explicitly). Speech recognition stays Sarvam and conversation stays Gemini or Claude. The voice never switches mid-run: if ElevenLabs fails or its credit guard (`ELEVENLABS_DAILY_CREDITS`, `ELEVENLABS_TOTAL_CREDITS`) is used up, the reply stays on screen with a "voice is resting" note. Fixed emergency guidance can be played from an approved stored recording (`assets/voice/cache/`, made by `scripts/voice-cache.mjs`) and is labelled "Fixed safety guidance". ElevenLabs free-tier audio requires attribution to ElevenLabs and non-commercial use. Voice audio is generated from synthetic demo text only. Details: [docs/phase-reports/phase-2-voice.md](docs/phase-reports/phase-2-voice.md).
+### AVoiceAway's voice (Sarvam by default)
+Sarvam speaks by default, with one voice per language and gender set in `SARVAM_TTS_PROFILES` (defaults in `docker-compose.yml`: Telugu female Kavitha and male Shubh, Hindi female Ritu and male Aayan, English female Simran and male Shubh; Tenglish uses the Telugu voice, Hinglish the Hindi voice). The voices were chosen by the owner by listening. Speech is capped in the database (`STT_SECONDS_PER_DAY` and `_TOTAL`, `TTS_CHARS_PER_DAY` and `_TOTAL`). ElevenLabs is an optional alternative, not the default: set `ELEVENLABS_API_KEY` and `TTS_PROVIDER=elevenlabs`.
+
+Optional ElevenLabs details: set `ELEVENLABS_API_KEY` in `.env` (`TTS_PROVIDER` chooses explicitly). Speech recognition stays Sarvam and conversation stays Gemini or Claude. The voice never switches mid-run: if ElevenLabs fails or its credit guard (`ELEVENLABS_DAILY_CREDITS`, `ELEVENLABS_TOTAL_CREDITS`) is used up, the reply stays on screen with a "voice is resting" note. Fixed emergency guidance can be played from an approved stored recording (`assets/voice/cache/`, made by `scripts/voice-cache.mjs`) and is labelled "Fixed safety guidance". ElevenLabs free-tier audio requires attribution to ElevenLabs and non-commercial use. Voice audio is generated from synthetic demo text only. Details: [docs/phase-reports/phase-2-voice.md](docs/phase-reports/phase-2-voice.md).
 
 ### Care records (Phase 3)
 AVoiceAway helps keep a simple, honest record. A medicine report is **only what the elder said**, written after they say yes to a spoken question that names the medicine, day and time of day. It is never "verified", and a missing report is never a missed dose. "Did I take my tablet?" is answered from the database with the time. Corrections change a record only after a yes and keep the earlier entry in the history. Symptoms, mood, meals, sleep and activity are saved as short labels. Caregivers read a short summary at `GET /api/care/digest` only after the elder consents; it never includes conversations. Details and limits: [docs/phase-reports/phase-3.md](docs/phase-reports/phase-3.md).
@@ -96,3 +100,9 @@ E2E_BASE_URL=http://localhost:3200 E2E_DATABASE_URL=postgres://saathi:saathi_loc
 - **Caregiver access** to care records requires the elder's active consent.
 - **No raw audio** is stored. Demo data is synthetic only.
 - **Secrets** stay server-side and out of Git. The app starts without any AI credentials.
+
+## Private phone test over a temporary tunnel
+Use `node scripts/tunnel.mjs --out <links-file-outside-the-repo>` (needs ngrok). It generates a fresh random access key, recreates the app with the gate on and telephony and real households forced off, proves locally and through the public URL that a request without the key gets 401, and only then writes the private links. A watchdog rechecks every 15 seconds and closes the tunnel on any other answer; on stop it closes the tunnel before turning the gate off. Never expose the app without the gate. Details and limits of the earlier exposure incident: [docs/submission/security-incident-2026-11-30.md](docs/submission/security-incident-2026-11-30.md).
+
+## Wispr Flow
+No Wispr Flow usage is claimed in the product. See [docs/submission/wispr-flow-evidence.md](docs/submission/wispr-flow-evidence.md) for what is and is not evidenced.

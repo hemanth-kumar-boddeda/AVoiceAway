@@ -62,7 +62,7 @@ small { font-size: 16px; opacity: .75 }
 <tr><td>Decide</td><td>Fixed rules, not the model, authorise every write. Idempotent. Household-scoped.</td></tr>
 <tr><td>Record</td><td>PostgreSQL. No raw audio kept.</td></tr>
 <tr><td>Tell the family</td><td>Polling every 2 s, median 1.2 s measured</td></tr>
-<tr><td>Speak back</td><td>ElevenLabs or Sarvam voice, woman or man, friend or family manner</td></tr></table>
+<tr><td>Speak back</td><td>Sarvam voice per language, woman or man, friend or family manner</td></tr></table>
 <div class="tag">Miles apart. Still together.</div><div class="n">6</div></div>
 
 <div class="s dark"><h2>Safety by design</h2><ul>
@@ -75,7 +75,7 @@ small { font-size: 16px; opacity: .75 }
 
 <div class="s"><h2>Evidence: what was measured</h2>
 <table><tr><th>Result</th><th>Value</th><th>Strength</th></tr>
-<tr><td>Automated tests</td><td>797 pass (510 unit, 251 integration, 36 end to end); 1 end-to-end test skipped by its own time-of-day guard</td><td>Measured</td></tr>
+<tr><td>Automated tests</td><td>1,032 pass, 1 skipped (662 unit, 318 integration, 52 end to end); the skipped test is a scheduler test that skips itself in the first hour after midnight IST (30 Nov 2026, commit 01cc511)</td><td>Measured</td></tr>
 <tr><td>Intent accuracy, 35 labelled utterances</td><td>85.7% (30 of 35); below our 90% target</td><td>Measured, synthetic speech</td></tr>
 <tr><td>Character error, native script</td><td>1.0% (17 cases)</td><td>Measured, synthetic speech</td></tr>
 <tr><td>Server-side turn latency</td><td>median 1.43 s, p90 2.34 s</td><td>Measured; excludes recording and playback</td></tr>
@@ -87,7 +87,7 @@ small { font-size: 16px; opacity: .75 }
 
 <div class="s"><h2>Dependencies, cost and outage plan</h2>
 <table><tr><th>Dependency</th><th>If it fails</th></tr>
-<tr><td>Speech to text and voice (Sarvam, ElevenLabs)</td><td>Typed input still works; reply shown as text; nothing stored from a failed turn. Credit is exhausted today.</td></tr>
+<tr><td>Speech to text and voice (Sarvam)</td><td>Typed input still works; reply shown as text; nothing stored from a failed turn. A hard speech budget is enforced; judges need their own keys to hear it.</td></tr>
 <tr><td>Language model (Gemini or Claude)</td><td>Fixed replies for emergencies and dose refusals need no model. Provider choice is a setting.</td></tr>
 <tr><td>Phone provider (Twilio)</td><td>Alert shows "failed, not sent" with a reason; elder is told to call 112; in-app alert still shown.</td></tr>
 <tr><td>Database</td><td>Persistent volume; managed PostgreSQL for production.</td></tr></table>
@@ -122,7 +122,7 @@ small { font-size: 16px; opacity: .75 }
 <li>Tested on synthetic speech and households. No real elder yet.</li>
 <li>Family text messages are blocked on our trial phone account; the family call was verified.</li>
 <li>Microphone, phone and native-speaker checks are still being done.</li>
-<li>Not deployed. Speech credits are used up, so AVoiceAway's voice is shown in the video.</li>
+<li>Not deployed. Judges need their own speech and reply keys to hear AVoiceAway; its voice is shown in the video.</li>
 <li>Wispr Flow is the event sponsor. AVoiceAway does not use it in its pipeline (it uses Sarvam), and we claim no integration.</li>
 <li>Not a medical device. Call 112 in an emergency.</li></ul>
 <p class="sub" style="margin-top:34px;font-size:38px">Miles apart. Still together.</p>

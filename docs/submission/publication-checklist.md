@@ -1,6 +1,6 @@
-# Publication and submission checklist (29 Nov 2026)
+# Publication and submission checklist (updated 30 Nov 2026)
 
-Deadline treated as **29 Nov** until the participant dashboard is confirmed (page says 29 Nov, no time; brief says 30 Nov 11:59 PM IST). Nothing here has been pushed, deployed, uploaded or submitted.
+**Deadline conflict is still open.** The public event page says "submit on 29 Nov" with no time; the project brief says 30 Nov 2026, 11:59 PM IST. It is already 30 Nov. Treat tonight, 11:59 PM IST, as the hard limit and **read the participant dashboard now** (the Round 2 details, submission fields, video limit, repository rules). Nothing here has been pushed, deployed, uploaded or submitted. Official criteria and weights are unpublished on the public page; no weights are invented anywhere in our documents.
 
 ## Repository security: verified locally
 | Check | Result |
@@ -29,7 +29,11 @@ Deadline treated as **29 Nov** until the participant dashboard is confirmed (pag
 | Demo video, 3:00 or less, YouTube public or unlisted | **NOT DONE**: script ready, needs your recording |
 | Text-readable PDF, 10 MB or less | DONE: 13 pages, about 129 KB, text-extractable |
 | PDF content: problem, users, sourced market size, dependencies/cost/outage plan, launch plan, actual tests, proposed pilot | DONE |
-| Tests, latest | 797 passing (510 unit, 251 integration, 36 end to end); 1 end-to-end test skipped by its own guard in `tests/e2e/alerts.spec.ts` that skips in the first hour after midnight local time; it passed on earlier runs |
+| Tests, latest (30 Nov, commit 01cc511) | 1,033 checks: 662 unit, 318 integration, 53 end to end (52 passed, 1 skipped by its own midnight guard in `tests/e2e/alerts.spec.ts`). That test failed once at about 21:40 IST on 29 Nov with `unanswered` instead of `shown`. Hypothesis from reading `scheduler.ts`: at that hour other seeded medicine slots are also overdue, so several reminders exist and the test reads an unordered first row, while overdue ones settle to `unanswered` after a 45-minute grace. Not reproduced yet; to be reproduced after the live test. Typecheck clean, lint 0 errors |
+| Security incident (30 Nov) | Gate was off for about 10 minutes behind an open tunnel; Twilio variables were also set. Fixed with `scripts/tunnel.mjs`. Twilio call logs **not yet checked** (needs the owner). See `security-incident-2026-11-30.md` |
+| Wispr Flow evidence | None recorded, none claimed. The event page describes Round 2 as "built by voice"; if the owner really built by dictating with Wispr Flow, log it in `wispr-flow-evidence.md` with dates and a recording. Otherwise say nothing beyond the event name |
+| Final judge review | `FINAL-JUDGE-REVIEW.md`: internal rubric 62.7 of 100 (not an official score) |
+| Acceptance matrix | `FINAL-ACCEPTANCE.md` |
 | Live URL | Optional, not deployed |
 | Keep links available through 2 Dec | Your action |
 | Official criteria, fields and deadline | **UNVERIFIED**: you read the dashboard |

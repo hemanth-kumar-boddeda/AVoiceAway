@@ -14,17 +14,17 @@ Rules for this video:
 
 | Time | What the viewer sees | Voiceover (calm) | Proof it is real |
 |---|---|---|---|
-| 0:00–0:15 | Dark screen, the orb wakes. Your own hand, a tablet strip on a table | "Lakshmi is seventy-two. Her son lives in another city. She forgets nothing important, except to tell him." | Staged; label "synthetic household" |
+| 0:00–0:15 | The orb wakes on a warm colour field. Large words appear as the elder speaks | "My mother is seventy-two. I live in another city. She forgets nothing important, except to tell me." (fictional household; label it on screen) | Staged opening; label "synthetic household" |
 | 0:15–0:45 | Elder screen. **You speak, with your real microphone**, in Telugu-English: "Nenu morning BP tablet vesukunna, kaani koncham tired ga undi." Orb follows your voice | "She does not type. She talks, in her own language. One sentence holds two things." | **Pending: real microphone and speech credit.** If voice stays unavailable, show typed input and say so on screen |
 | 0:45–1:10 | AVoiceAway asks once, naming the medicine. She says yes. Family screen updates: "BP tablet, reported taken" and "feeling tired" | "AVoiceAway asks before it writes. Two things said, two things recorded. Never 'verified'. Never 'missed'." | Live checked on 9 typed sentences; sync median 1.2 s (measured) |
 | 1:10–1:25 | Elder asks "should I take two tablets?" AVoiceAway declines and says to ask the doctor or pharmacist | "It never gives a dose." | 4 of 4 declined in a labelled test |
-| 1:25–2:20 | SOS: two taps. Dashboard alert opens, then escalates. **Your phone rings** (screen-record your phone, number blurred). You press 1. Dashboard shows "acknowledged by keypress". On-screen text: "Acknowledged is not help is on the way. Call 112 stays one tap away." | "Now the conversation becomes action. A call to her son. He answers, he presses one, and the family sees every step: tried, answered, seen." | **Observed once on 28 Nov, Twilio trial call.** Re-record it live for the video; the 5 and 10 minute escalation was never observed |
+| 1:25–2:20 | Elder says "call my family, I need help". Help scene; the family panel shows "Alert requested", a chime, and the caregiver presses acknowledge. On-screen text: "Acknowledged means your family saw it. It does not mean help is on the way. Call 112 stays one tap away." | "When she asks for help, the family sees it at once. We never say help is coming." | Live on the three-panel stage; no phone call is placed, telephony is off |
 | 2:20–2:45 | Plain limits card (below) | "What is real today, and what is not." | Honest limits |
 | 2:45–3:00 | Orb, tagline, repo name and the Docker line | "Miles apart. Still together." | |
 
 ## Limits card (2:20–2:45, on screen)
 - Tested on synthetic speech and synthetic households. No real elder has used it.
-- Family text messages are blocked on our trial phone account. The family call was verified once.
+- No phone call or text is placed in this demo. A family call with press-1 acknowledgement was observed once earlier on a trial account.
 - Microphone and phone checks with real people are still being done.
 - Not a medical device. Call 112 in an emergency.
 
@@ -36,7 +36,7 @@ Dictate the sentence into the typed box of the elder screen with Wispr Flow (the
 - [ ] Record the elder screen at 1080p with your real microphone; record the caregiver dashboard in a second window at the same time.
 - [ ] Record your phone's own screen for the call; blur the number.
 - [ ] One voice for the voiceover, steady pace; have a native speaker confirm any Telugu or Hindi line.
-- [ ] Burned-in English captions; every number on screen matches `docs/gitbook/evidence.md` (797 tests passing, 1 skipped).
+- [ ] Burned-in English captions; every number on screen matches `docs/gitbook/evidence.md` (1,032 passing, 1 skipped, commit 01cc511).
 - [ ] Export 3:00 or less. Upload to YouTube as unlisted only after you approve.
 - [ ] Check every frame for keys, phone numbers, addresses, `.env`, ngrok URLs.
 - [ ] Rehearse three times with a timer; keep the typed fallback ready.

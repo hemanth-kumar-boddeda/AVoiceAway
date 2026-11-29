@@ -3,7 +3,7 @@
 Every number below comes from a file in `docs/phase-reports/`. "Synthetic speech" means a text-to-speech voice read the sentences; it is not an older person on a phone, so recognition results are optimistic.
 
 ## Automated tests (28 Nov 2026)
-unit 510, integration 251 (real PostgreSQL), end-to-end 36 passed and 1 skipped (Playwright, production build) = **797 passing**. Lint 0 errors.
+unit 662, integration 318 (real PostgreSQL), end-to-end 52 passed and 1 skipped (Playwright, production build; 30 Nov 2026, commit 01cc511) = **1,032 passing, 1 skipped**. Lint 0 errors.
 
 ## 35 labelled utterances, synthetic speech
 Telugu 9, Hindi 9, English 9, Tenglish 4, Hinglish 4. Source: `phase-7-utterances.json`.

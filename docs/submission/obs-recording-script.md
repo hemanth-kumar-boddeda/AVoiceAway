@@ -7,7 +7,7 @@ Page: `/experience` on the laptop that records. Press **H** (or open `/experienc
 2. OBS: Display or Window Capture of the browser at 1920x1080, 30 fps. Audio: Desktop audio plus your microphone.
 3. Only the **Elder** panel owns the microphone and playback. The centre and family panels never use either.
 4. Click **Alert sound: on** once (browsers need a click before any sound). The family chime only plays on a real alert request.
-5. Use real Sarvam audio only after separate approval. Until then every spoken turn is mocked or typed and must be labelled that way.
+5. Real Sarvam speech is approved for the final take, inside the speech budget (keep the 40 rupee reserve). Rehearse with the typed-free stage on a short script to save characters. If any turn is mocked, label it on screen. Close the tunnel (never expose the app without the gate) and do not show links, keys or ngrok URLs in the frame.
 6. Use fictional names only. The page shows "Synthetic demonstration" on screen.
 
 ## Run order (about 2:40)
@@ -32,4 +32,4 @@ Page: `/experience` on the laptop that records. Press **H** (or open `/experienc
 - [ ] Export 1080p, check length is 3:00 or less, upload as public or unlisted.
 
 ## Honest limits to state
-Telephony numbers are reference only. No live calls are placed. Acknowledgement means the family saw the alert, not that help is on the way. Telugu and Hindi wording has had automated review only, not native-speaker approval.
+Telephony is disabled: no calls or texts are placed. Show alert and acknowledgement on the dashboard only. Acknowledgement means the family saw the alert, not that help is on the way. Telugu and Hindi wording has had automated review only, not native-speaker approval.

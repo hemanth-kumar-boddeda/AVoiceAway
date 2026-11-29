@@ -1,6 +1,7 @@
 # Phase 8: judging review, mock judges and red team
 
 Updated 29 Nov 2026 with the official event page. Skills used: `hackathon-grand-prize` (review, redteam, submit routes, judging framework, red-team and checklist references), `competitive-intel`.
+> **Superseded in part (30 Nov 2026):** test counts and the "Sarvam credit exhausted" finding below are from 28 to 29 Nov. Current scorecard, deductions and verdict: [FINAL-JUDGE-REVIEW.md](../../FINAL-JUDGE-REVIEW.md). Current acceptance matrix: [FINAL-ACCEPTANCE.md](../../FINAL-ACCEPTANCE.md).
 
 ## 0. Official facts ledger (source: https://hackos.scaler.com/wispr/, read 29 Nov 2026)
 

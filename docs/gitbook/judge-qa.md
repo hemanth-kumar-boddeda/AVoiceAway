@@ -43,3 +43,16 @@ Close the human checks (real microphone, native review), top up speech credit, d
 
 **14. What was hardest?**
 Staying honest. We found and fixed real problems in testing: an offline alert that failed silently, Hindi dose questions slipping through, a garbled Telugu emergency word, and a phone provider that rejected our call format.
+
+## Added 30 Nov 2026
+**Where is Wispr Flow in the product?** Nowhere. The product's speech pipeline is Sarvam (speech to text, text to speech) with Gemini or Claude for replies. We claim no Wispr Flow integration. Any real Wispr Flow use during the build is logged only if it happened, in `docs/submission/wispr-flow-evidence.md`.
+
+**Is the family alert delivered by phone in your demo?** No. Telephony is disabled for the demonstration. A real call with press-1 acknowledgement was observed once earlier on a trial account; today the demo shows the dashboard alert and a caregiver acknowledgement, which means the family saw it, not that help is on the way.
+
+**Why is the elder screen so plain, with no icons?** A deliberate choice for older users: large type, one colour field per conversation state, one large animated orb that moves with the real microphone and playback audio, and always-visible Call 112 and Alert my family. Typing is hidden on the demo stage so the journey is voice only.
+
+**Is the orb a recorded animation?** No. It deforms from live Web Audio analyser data: microphone level while listening, playback level while the assistant speaks. With reduced-motion enabled it is drawn still.
+
+**What did you get wrong?** A tunnel exposure incident on 30 Nov (gate off for about 10 minutes behind a public URL, telephony variables left set). Fixed with a supervisor script that fails closed; limits of the investigation are documented in `docs/submission/security-incident-2026-11-30.md`. One scheduler e2e test failed once and is being diagnosed.
+
+**How much real-user evidence do you have?** None with real elders. The 30-day, 30-elder pilot is a proposal, and the Round 1 targets are targets, not results.
