@@ -6,7 +6,7 @@ Reviewer stance: an outside panel, not the developer. Route: `hackathon-grand-pr
 
 ## 0. Rubric status
 
-Official judging criteria and weights are **not published** on https://hackos.scaler.com/wispr/ (read 29 Nov 2026; the page says criteria arrive in each round's details). So the rubric below is **INTERNAL**: the 11 equal-weight criteria of the installed framework. Nothing here is an official weight. The portal (needs the owner) may change the emphasis, and the Round 2 date conflict (page: 29 Nov; brief: 30 Nov 11:59 PM IST) is still unresolved.
+Official judging criteria and weights are **not published** on https://hackos.scaler.com/wispr/ (read 29 Nov 2026; the page says criteria arrive in each round's details). So the rubric below is **INTERNAL**: the 11 equal-weight criteria of the installed framework. Nothing here is an official weight. The portal (needs the owner) may change the emphasis, The Round 2 deadline is now confirmed by the owner from the dashboard: 30 Nov 2026, 11:59 PM IST.
 
 ## 1. Scorecard (internal rubric, equal weights)
 
@@ -49,7 +49,7 @@ Official judging criteria and weights are **not published** on https://hackos.sc
 ### Critical blockers
 | # | Finding | Action | Owner |
 |---|---|---|---|
-| C1 | **Deadline and Round 2 rules unconfirmed.** Page says 29 Nov, brief says 30 Nov 11:59 PM IST; today is 30 Nov | Owner opens the participant portal and reads submission fields, video limit, repo rules; paste them here | Owner |
+| C1 | **Deadline confirmed (resolved):** owner read the authenticated dashboard: 30 Nov 2026, 11:59 PM IST, one submission; scope is a working voice-first prototype with one core flow end to end. Video limit and repo rules still to be read at submission | Owner reads remaining fields | Owner |
 | C2 | **No recorded demo or video.** Nothing a judge can watch | Record after the live test; <= 3 minutes (the 3-minute limit comes from the brief, not the public page) | Owner and me |
 | C3 | **Nothing published.** No public GitHub, no license, no git remote | Owner creates the repo; license choice; approval before any push | Owner |
 | C4 | **Wispr Flow evidence empty** | Owner supplies real usage; we log it. Otherwise say nothing beyond the event name | Owner |
