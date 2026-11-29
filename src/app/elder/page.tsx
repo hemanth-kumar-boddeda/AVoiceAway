@@ -24,8 +24,10 @@ export const dynamic = "force-dynamic";
  * The elder's home, sized like a phone app: language, menu, a greeting, the living orb, ONE large Talk button, a quiet way to type,
  * and the emergency row. Everything else (My Day, memory, voice, sharing, settings) lives on its own screen behind the menu.
  */
-export default async function ElderPage({ searchParams }: { searchParams: Promise<{ form?: string }> }) {
-  const form = (await searchParams).form === "1";
+export default async function ElderPage({ searchParams }: { searchParams: Promise<{ form?: string; stage?: string }> }) {
+  const sp = await searchParams;
+  const form = sp.form === "1";
+  const stage = sp.stage === "1";
   const user = await currentUser("elder");
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
@@ -45,7 +47,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="elder-stage" lang={lang}>
-      <SceneShell initial={scene} lang={lang}>
+      <SceneShell initial={scene} lang={lang} stage={stage}>
         <div className="app-top">
           <LangSwitch lang={lang} label={w.langLabel} />
           <Link href="/elder/more" className="menu-btn" data-testid="menu-link">

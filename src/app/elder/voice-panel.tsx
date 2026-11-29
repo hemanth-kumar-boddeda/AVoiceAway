@@ -313,7 +313,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         else setPhase("idle");
       }
     },
-    [endSession, micAvailable, resume, router, setPhase, speak, w],
+    [endSession, micAvailable, resume, router, setPhase, show, speak, w],
   );
 
   const sendRef = useRef(send);
@@ -464,8 +464,10 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         <h2 id="voice-heading" className="sr-only">{w.talk}</h2>
         {children}
         {/* The orb is the picture of what is really happening: it moves with the measured sound of the microphone and of the reply. */}
-        <div className="orb-stage" data-disabled={!micAvailable} aria-hidden="true" onClick={() => micAvailable && onTalk()}>
-          <Orb state={orbState} levelRef={level} levelsRef={levels} />
+        <div className="orb-row">
+          <div className="orb-stage" data-disabled={!micAvailable} aria-hidden="true" onClick={() => micAvailable && onTalk()}>
+            <Orb state={orbState} levelRef={level} levelsRef={levels} />
+          </div>
         </div>
         <WaveBars levels={levels} live={active && (phase === "listening" || phase === "speaking")} reduced={reduced} />
         <p id="voice-status" role="status" data-testid="voice-status" className="text-center text-lg font-medium" style={{ color: "var(--ink-soft)" }}>{status}</p>
@@ -475,10 +477,10 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
           {exchange && (
             <>
               {exchange.transcript && (
-                <>
+                <div className="ex-said">
                   <p className="exchange-label">{w.youSaid}</p>
                   <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
-                </>
+                </div>
               )}
               <p className="exchange-label">{w.saathi}</p>
               <p lang={exchange.replyLanguage} className="text-xl font-semibold" data-testid="reply">{exchange.reply}</p>

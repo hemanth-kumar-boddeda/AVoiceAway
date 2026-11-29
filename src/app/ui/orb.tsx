@@ -20,10 +20,10 @@ void main(){
   vec2 uv = v_uv*2.-1.;
   // The edge breathes with the real sound: loudness expands it, low/mid/high bands each bend it at their own pace.
   float ang0 = atan(uv.y, uv.x);
-  float wob = u_low*.10*sin(ang0*3.+u_time*1.7) + u_mid*.07*sin(ang0*5.-u_time*2.3) + u_high*.05*sin(ang0*8.+u_time*3.1);
-  float R = .64*(1. + u_rms*.12 + wob);
+  float wob = (.035*sin(ang0*2.+u_time*.9) + .028*sin(ang0*3.-u_time*.7) + .02*sin(ang0*5.+u_time*1.3))*(.5+u_energy) + u_low*.10*sin(ang0*3.+u_time*1.7) + u_mid*.07*sin(ang0*5.-u_time*2.3) + u_high*.05*sin(ang0*8.+u_time*3.1);
+  float R = .84*(1. + .025*sin(u_time*1.25) + u_rms*.12 + wob);
   float r = length(uv)/R;
-  float glow = exp(-max(r-1.,0.)*4.2) * (.10 + .30*u_energy) * (1.-smoothstep(.62,.98,length(uv)));
+  float glow = exp(-max(r-1.,0.)*4.2) * (.10 + .30*u_energy) * (1.-smoothstep(.8,.995,length(uv)));
   float t = u_time;
   vec3 col = vec3(0.);
   float alpha = 0.;

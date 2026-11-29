@@ -21,7 +21,7 @@ const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL 
 const cg = await browser.newContext();
 await cg.request.post(`${BASE}/api/demo`, { headers: origin, data: { kind: "fresh" } });
 const { code } = await (await cg.request.post(`${BASE}/api/invites`, { headers: origin, data: { role: "elder" } })).json();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, permissions: ["microphone"] });
+const ctx = await browser.newContext({ viewport: { width: Number(process.env.SCENES_W ?? 390), height: Number(process.env.SCENES_H ?? 844) }, deviceScaleFactor: 2, permissions: ["microphone"] });
 await ctx.request.post(`${BASE}/api/pair`, { headers: origin, data: { code } });
 await ctx.request.post(`${BASE}/api/consents`, { headers: origin, data: { granted: true } });
 await ctx.request.post(`${BASE}/api/elder/setup`, { headers: origin, data: { language: "en-IN" } });

@@ -293,7 +293,7 @@ export function ExperienceClient() {
       ) : (
         <div className="xp-stage">
           <Phone label="The Elder" tag="Hands-free voice. One tap to begin.">
-            <iframe key={`e${epoch}`} title="Elder phone" src="/elder" allow="microphone; autoplay" width={PHONE_W} height={PHONE_H} data-testid="frame-elder" />
+            <iframe key={`e${epoch}`} title="Elder phone" src="/elder?stage=1" allow="microphone; autoplay" width={PHONE_W} height={PHONE_H} data-testid="frame-elder" />
           </Phone>
           <Link lit={items.length > 0} pulse={pulse.left} />
           <Phone label="Care Intelligence" tag="What the system really did">

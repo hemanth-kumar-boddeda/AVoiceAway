@@ -10,8 +10,8 @@ import { defaultVisuals, VISUAL_LABEL, type VisualId } from "@/lib/visuals";
  * Illustrations are Microsoft Fluent Emoji 3D (MIT licence, see public/illustrations/ATTRIBUTION.md): generic pictures, never photos.
  */
 type Lang = "te-IN" | "hi-IN" | "en-IN";
-type Ctx = { scene: Scene; visuals: VisualId[]; show: (scene: Scene, visuals?: VisualId[] | null) => void; setScene: (s: Scene) => void };
-const SceneContext = createContext<Ctx>({ scene: "welcome", visuals: [], show: () => {}, setScene: () => {} });
+type Ctx = { lang: Lang; scene: Scene; visuals: VisualId[]; show: (scene: Scene, visuals?: VisualId[] | null) => void; setScene: (s: Scene) => void };
+const SceneContext = createContext<Ctx>({ lang: "en-IN", scene: "welcome", visuals: [], show: () => {}, setScene: () => {} });
 export const useScene = () => useContext(SceneContext);
 
 const FILE: Record<Exclude<VisualId, "family">, string> = {
@@ -34,7 +34,7 @@ function Picture({ id }: { id: VisualId }) {
 }
 
 /** The dedicated visual area: at most two illustrations, a restrained fade and rise in and out. It never takes clicks and is not read aloud. */
-function VisualStage({ visuals, lang }: { visuals: VisualId[]; lang: Lang }) {
+export function VisualStage({ visuals, lang, side }: { visuals: VisualId[]; lang: Lang; side: "left" | "right" }) {
   const [items, setItems] = useState(() => visuals.map((id) => ({ id, leaving: false })));
   useEffect(() => {
     setItems((cur) => [...cur.filter((c) => !visuals.includes(c.id)).map((c) => ({ id: c.id, leaving: true })), ...visuals.map((id) => ({ id, leaving: false }))]);
@@ -43,7 +43,7 @@ function VisualStage({ visuals, lang }: { visuals: VisualId[]; lang: Lang }) {
   }, [visuals]);
   const at = lang === "te-IN" ? 0 : lang === "hi-IN" ? 1 : 2;
   return (
-    <div className="vstage" aria-hidden="true" data-testid="visual-stage" data-visuals={visuals.join(",")}>
+    <div className="vstage" data-side={side} aria-hidden="true" data-testid={side === "left" ? "visual-stage" : "visual-stage-2"} data-visuals={visuals.join(",")}>
       {items.map((c) => (
         <figure key={c.id} className="vtile" data-leaving={c.leaving} data-visual={c.id}>
           <Picture id={c.id} />
@@ -54,17 +54,16 @@ function VisualStage({ visuals, lang }: { visuals: VisualId[]; lang: Lang }) {
   );
 }
 
-export function SceneShell({ initial, lang = "en-IN", children }: { initial: Scene; lang?: Lang; children: React.ReactNode }) {
+export function SceneShell({ initial, lang = "en-IN", stage = false, children }: { initial: Scene; lang?: Lang; stage?: boolean; children: React.ReactNode }) {
   const [state, setState] = useState<{ scene: Scene; visuals: VisualId[] | null }>({ scene: initial, visuals: null });
   // Stable callbacks: the emergency poll depends on setScene and must not restart on every scene change.
   const show = useCallback((scene: Scene, v?: VisualId[] | null) => setState((cur) => (cur.scene === scene && !v && cur.visuals === null ? cur : { scene, visuals: v ?? null })), []);
   const setScene = useCallback((s: Scene) => show(s), [show]);
-  const value = useMemo<Ctx>(() => ({ scene: state.scene, visuals: state.visuals ?? defaultVisuals(state.scene), show, setScene }), [state, show, setScene]);
+  const value = useMemo<Ctx>(() => ({ lang, scene: state.scene, visuals: state.visuals ?? defaultVisuals(state.scene), show, setScene }), [lang, state, show, setScene]);
   return (
     <SceneContext.Provider value={value}>
-      <div className="app app-fixed" data-scene={state.scene} data-testid="scene-shell">
-        <VisualStage visuals={value.visuals} lang={lang} />
-        {children}
+      <div className="app app-fixed" data-scene={state.scene} data-stage={stage ? "1" : undefined} data-testid="scene-shell">
+                {children}
         <p className="sr-only" role="status" data-testid="scene-name">{SCENE_TITLES[state.scene]}</p>
       </div>
     </SceneContext.Provider>

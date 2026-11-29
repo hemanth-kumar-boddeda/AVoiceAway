@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "AVoiceAway. Voice-first family care. Prototype with synthetic demo data only.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FBF5EA", colorScheme: "light dark" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBF5EA", colorScheme: "light dark" };
 
 // Runs before first paint so a saved "dark" choice never flashes ivory. Ivory (light) is the default; dark is an optional night mode.
 const THEME_SCRIPT = `try{if(localStorage.getItem("saathi-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
