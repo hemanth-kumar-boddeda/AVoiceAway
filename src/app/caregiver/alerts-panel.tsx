@@ -57,7 +57,7 @@ export function AlertsPanel() {
         }
       }
     } catch {
-      setError("Could not reach Saathi. Alerts shown may be out of date.");
+      setError("Could not reach AVoiceAway. Alerts shown may be out of date.");
     }
   }, []);
 
@@ -86,7 +86,7 @@ export function AlertsPanel() {
       {error && <p role="alert" className="text-amber-900" data-testid="alerts-stale">{error}</p>}
       {data && data.alerts.length === 0 && <p data-testid="no-alerts">No alerts in the last 24 hours.</p>}
       <p className="muted text-sm" data-testid="reminder-disclosure">
-        Medicine reminders and check-ins reach your family member only while Saathi is open on their phone. There is no push notification yet. If they have not answered, you are told here.
+        Medicine reminders and check-ins reach your family member only while AVoiceAway is open on their phone. There is no push notification yet. If they have not answered, you are told here.
       </p>
       {data?.alerts.map((a) => {
         const live = a.state === "open" || a.state === "escalated";
@@ -113,7 +113,7 @@ export function AlertsPanel() {
             {live && (
               <button type="button" className="btn-primary mt-2 w-full" onClick={() => void acknowledge(a.id)} data-testid="ack">I have seen this alert</button>
             )}
-            <p className="mt-1 text-sm text-stone-700">Saathi cannot call emergency services. If you cannot reach them, call 112.</p>
+            <p className="mt-1 text-sm text-stone-700">AVoiceAway cannot call emergency services. If you cannot reach them, call 112.</p>
           </article>
         );
       })}

@@ -65,7 +65,7 @@ describe("languageFromText (typed text)", () => {
   it("leaves romanized Telugu and Hindi, and very short text, as not detected", () => {
     expect(languageFromText("Nenu morning BP tablet vesukunna, kaani koncham tired ga undi")).toBeNull();
     expect(languageFromText("Maine subah BP ki goli kha li hai, lekin thodi thakaan lag rahi hai")).toBeNull();
-    expect(languageFromText("hello Saathi")).toBeNull();
+    expect(languageFromText("hello AVoiceAway")).toBeNull();
     expect(languageFromText("")).toBeNull();
   });
 });

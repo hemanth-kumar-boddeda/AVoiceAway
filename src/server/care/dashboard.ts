@@ -14,7 +14,7 @@ import { addDays, localDate, SLOTS, type Slot } from "./time";
  * never by a model, so it cannot invent a condition, a feeling or an assurance.
  */
 export const DASHBOARD_NOTE =
-  "Everything here is what the elder told Saathi. It is not checked. \"No report yet\" does not mean a dose was missed, and nothing here can tell you whether they are safe or well.";
+  "Everything here is what the elder told AVoiceAway. It is not checked. \"No report yet\" does not mean a dose was missed, and nothing here can tell you whether they are safe or well.";
 
 export type SlotState = "reported_taken" | "reported_not_taken" | "no_report";
 export type HistoryEntry = { status: "taken" | "not_taken"; reportedAt: string; timeText: string; replacedAt: string | null; replacedTimeText: string | null };
@@ -88,7 +88,7 @@ export function buildSummary(input: { name: string; date: string; today: string;
   }
   const anyReport = (medications ?? []).some((m) => m.slots.some((s) => s.state !== "no_report")) || (wellness ?? []).length > 0;
   if (!anyReport && medications !== null && wellness !== null) out.unshift(`Nothing has been reported ${day}.`);
-  out.push(`This is only what ${name} told Saathi. It is not checked, and it cannot tell you whether they are safe or well.`);
+  out.push(`This is only what ${name} told AVoiceAway. It is not checked, and it cannot tell you whether they are safe or well.`);
   return out;
 }
 

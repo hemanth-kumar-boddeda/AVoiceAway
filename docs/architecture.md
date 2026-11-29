@@ -1,4 +1,4 @@
-# Saathi architecture
+# AVoiceAway architecture
 
 The source of truth for scope and safety is `CLAUDE.md`. This file describes what is built and how it behaves.
 

@@ -24,7 +24,7 @@ export async function loadMedications(db: Db | Tx, householdId: string, elderId:
   return [...byId.values()];
 }
 
-/** How Saathi says a medicine: the name the household uses ("BP tablet"), else the name without a demo label. */
+/** How AVoiceAway says a medicine: the name the household uses ("BP tablet"), else the name without a demo label. */
 export const displayName = (m: Med): string => m.aliases[0] ?? m.name.replace(/\s*\([^)]*\)\s*$/, "").trim();
 
 const norm = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();

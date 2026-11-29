@@ -112,7 +112,7 @@ describe("fixed wording", () => {
       expect(t).not.toMatch(/you are safe|don't worry|సురక్షితం|सुरक्षित हैं/i);
     }
   });
-  it("every family message about an emergency says Saathi did not call emergency services", () => {
+  it("every family message about an emergency says AVoiceAway did not call emergency services", () => {
     expect(family.alert("en-IN", "Lakshmi")).toMatch(/has not called emergency services/);
     expect(family.alert("hi-IN", "Lakshmi")).toMatch(/कॉल नहीं करता/);
     expect(family.alert("te-IN", "Lakshmi")).toMatch(/కాల్ చేయలేదు/);

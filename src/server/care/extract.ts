@@ -28,7 +28,7 @@ export async function extractMedicationReport(chat: ChatProvider, transcript: st
       '"aaj goli kha li" -> {"action":"report_medication","status":"taken","day":"today"}',
       '"morning BP matra vesukunna" -> {"action":"report_medication","medication":"BP tablet","status":"taken","slot":"morning"}',
     ].join("\n"),
-    // When Saathi had just asked "which tablet did you take?", a bare medicine name is the answer: they already said they took one.
+    // When AVoiceAway had just asked "which tablet did you take?", a bare medicine name is the answer: they already said they took one.
     messages: lastSaathi && /\?\s*$/.test(lastSaathi.trim()) ? [{ role: "assistant", content: lastSaathi.slice(0, 300) }, { role: "user", content: transcript }] : [{ role: "user", content: transcript }],
     signal,
   });

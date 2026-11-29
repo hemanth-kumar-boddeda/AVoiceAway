@@ -164,7 +164,7 @@ export async function runVoiceTurn(args: {
   const now = args.now ?? new Date();
   const pending = await getOpenPending(db, actor.userId, now);
   let confirmed = false;
-  // Saathi asked "do you need urgent help?" after a bare "help me": a plain yes is an explicit request, a plain no closes the question.
+  // AVoiceAway asked "do you need urgent help?" after a bare "help me": a plain yes is an explicit request, a plain no closes the question.
   const emergencyAnswer = pending?.kind === "emergency_check" ? detectConfirmation(transcript) : null;
   if (emergencyAnswer === "yes" && !urgent.urgent) urgent = { urgent: true, kind: "help_request" };
   if (urgent.urgent) {
@@ -200,7 +200,7 @@ export async function runVoiceTurn(args: {
       };
       ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (isMedicationAdviceRequest(transcript, named)) {
-      // Whether to take, skip or change a medicine is never Saathi's to say: fixed answer, no model call.
+      // Whether to take, skip or change a medicine is never AVoiceAway's to say: fixed answer, no model call.
       carePlan = { reply: { text: noMedicineAdvice(careLanguage), mode: "continue", emotion: "soft" }, outcome: { kind: "advice_declined" } };
       ({ text: reply, mode, emotion } = carePlan.reply!);
     } else {

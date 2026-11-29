@@ -37,7 +37,7 @@ for (const [lang, name] of [["hi", /हिन्दी|Hindi/], ["te", /తె�
   if (await btn.count()) { await btn.click(); await el.waitForTimeout(1200); await audit("elder-" + lang); }
 }
 // failure recovery: voice path with a placeholder speech key must say so in plain words and keep typing usable
-await el.locator("#typed-message").fill("Hello Saathi");
+await el.locator("#typed-message").fill("Hello AVoiceAway");
 await el.getByRole("button", { name: /^(Send|పంపండి|भेजें)$/ }).click();
 await el.getByTestId("reply").waitFor({ timeout: 45000 });
 console.log("typed reply ok:", (await el.getByTestId("reply").textContent()).trim().slice(0, 90));

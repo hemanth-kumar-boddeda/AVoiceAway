@@ -138,13 +138,13 @@ describe("runVoiceTurn", () => {
   it("accepts typed text without calling speech-to-text", async () => {
     const { elder } = await pairedElder();
     const { p, log } = providers();
-    const out = await runVoiceTurn({ actor: elder, providers: p, input: { text: "hello Saathi" }, idempotencyKey: "k2" });
+    const out = await runVoiceTurn({ actor: elder, providers: p, input: { text: "hello AVoiceAway" }, idempotencyKey: "k2" });
     expect(out.status).toBe("ok");
     expect(log.stt).toBe(0);
-    expect(log.chatInputs[0].messages.at(-1)).toEqual({ role: "user", content: "hello Saathi\n\n[Reply in the same language as the message above.]" });
+    expect(log.chatInputs[0].messages.at(-1)).toEqual({ role: "user", content: "hello AVoiceAway\n\n[Reply in the same language as the message above.]" });
     // The directive steers the model only: what is stored (and shown) is exactly what the person said.
     const stored = await getDb().select().from(schema.conversationTurns).where(eq(schema.conversationTurns.role, "elder"));
-    expect(stored.map((r) => r.text)).toEqual(["hello Saathi"]);
+    expect(stored.map((r) => r.text)).toEqual(["hello AVoiceAway"]);
   });
 
   it("replays a retried idempotency key without calling any provider again", async () => {

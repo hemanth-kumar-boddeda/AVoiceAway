@@ -6,7 +6,7 @@ import { displayName, loadMedications } from "./medications";
 import { addDays, localDate } from "./time";
 
 export const DIGEST_NOTE =
-  "Everything here is what the elder told Saathi. It is not verified, and a missing entry does not mean a missed dose.";
+  "Everything here is what the elder told AVoiceAway. It is not verified, and a missing entry does not mean a missed dose.";
 
 /**
  * A short, consent-gated summary for caregivers: medicine reports and wellness notes, grouped by day. It never

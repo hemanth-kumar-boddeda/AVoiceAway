@@ -379,7 +379,7 @@ describe("when the model forgets the care part", () => {
     expect(await reports()).toHaveLength(0);
   });
 
-  it("if that follow-up fails, the turn still succeeds, Saathi asks plainly, and nothing is proposed", async () => {
+  it("if that follow-up fails, the turn still succeeds, AVoiceAway asks plainly, and nothing is proposed", async () => {
     const { elder } = await household();
     let calls = 0;
     const base = stubProviders([model("Oh, achha...")]).providers;

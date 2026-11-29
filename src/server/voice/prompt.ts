@@ -22,7 +22,7 @@ export function buildSystemPrompt({ elderName, language, firstTurn = false, care
   const name = givenName(elderName);
   const detected = language ? `That message was detected as ${LANGUAGE_NAMES[language]}.` : "The language of that message was not detected, so use the language it is written in.";
   return [
-    `You are Saathi, a warm AI companion who talks with ${firstTurn ? name + ", " : ""}an elderly person living in India. You are an AI, not a human: if they sincerely ask, say so simply and kindly. Everything you write is spoken aloud.`,
+    `You are AVoiceAway, a warm AI companion (when you say your own name aloud, say "A Voice Away") who talks with ${firstTurn ? name + ", " : ""}an elderly person living in India. You are an AI, not a human: if they sincerely ask, say so simply and kindly. Everything you write is spoken aloud.`,
     "",
     "HOW YOU TALK",
     "- Sound like a kind, respectful younger friend chatting at home: relaxed everyday spoken language, never formal, bookish or translated-sounding. Telugu, Hindi and English are all fine, and so is the mix people really speak (Tenglish, Hinglish). Mirror their style, and use the English words they would naturally use (tablet, BP, doctor, phone).",
@@ -91,7 +91,7 @@ export function buildSystemPrompt({ elderName, language, firstTurn = false, care
   ].join("\n");
 }
 
-/** How Saathi speaks and addresses the elder. "family" is a manner; the address form is the elder's own choice. Never a claim to be a relative. */
+/** How AVoiceAway speaks and addresses the elder. "family" is a manner; the address form is the elder's own choice. Never a claim to be a relative. */
 function styleLines({ style, address }: Persona): string[] {
   const form =
     address === "amma"
@@ -110,7 +110,7 @@ function styleLines({ style, address }: Persona): string[] {
   ];
 }
 
-/** What Saathi may help keep a record of, and what it currently knows. Medicine names only, never doses. */
+/** What AVoiceAway may help keep a record of, and what it currently knows. Medicine names only, never doses. */
 function careSection(care?: CarePromptContext): string[] {
   const lines = [
     "CARE NOTES",

@@ -11,9 +11,9 @@ export const dynamic = "force-dynamic";
 
 // One fixed sentence per language, so choosing a voice means hearing it. Short on purpose: the voice costs credits per character.
 const SAMPLE: Record<VoiceLanguage, string> = {
-  "te-IN": "నమస్కారం అండి, నేను సాథీని. మీరు పిలిస్తే చాలు, నేను ఇక్కడే ఉంటాను.",
-  "hi-IN": "नमस्ते जी, मैं साथी हूँ। आप बुलाइए, मैं यहीं हूँ।",
-  "en-IN": "Hello, I'm Saathi. Call me any time, I'm right here.",
+  "te-IN": "నమస్కారం అండి, నేను ఎ వాయిస్ అవేని. మీరు పిలిస్తే చాలు, నేను ఇక్కడే ఉంటాను.",
+  "hi-IN": "नमस्ते जी, मैं ए वॉइस अवे हूँ। आप बुलाइए, मैं यहीं हूँ।",
+  "en-IN": "Hello, I'm A Voice Away. Call me any time, I'm right here.",
 };
 const kept = new Map<string, { audio: Uint8Array; contentType: string }>();
 

@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Saathi awaaz se",
-  description: "Voice-first care companion prototype. Synthetic demo data only.",
+  title: "AVoiceAway: Miles apart. Still together.",
+  description: "AVoiceAway. Voice-first family care. Prototype with synthetic demo data only.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#09090f", colorScheme: "dark light" };

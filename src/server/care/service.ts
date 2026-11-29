@@ -215,7 +215,7 @@ export async function planWellness(c: Ctx, notes: CareIntent[]): Promise<CarePla
   if (fresh.length === 0) return notes.length ? { outcome: { kind: "duplicate", detail: { kind: notes[0].kind } } } : null;
   return {
     outcome: { kind: "noted", detail: { kinds: fresh.map((f) => f.kind) } },
-    // Only symptoms get a spoken "noted"; meals, sleep and activity are recorded quietly so Saathi does not sound like a form.
+    // Only symptoms get a spoken "noted"; meals, sleep and activity are recorded quietly so AVoiceAway does not sound like a form.
     appendNote: fresh.some((f) => f.kind === "symptom") ? phrases.noted(c.language) : undefined,
     apply: async (tx, { turnId }) => {
       for (const f of fresh) {

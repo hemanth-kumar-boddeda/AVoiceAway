@@ -34,7 +34,7 @@ export function selectLlm(env: Env = process.env): { provider: LlmName; problem?
 
 /**
  * Which voice engine speaks. TTS_PROVIDER=elevenlabs|sarvam chooses explicitly; unset: ElevenLabs if its key is set,
- * else Sarvam. There is no automatic switch at run time: one voice is Saathi, so a failing engine means text only
+ * else Sarvam. There is no automatic switch at run time: one voice is AVoiceAway, so a failing engine means text only
  * (plus stored emergency recordings), never a different-sounding voice.
  */
 export function selectTts(env: Env = process.env): { provider: TtsName; problem?: undefined } | { provider: null; problem: string } {

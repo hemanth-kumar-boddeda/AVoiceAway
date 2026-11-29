@@ -1,4 +1,4 @@
-# Saathi voice-quality and companion plan (for approval)
+# AVoiceAway voice-quality and companion plan (for approval)
 
 **Status:** plan only. No product code has changed for this plan; the only new code is a listening-test script (`scripts/voice-lab.mjs`). **Phase 2 is NOT complete.** Nothing here migrates the architecture or starts Phase 3.
 
@@ -68,8 +68,8 @@ Practical consequences, from facts above:
 - **Decision rule (proposed):** pick an engine only if mean naturalness is at least 4, mean warmth at least 4, no systematic mispronunciation, "112" understood by every listener, first audio under about 1 s in the real pipeline, and it costs nothing beyond current quotas. If nothing reaches 4, say so and keep the best, rather than shipping a weak choice.
 - **Not measured by machines:** warmth and naturalness. The lab only records timings and pause structure.
 
-## 5. Saathi's female personality (design, to be implemented after approval)
-**Identity.** Saathi is an AI companion with a female voice, honest if asked, never claims to be human or to have a family or body. Warm, respectful, a little playful; the register of a kind younger friend visiting, not a nurse or a call-centre agent.
+## 5. AVoiceAway's female personality (design, to be implemented after approval)
+**Identity.** AVoiceAway is an AI companion with a female voice, honest if asked, never claims to be human or to have a family or body. Warm, respectful, a little playful; the register of a kind younger friend visiting, not a nurse or a call-centre agent.
 
 **Conversation moves (patterns, not scripted lines):**
 - *Backchannels:* short natural acknowledgements in the person's language (for example అవునా, అయ్యో, ఓహో, अच्छा, अरे, "oh"), varied, never the same twice running, never artificial filler such as "umm".
@@ -90,7 +90,7 @@ Practical consequences, from facts above:
 **Avoid (already in the prompt, and to be checked in listening):** repeated names, mechanical question-after-question, formal translated phrasing, unnecessary referrals, false reassurance, claims of saving or calling.
 
 ## 6. Emergency interaction
-Keep: the deterministic detector, fixed wording, "Saathi cannot call anyone", no claim that anything succeeded.
+Keep: the deterministic detector, fixed wording, "AVoiceAway cannot call anyone", no claim that anything succeeded.
 
 Improve:
 1. **Instant, offline-safe audio.** Pre-render the emergency sentences per language once (at deploy, using the chosen voice) and play the cached file, so guidance starts at once and still works if text-to-speech or the network is down. Fallback: the browser's built-in speech synthesis.
@@ -99,9 +99,9 @@ Improve:
 4. **Dialer access, honestly.** A web page cannot place or auto-dial a call. A `tel:112` link opens the phone's dialer, but only from a **tap** (browser user activation); a spoken command cannot trigger it. So "voice-assisted" means: voice tells her to tap, and the whole lower half of the screen is the button. True hands-free dialing needs the future native Android app (which can open the dialer with a call intent). The app must never say or show "calling", and cannot know whether the call was made.
 5. **Rate limits and outages.** Already handled: typed emergencies skip limits and need no model key; spoken ones use a separate allowance.
 
-## 7. Saathi Care Digest (new; added to the roadmap)
+## 7. AVoiceAway Care Digest (new; added to the roadmap)
 A consent-based family summary generated from the database, never from model memory.
-- **Contents (only these):** medication reports (always labelled self-reported); meaningful wellness changes (computed by rules, for example "mentioned feeling tired on 3 of the last 5 days"); reported resting preferences (what she said she wants, such as "prefers quiet this afternoon"); urgent events (what guidance Saathi gave and when; with real alert states and acknowledgements once Phase 5 exists; never "help is on the way" unless confirmed).
+- **Contents (only these):** medication reports (always labelled self-reported); meaningful wellness changes (computed by rules, for example "mentioned feeling tired on 3 of the last 5 days"); reported resting preferences (what she said she wants, such as "prefers quiet this afternoon"); urgent events (what guidance AVoiceAway gave and when; with real alert states and acknowledgements once Phase 5 exists; never "help is on the way" unless confirmed).
 - **Not included by default:** conversations, transcripts, or audio. A specific moment is shared only if the elder asks ("tell my son about this").
 - **Consent:** per category, given and withdrawn by the elder, with a plain preview of exactly what family will see. Caregiver views check consent on every request (already the pattern for care records).
 - **Generation:** deterministic templates first. Any model phrasing later must take structured facts as input and be rejected if it adds anything not in them.
@@ -109,9 +109,9 @@ A consent-based family summary generated from the database, never from model mem
 - **Retention:** digest records keep ids and counts for 30 days; no raw audio.
 - **Placement:** Phase 3 stores the facts (including resting preference) and builds the digest query and templates, with tests. Phase 4 adds the caregiver Digest view, category consent and live sync. Phase 5 adds urgent items with real alert states and caregiver acknowledgement, and scheduled daily delivery (which needs a scheduler; documented limitation).
 
-## 8. Saathi Vision (optional): feasibility
+## 8. AVoiceAway Vision (optional): feasibility
 - **Feasible.** A single photo can be sent inline with a question to a multimodal Gemini model (supported formats PNG, JPEG, WebP, HEIC; whole request up to 20 MB, so downscale to about 1,024 px first). Works with the current key. About one day of work once the core is solid.
-- **Design:** an explicit "Show Saathi" button; one tap opens the camera; one capture; a clear preview with "Send" or "Cancel"; nothing is stored by default; no continuous capture, no automatic activation; the image is never sent without that tap.
+- **Design:** an explicit "Show AVoiceAway" button; one tap opens the camera; one capture; a clear preview with "Send" or "Cancel"; nothing is stored by default; no continuous capture, no automatic activation; the image is never sent without that tap.
 - **Allowed output:** neutral description of what is visibly there, plus help forming the words to tell family or a doctor, shared only if the elder agrees.
 - **Forbidden output:** diagnosing an injury or condition, saying someone is "fine", "safe" or "not serious", triage, or advice on treatment. Enforced by a strict prompt, a fixed closing line ("I can only describe what I can see; I can't tell if it's serious"), and a check that rejects replies containing safety declarations.
 - **Emergencies come first:** if the person's words match the urgent detector, the 112 guidance plays immediately and the camera flow is not offered first. No step may delay it.

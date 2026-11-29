@@ -101,14 +101,14 @@ test("a blocked microphone explains what to do and typing still works", async ({
   await elderPage(page, browser);
   await page.route("**/api/voice/turn", (route) => {
     expect(route.request().headers()["content-type"]).toContain("application/json");
-    expect(route.request().postDataJSON()).toEqual({ text: "hello Saathi" });
-    return json(route, 200, { ...okTurn, transcript: "hello Saathi", reply: "Namaste!" });
+    expect(route.request().postDataJSON()).toEqual({ text: "hello AVoiceAway" });
+    return json(route, 200, { ...okTurn, transcript: "hello AVoiceAway", reply: "Namaste!" });
   });
   await page.route("**/api/voice/tts**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: silence }));
 
   await page.getByRole("button", { name: "Talk" }).click();
   await expect(page.getByTestId("voice-error")).toContainText("microphone is blocked");
-  await page.getByLabel("Or type a message").fill("hello Saathi");
+  await page.getByLabel("Or type a message").fill("hello AVoiceAway");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("reply")).toHaveText("Namaste!");
 });

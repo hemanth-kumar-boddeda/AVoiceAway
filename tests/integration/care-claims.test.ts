@@ -27,7 +27,7 @@ const providers = (replies: (string | Error)[]): VoiceProviders => {
 };
 const run = (e: Awaited<ReturnType<typeof elder>>, p: VoiceProviders, text: string, key: string) => runVoiceTurn({ actor: e, providers: p, input: { text }, idempotencyKey: key, now: MORNING });
 
-describe("Saathi never claims a record that does not exist", () => {
+describe("AVoiceAway never claims a record that does not exist", () => {
   it("a model that says it saved something has that sentence removed before it is stored or spoken", async () => {
     const e = await elder();
     const out = await run(e, providers([model("Lovely. I've noted that for you. Was it sweet?")]), "I had tea with my friend", "c1");

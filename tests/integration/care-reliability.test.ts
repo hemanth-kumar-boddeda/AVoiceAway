@@ -141,7 +141,7 @@ describe("an ambiguous answer never authorizes a medicine record", () => {
   });
 });
 
-describe("medicine advice: Saathi never says to take, skip, stop or change a medicine", () => {
+describe("medicine advice: AVoiceAway never says to take, skip, stop or change a medicine", () => {
   it.each([
     ["should I take my sugar tablet now?", /can't tell you whether to take, skip or change/],
     ["can I skip tonight's BP tablet?", /can't tell you whether/],

@@ -142,7 +142,7 @@ test("skipping onboarding closes it for good, and the caregiver sees the reminde
 
   const caregiver = await caregiverCtx.newPage();
   await caregiver.goto(`${BASE_URL}/caregiver`);
-  await expect(caregiver.getByTestId("reminder-disclosure")).toContainText("only while Saathi is open");
+  await expect(caregiver.getByTestId("reminder-disclosure")).toContainText("only while AVoiceAway is open");
   // The caregiver cannot reach the elder's setup or voice samples.
   expect((await caregiverCtx.request.get(`${BASE_URL}/api/elder/setup`)).status()).toBe(403);
   expect((await caregiverCtx.request.get(`${BASE_URL}/api/voice/sample?voice=female`)).status()).toBe(403);

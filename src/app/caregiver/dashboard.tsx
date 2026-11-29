@@ -187,7 +187,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
 
           {!data.assistantConfigured && (
             <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="assistant-note">
-              Saathi&apos;s voice and understanding services are not set up on this server, so new reports cannot arrive until they are.
+              AVoiceAway&apos;s voice and understanding services are not set up on this server, so new reports cannot arrive until they are.
             </p>
           )}
 
@@ -203,7 +203,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
               ))}
             </ul>
             <p className="mt-3 text-sm summary-ink" data-testid="last-conversation">
-              {data.lastConversationAt ? `Last conversation with Saathi: ${new Date(data.lastConversationAt).toLocaleString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}` : "No conversation with Saathi yet."}
+              {data.lastConversationAt ? `Last conversation with AVoiceAway: ${new Date(data.lastConversationAt).toLocaleString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}` : "No conversation with AVoiceAway yet."}
             </p>
           </article>
 
@@ -232,7 +232,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
             </section>
 
             <section className="card" aria-labelledby="wellness-heading">
-              <h2 id="wellness-heading" className="mb-3 text-lg font-bold">Mentioned to Saathi</h2>
+              <h2 id="wellness-heading" className="mb-3 text-lg font-bold">Mentioned to AVoiceAway</h2>
               {data.wellness === null ? (
                 <p className="text-stone-700" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
               ) : data.wellness.length === 0 ? (
@@ -283,7 +283,7 @@ function SlotRow({ name, slot }: { name: string; slot: MedicationSlot }) {
         </span>
       </div>
       {slot.state === "no_report" && <p className="mt-1 text-sm text-stone-700">Not reported. This does not mean it was missed.</p>}
-      {slot.state !== "no_report" && <p className="mt-1 text-sm text-stone-700">Told to Saathi by the elder. Not checked.</p>}
+      {slot.state !== "no_report" && <p className="mt-1 text-sm text-stone-700">Told to AVoiceAway by the elder. Not checked.</p>}
       {slot.history.length > 0 && (
         <p className="mt-1 text-sm text-stone-800" data-testid={`correction-${name}-${slot.slot}`}>
           Corrected: {slot.history.map((h) => `${h.status === "taken" ? "taken" : "not taken"} at ${h.timeText}`).join(", then ")}, now {slot.state === "reported_taken" ? "taken" : "not taken"}.

@@ -1,4 +1,4 @@
-# Can Saathi feel like a natural conversation? Assessment (28 Nov 2026)
+# Can AVoiceAway feel like a natural conversation? Assessment (28 Nov 2026)
 
 Time-boxed desk assessment. No credits spent, no audio generated, nothing migrated, nothing purchased. It reuses earlier listening results and public documentation read today. Emergency recordings are **not approved and not committed**.
 

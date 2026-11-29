@@ -11,7 +11,7 @@ import { appendCareEvent } from "@/server/events";
 import { addressWord, getPersona } from "@/server/voice/persona";
 
 /**
- * Saathi speaks first: a reminder at each scheduled medicine time and one wellness check-in a day. This runs from the
+ * AVoiceAway speaks first: a reminder at each scheduled medicine time and one wellness check-in a day. This runs from the
  * scheduler tick, so it happens with every browser closed. What it does NOT do: the words reach the elder only when the
  * elder's device is open (there is no push channel yet), and the system says so: a prompt is "shown" only when a device
  * fetched it, and if nothing answers in time the family is told "no response", never "missed".

@@ -47,7 +47,7 @@ const YESTERDAY = /(?<![a-z])(yesterday|kal|ninna)(?![a-z])|నిన్న|क�
  */
 export function inferQuery(transcript: string, mentionsMedicine: boolean): CareIntent | null {
   const t = transcript.normalize("NFC");
-  // Only a question about what already happened. "Should I take it now?" is advice, which Saathi does not give from records.
+  // Only a question about what already happened. "Should I take it now?" is advice, which AVoiceAway does not give from records.
   if (!QUESTION.test(t) || ADVICE.test(t) || !HISTORY_QUESTION.test(t) || !(mentionsMedicine || MEDICINE_WORD.test(t))) return null;
   return { action: "query_medication", range: YESTERDAY.test(t) ? "yesterday" : "today" };
 }

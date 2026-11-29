@@ -24,7 +24,7 @@ Latency excludes recording, upload on mobile data and reply playback. Two cases 
 
 ## Real phone call (28 Nov, Twilio trial account, owner's verified number, synthetic household)
 - Alert raised, text message **refused by the trial** (templates only), recorded as failed and not sent.
-- At about 2 minutes Saathi started a call, Twilio accepted it, it was answered (state "delivered", noted "could be voicemail"), and pressing 1 moved the alert to **acknowledged**, with the evidence "pressed 1 during the call". Three signed status callbacks were accepted.
+- At about 2 minutes AVoiceAway started a call, Twilio accepted it, it was answered (state "delivered", noted "could be voicemail"), and pressing 1 moved the alert to **acknowledged**, with the evidence "pressed 1 during the call". Three signed status callbacks were accepted.
 - A first attempt failed because the trial rejects inline call instructions; the fix serves them from a protected URL. The trial's request carried no signature, so the URL has a per-call token.
 - Not yet confirmed: what the voice actually said (phone owner to confirm); the 5 and 10 minute escalation steps.
 

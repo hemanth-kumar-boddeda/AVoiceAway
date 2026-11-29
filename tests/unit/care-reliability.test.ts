@@ -79,7 +79,7 @@ describe("wellness hint: only decides whether to ask the model", () => {
     "తలనొప్పిగా ఉంది",
     "walked in the garden this evening",
   ])("suggests a note: %s", (t) => expect(looksLikeWellnessNote(t)).toBe(true));
-  it.each(["good morning", "hello Saathi", "what is your name", "thank you"])("does not: %s", (t) => expect(looksLikeWellnessNote(t)).toBe(false));
+  it.each(["good morning", "hello AVoiceAway", "what is your name", "thank you"])("does not: %s", (t) => expect(looksLikeWellnessNote(t)).toBe(false));
 });
 
 describe("Phase 8: Hindi and Hinglish 'tired' is recognised as a wellness note", () => {

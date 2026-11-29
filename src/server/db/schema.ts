@@ -51,10 +51,10 @@ export const users = pgTable(
     role: roleEnum("role").notNull(),
     displayName: text("display_name").notNull(),
     preferredLanguage: text("preferred_language").notNull().default("te-IN"),
-    // The elder's choice of how Saathi sounds (female|male) and how it speaks (friend|family). Only meaningful for the elder.
+    // The elder's choice of how AVoiceAway sounds (female|male) and how it speaks (friend|family). Only meaningful for the elder.
     companionVoice: text("companion_voice").notNull().default("female"),
     companionStyle: text("companion_style").notNull().default("friend"),
-    // How Saathi addresses the elder: respectful (name and గారు / जी), or affectionate (అమ్మా / నాన్నగారు). The elder's own choice.
+    // How AVoiceAway addresses the elder: respectful (name and గారు / जी), or affectionate (అమ్మా / నాన్నగారు). The elder's own choice.
     companionAddress: text("companion_address").notNull().default("respectful"),
     // When the elder finished (or skipped) the first-run setup. Null = not yet; the home screen offers it, never forces it.
     onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
@@ -164,7 +164,7 @@ export const conversationTurns = pgTable(
     role: turnRoleEnum("role").notNull(),
     text: text("text").notNull(),
     language: text("language"),
-    // How a Saathi reply should sound (mode: listen|continue|ask|comfort, emotion: neutral|warm|joy|amused|soft|calm). Null for elder turns.
+    // How an AVoiceAway reply should sound (mode: listen|continue|ask|comfort, emotion: neutral|warm|joy|amused|soft|calm). Null for elder turns.
     mode: text("mode"),
     emotion: text("emotion"),
     // Client-generated per utterance; scoped to the elder, not global.
@@ -226,7 +226,7 @@ export const wellnessEvents = pgTable(
   ],
 );
 
-// A care action Saathi has PROPOSED and the elder has not yet confirmed. Nothing here is a care record: a medication
+// A care action AVoiceAway has PROPOSED and the elder has not yet confirmed. Nothing here is a care record: a medication
 // report exists only after the elder says yes. At most one open proposal per elder; it expires on its own.
 export const pendingCareActions = pgTable(
   "pending_care_actions",
@@ -306,7 +306,7 @@ export const alerts = pgTable(
   ],
 );
 
-// What Saathi proactively says to the elder: a reminder for a scheduled medicine time, or a daily wellness check-in.
+// What AVoiceAway proactively says to the elder: a reminder for a scheduled medicine time, or a daily wellness check-in.
 // Created by the scheduler; "shown" means the elder's device fetched it, "answered" means a medicine report or a reply followed.
 export const proactivePrompts = pgTable(
   "proactive_prompts",
@@ -319,7 +319,7 @@ export const proactivePrompts = pgTable(
     slot: slotEnum("slot"),
     localDate: date("local_date").notNull(),
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
-    // The sentence Saathi says, stored as an assistant turn so it can be spoken and the conversation continues from it.
+    // The sentence AVoiceAway says, stored as an assistant turn so it can be spoken and the conversation continues from it.
     turnId: uuid("turn_id").references(() => conversationTurns.id, { onDelete: "set null" }),
     state: text("state").notNull().default("scheduled"), // scheduled | shown | answered | unanswered
     shownAt: timestamp("shown_at", { withTimezone: true }),

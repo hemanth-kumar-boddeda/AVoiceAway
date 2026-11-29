@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Saathi design tokens. Dark is the default (near-black, lavender, warm white); light is offered for accessibility.
+/* AVoiceAway design tokens. Dark is the default (near-black, lavender, warm white); light is offered for accessibility.
    tests/unit/theme-contrast.test.ts measures every text/background pair below against WCAG 2.2 (4.5:1 text). */
 :root {
   color-scheme: dark;

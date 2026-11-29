@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 
-/** What the elder can choose. Saathi is always an AI: these change the voice and the manner, never who it claims to be. */
+/** What the elder can choose. AVoiceAway is always an AI: these change the voice and the manner, never who it claims to be. */
 export const COMPANION_VOICES = ["female", "male"] as const;
 export const COMPANION_STYLES = ["friend", "family"] as const;
 export type CompanionVoice = (typeof COMPANION_VOICES)[number];

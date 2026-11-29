@@ -1,7 +1,7 @@
 import type { VoiceLanguage } from "@/server/voice/language";
 
 /**
- * Saathi never says whether to take, skip, stop, double or change a medicine or a dose. Two nets sit around the
+ * AVoiceAway never says whether to take, skip, stop, double or change a medicine or a dose. Two nets sit around the
  * model's own prompt rule:
  *  1. A person ASKING (or announcing they will stop or change something) gets a fixed answer with no model call.
  *  2. Anything the model writes that reads as a medicine instruction is replaced by the same fixed answer.

@@ -1,7 +1,7 @@
 import type { VoiceLanguage } from "@/server/voice/language";
 
 /**
- * Only the system writes records, so Saathi must never SAY something was saved, noted, recorded or passed on unless the
+ * Only the system writes records, so AVoiceAway must never SAY something was saved, noted, recorded or passed on unless the
  * system itself said it after the write succeeded (care/phrases.ts). If the conversation model claims it anyway, the
  * sentence is removed before the reply is stored or spoken. Wording-based: a safety net behind the prompt rule.
  */

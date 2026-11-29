@@ -5,7 +5,7 @@ import { ProviderError, type CallOptions, type TtsProvider } from "./types";
 
 // Verified against elevenlabs.io/docs on 2026-11-28 and by live calls (docs/phase-reports/elevenlabs-results.json).
 const BASE_URL = "https://api.elevenlabs.io";
-// Saathi's single voice: the premade "Alice", chosen by the owner after a blind listening test. Provisional.
+// AVoiceAway's single voice: the premade "Alice", chosen by the owner after a blind listening test. Provisional.
 export const ELEVEN_DEFAULT_VOICE_ID = "Xb7hH8MSUJpSbSDYk0k2";
 // The male voice the elder can choose: the premade "Brian" (premade voices work on every plan and need no voice-library access). Provisional.
 export const ELEVEN_DEFAULT_MALE_VOICE_ID = "nPczCjzI2devNBz1zQrb";
@@ -15,7 +15,7 @@ const MAX_CHARS = 2500;
 /** Credits per character as measured from the `character-cost` header: 0.5 for the conversational and turbo models, 1 otherwise. */
 export const creditsPerChar = (model: string) => (/conversational|turbo|flash/.test(model) ? 0.5 : 1);
 
-export const VOICE_RESTING = "Saathi's voice is resting for now, so you can read my reply instead. If this is an emergency, press the red Call 112 button.";
+export const VOICE_RESTING = "AVoiceAway's voice is resting for now, so you can read my reply instead. If this is an emergency, press the red Call 112 button.";
 
 type Options = {
   apiKey: string;

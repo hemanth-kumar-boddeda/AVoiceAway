@@ -3,7 +3,7 @@ import type { Slot } from "./time";
 
 /**
  * Fixed, short, spoken-style sentences for care actions, in Telugu, Hindi and English. They are NOT model output:
- * what Saathi says about a record must come from the record. Every sentence says "you told me" (self-reported), never
+ * what AVoiceAway says about a record must come from the record. Every sentence says "you told me" (self-reported), never
  * that something was verified, and "no note" never means "missed". Telugu and Hindi wording needs native-speaker review.
  */
 type Day = "today" | "yesterday";

@@ -337,7 +337,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
 
   return (
     <section className="flex flex-col items-center gap-3 text-center" aria-labelledby="voice-heading">
-      <h2 id="voice-heading" className="sr-only">Talk to Saathi</h2>
+      <h2 id="voice-heading" className="sr-only">Talk to AVoiceAway</h2>
       <button
         type="button"
         onClick={onTalk}

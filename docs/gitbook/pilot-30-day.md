@@ -9,7 +9,7 @@
 - Privacy review and a plain-language consent form in Telugu and Hindi, checked by a native speaker.
 - Managed PostgreSQL in an Indian region, HTTPS, content security policy, paid speech and model accounts with data-use terms that exclude training. Synthetic data stops; real data starts only after this is done.
 - Phone provider: paid account and India DLT registration so family texts work (blocked on trial today). Voice calls are the fallback.
-- Emergency drill with the family: Saathi does not call 112 for them, and says so.
+- Emergency drill with the family: AVoiceAway does not call 112 for them, and says so.
 
 ## Weeks 1 to 4
 - Week 1: onboarding visit at home, voice and manner choice, 5 practice utterances, real microphone checks on the elder's own phone.
@@ -27,7 +27,7 @@
 | 80% report more confidence or reassurance | Short survey of elder and caregiver |
 
 ## Stop rules
-Stop a participant's use at once if they ask, if consent is withdrawn, or if Saathi is seen giving dose or diagnostic advice. Stop the pilot if any real alert is not delivered and the family was not told it failed.
+Stop a participant's use at once if they ask, if consent is withdrawn, or if AVoiceAway is seen giving dose or diagnostic advice. Stop the pilot if any real alert is not delivered and the family was not told it failed.
 
 ## Cost and capacity
 Per-turn cost is **not measured**. Before the pilot we measure it from provider invoices for one week of synthetic traffic and cap daily turns (the app already has a daily turn cap).

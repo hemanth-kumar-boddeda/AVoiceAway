@@ -129,10 +129,10 @@ describe("urgentReply", () => {
     expect(urgentReply(lang)).toContain("112");
   });
 
-  it.each(langs)("is honest that Saathi cannot call anyone and never promises help (%s)", (lang) => {
+  it.each(langs)("is honest that AVoiceAway cannot call anyone and never promises help (%s)", (lang) => {
     const reply = urgentReply(lang);
     expect(reply).not.toMatch(/help is (coming|on the way)|informed|notified|alerted|has been (called|contacted)/i);
-    // Each language says explicitly that Saathi cannot phone anyone.
+    // Each language says explicitly that AVoiceAway cannot phone anyone.
     expect(reply).toMatch(/can't call anyone|ఎవరికీ కాల్ చేయలేను|किसी को फ़ोन लगाना मेरे बस में नहीं है/);
   });
 

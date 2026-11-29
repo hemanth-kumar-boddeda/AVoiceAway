@@ -4,11 +4,11 @@ Method: the `competitive-intel` playbook. **Primary sources only for Jeevana and
 
 ## The positioning in one paragraph
 
-**Jeevana and Papa are human companionship services. Saathi awaaz se, is a voice-first digital care companion that complements them.** A human visit is warm, physical and scheduled. A voice companion is there between visits, at any hour, in the elder's own language, and leaves the family a calm, truthful record. Neither replaces the other. A family could book a Care Partner for outings and use Saathi for the days in between.
+**Jeevana and Papa are human companionship services. Miles apart. Still together., is a voice-first digital care companion that complements them.** A human visit is warm, physical and scheduled. A voice companion is there between visits, at any hour, in the elder's own language, and leaves the family a calm, truthful record. Neither replaces the other. A family could book a Care Partner for outings and use AVoiceAway for the days in between.
 
 ## Primary-source comparison
 
-| | **Jeevana** (Mumbai) | **Papa** (United States) | **Saathi** (prototype) |
+| | **Jeevana** (Mumbai) | **Papa** (United States) | **AVoiceAway** (prototype) |
 |---|---|---|---|
 | What it is | "Everyday care for your parents, right at home". Run by Jeevana (India) Private Limited. | Companion care for older adults, from Papa Inc. | Voice-first digital care companion with a family view |
 | Who delivers | Humans: "Care Partners" for companionship and outings (background-verified per the Terms); trained attendants and certified nurses for 12- or 24-hour care | Humans: "Papa Pals", background-checked | Software. Fixed safety rules decide what is written |
@@ -22,14 +22,14 @@ Method: the `competitive-intel` playbook. **Primary sources only for Jeevana and
 
 Sources: [Jeevana home](https://www.jeevana.com/), [FAQ](https://www.jeevana.com/faq), [Terms](https://www.jeevana.com/terms) (last updated 19 Nov 2026); [Papa home](https://www.papa.com/), [Papa product](https://www.papa.com/product). Papa's product page is aimed at health plans and employers and describes technology used to deliver human companion care.
 
-## Why Saathi complements rather than competes
+## Why AVoiceAway complements rather than competes
 
-- **Different job.** Jeevana and Papa put a person in the room. Saathi gives the elder something to talk to and gives the family a record between visits.
-- **Different cost shape.** Their price is per human hour. Saathi's per-turn cost is not yet measured, so we make no price claim.
+- **Different job.** Jeevana and Papa put a person in the room. AVoiceAway gives the elder something to talk to and gives the family a record between visits.
+- **Different cost shape.** Their price is per human hour. AVoiceAway's per-turn cost is not yet measured, so we make no price claim.
 - **Shared limits.** None of the three is a medical or emergency service. All point to emergency numbers rather than replacing them.
-- **Possible partnership** (a hypothesis, not an agreement): a care partner could use the Saathi family timeline to see what was reported since the last visit. Nobody at either company has been contacted.
+- **Possible partnership** (a hypothesis, not an agreement): a care partner could use the AVoiceAway family timeline to see what was reported since the last visit. Nobody at either company has been contacted.
 
-## Where Saathi is different (claims you can check)
+## Where AVoiceAway is different (claims you can check)
 
 1. It records only what was said ("reported taken", "no report", never "missed") and asks before it writes.
 2. Alerts use separate truthful states; accepted is not delivered, acknowledged is not rescue.
@@ -39,12 +39,12 @@ Sources: [Jeevana home](https://www.jeevana.com/), [FAQ](https://www.jeevana.com
 ## Where the others are stronger (honest)
 
 - They have people, operations, background checks, bookings and, for Papa, millions of visits (its own homepage claim, not verified by us).
-- Saathi is a prototype tested on synthetic speech. No real elder has used it.
+- AVoiceAway is a prototype tested on synthetic speech. No real elder has used it.
 
 ## Digital peers, read from their own pages on 29 Nov 2026
 We read each product's own page or repository. Descriptions are what they say about themselves; we did not use or test them. Two pages could not be read (Devpost and Amazon returned HTTP 403), so CareGiver AI and Alexa Emergency Assist are not compared here.
 
-| | **ElliQ** (Intuition Robotics, US) | **Saathi AI** (same name as ours; HackByte project) | **JunoDost** | **Saathi** (ours) |
+| | **ElliQ** (Intuition Robotics, US) | **AVoiceAway AI** (same name as ours; HackByte project) | **JunoDost** | **AVoiceAway** (ours) |
 |---|---|---|---|---|
 | What it is | Voice-activated tabletop device with a touchscreen, plus a caregiver app | Hindi-first voice calls over a normal phone; web family dashboard (repository README and Product Hunt listing, April 2026) | Voice-first companion app, free on iOS, Android and web (Product Hunt listing) | Voice-first web app with a family view |
 | Languages stated | None on the pages we read | Hindi and English | "11 languages, including Gujarati and Hindi" | Telugu, Hindi, English, Tenglish, Hinglish |
@@ -55,6 +55,6 @@ We read each product's own page or repository. Descriptions are what they say ab
 
 **What the pages do not show (not the same as "they do not have it"):** none of the three describes a closed loop from a spoken report, to a confirmed record, to a family call that someone answers and acknowledges, or separate truthful delivery states. We say "not visible on the pages we read", not "nobody does this".
 
-**Honest limits of this comparison.** Company pages are marketing. Saathi AI is a small hackathon repository. Our own claims rest on tests, a small sample of synthetic speech and one real call.
+**Honest limits of this comparison.** Company pages are marketing. AVoiceAway AI is a small hackathon repository. Our own claims rest on tests, a small sample of synthetic speech and one real call.
 
-**Positioning.** Saathi is not generic AI companionship. It is conversation to action: what an older person says becomes an accountable family record, in her own language, with safety states that tell the truth.
+**Positioning.** AVoiceAway is not generic AI companionship. It is conversation to action: what an older person says becomes an accountable family record, in her own language, with safety states that tell the truth.

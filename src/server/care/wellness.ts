@@ -1,7 +1,7 @@
 import type { ChatProvider } from "@/server/providers/types";
 import { parseCare, type CareIntent } from "./intent";
 
-// Words that suggest the person is telling Saathi about a symptom, a meal, sleep, an activity or a mood. This only
+// Words that suggest the person is telling AVoiceAway about a symptom, a meal, sleep, an activity or a mood. This only
 // decides whether to ASK THE MODEL a narrow question; it never writes anything. Missing a rare phrasing means no note,
 // never a wrong note. Covers Telugu and Hindi script, romanized Tenglish and Hinglish, and English.
 const PARTS = [

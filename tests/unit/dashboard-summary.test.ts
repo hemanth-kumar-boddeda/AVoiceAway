@@ -32,7 +32,7 @@ describe("buildSummary stays grounded", () => {
   it("an empty day says so, and every summary ends with the limits", () => {
     const s = buildSummary({ ...base, medications: [], wellness: [] });
     expect(s[0]).toBe("Nothing has been reported today.");
-    expect(s.at(-1)).toBe("This is only what Lakshmi told Saathi. It is not checked, and it cannot tell you whether they are safe or well.");
+    expect(s.at(-1)).toBe("This is only what Lakshmi told AVoiceAway. It is not checked, and it cannot tell you whether they are safe or well.");
     expect(buildSummary({ ...base, date: "2026-11-27", medications: [], wellness: [] })[0]).toBe("Nothing has been reported yesterday.");
   });
   it("hidden categories are named as not shared, not as empty", () => {

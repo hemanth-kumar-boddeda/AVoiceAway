@@ -16,9 +16,9 @@ Deadline treated as **29 Nov** until the dashboard is confirmed. Tests: 797 pass
 | S1 | Public HTTPS deployment, CSP header, cinematic edit | Needs approval | After the video exists |
 
 ## Experience review run on 29 Nov (isolated synthetic household, typed input, Gemini)
-- **Contextual memory:** within a conversation Saathi recalled "Anu is coming tomorrow morning" in 2 of 2 follow-up questions. Small sample.
+- **Contextual memory:** within a conversation AVoiceAway recalled "Anu is coming tomorrow morning" in 2 of 2 follow-up questions. Small sample.
 - **Tenglish:** "Naaku konchem bhayam ga undi" got a short Telugu reply asking if she is scared.
 - **Mobile accessibility (Pixel 7 size):** all 25 controls have 50 px or larger tap areas (radio and checkbox rows 54 px or more), minimum text 15.75 px, no sideways scroll, every control named, one h1, live regions present.
-- **Failure recovery:** with an invalid speech key the screen says Saathi could not speak the reply and shows the text; typed input still works.
+- **Failure recovery:** with an invalid speech key the screen says AVoiceAway could not speak the reply and shows the text; typed input still works.
 - **Not tested (needs speech credit or a person):** real microphone, male and female voices by ear, spoken onboarding, native-language quality.
 - **Defects found:** none that justified a code change. No code was changed.

@@ -88,7 +88,7 @@ describe("household time", () => {
 
 describe("spoken sentences are truthful in every language", () => {
   const langs = ["te-IN", "hi-IN", "en-IN"] as const;
-  it("every sentence is about what the person told Saathi, and none says verified, missed or confirmed by Saathi", () => {
+  it("every sentence is about what the person told AVoiceAway, and none says verified, missed or confirmed by AVoiceAway", () => {
     for (const l of langs) {
       const all = [
         phrases.confirm(l, "BP tablet", "taken", when(l, "today", "morning")),

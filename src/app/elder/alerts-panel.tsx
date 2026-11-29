@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type Prompt = { id: string; turnId: string; kind: string; text: string; dueAt: string };
 
 /**
- * What Saathi says first (medicine reminders and check-ins) and the switch for Saathi's own initiative.
+ * What AVoiceAway says first (medicine reminders and check-ins) and the switch for AVoiceAway's own initiative.
  * The alert button lives in the always-visible emergency bar. Reminders appear here only while this page is open.
  */
 export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: boolean; lang?: Lang }) {
@@ -50,7 +50,7 @@ export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: bool
       audio.current.src = `/api/voice/tts?turn=${encodeURIComponent(turnId)}`;
       await audio.current.play();
     } catch {
-      setPlayNote("Saathi could not speak this. You can read it above.");
+      setPlayNote("AVoiceAway could not speak this. You can read it above.");
     }
   }
 
@@ -63,7 +63,7 @@ export function AlertsPanel({ proactiveOn, lang = "en-IN" }: { proactiveOn: bool
   return (
     <>
       {prompts.map((p) => (
-        <section key={p.id} className="card flex flex-col gap-2" aria-label="Saathi says" data-testid="prompt">
+        <section key={p.id} className="card flex flex-col gap-2" aria-label="AVoiceAway says" data-testid="prompt">
           <p className="chip w-fit">{p.kind === "medicine_reminder" ? w.medReminder : w.checkIn}</p>
           <p className="text-2xl font-semibold leading-snug" data-testid="prompt-text">{p.text}</p>
           <button type="button" className="btn-secondary" onClick={() => void hear(p.turnId)} data-testid="prompt-hear">{w.hearIt}</button>

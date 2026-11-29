@@ -114,7 +114,7 @@ test("a due medicine reminder is created by the scheduler tick with no page open
   await expect(page.getByTestId("prompt-text").first()).toContainText("BP tablet");
   await expect.poll(async () => (await sql`select state from proactive_prompts where kind = 'medicine_reminder'`)[0].state).toBe("shown");
   expect((await sql`select count(*)::int as n from conversation_turns where role = 'assistant'`)[0].n).toBeGreaterThanOrEqual(1);
-  // The elder can switch Saathi's initiative off.
+  // The elder can switch AVoiceAway's initiative off.
   await page.getByTestId("proactive-toggle").getByRole("checkbox").uncheck();
   await expect.poll(async () => (await sql`select count(*)::int as n from consents where kind = 'proactive_off' and revoked_at is null`)[0].n).toBe(1);
 });

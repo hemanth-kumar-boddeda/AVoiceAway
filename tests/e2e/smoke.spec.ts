@@ -31,7 +31,7 @@ test("health reports database ok and both providers 'key not set'", async ({ req
 
 test("landing renders without keys and says so", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Saathi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AVoiceAway" })).toBeVisible();
   await expect(page.getByTestId("provider-sarvam")).toContainText("SARVAM_API_KEY not set");
   await expect(page.getByTestId("provider-anthropic")).toContainText("ANTHROPIC_API_KEY not set");
   await expect(page.getByTestId("provider-gemini")).toContainText("GEMINI_API_KEY not set");

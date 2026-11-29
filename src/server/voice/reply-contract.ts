@@ -44,7 +44,7 @@ const dropQuestions = (text: string) => {
 };
 
 /**
- * Applies the rules to a parsed reply. `previousEndedWithQuestion`: the last Saathi reply asked something, so this one
+ * Applies the rules to a parsed reply. `previousEndedWithQuestion`: the last AVoiceAway reply asked something, so this one
  * should not ask again right away (an older person is not interviewed). If removing the question would leave nothing,
  * the question stays.
  */

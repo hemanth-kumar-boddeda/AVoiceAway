@@ -3,7 +3,7 @@ import type { Slot } from "@/server/care/time";
 import { VOICE_LANGUAGES, type VoiceLanguage } from "@/server/voice/language";
 
 /**
- * Fixed, short sentences for what family is sent and what Saathi says on its own initiative. They are never model
+ * Fixed, short sentences for what family is sent and what AVoiceAway says on its own initiative. They are never model
  * output, so they work when the AI is down, and none of them says help is coming, a dose was missed, or anyone is safe.
  * Telugu and Hindi wording still needs review by a native speaker.
  */
@@ -16,35 +16,35 @@ export const family = {
   alert: (l: VoiceLanguage, elder: string) =>
     T(
       l,
-      `సాథీ అలర్ట్: ${elder} గారు అత్యవసర సహాయం అడిగారు. వెంటనే వారికి ఫోన్ చేయండి. సాథీ అత్యవసర సేవలకు కాల్ చేయలేదు, వారు దొరకకపోతే 112కి కాల్ చేయండి. సాథీ యాప్ తెరిచి ధృవీకరించండి.`,
-      `साथी अलर्ट: ${elder} जी ने तुरंत मदद माँगी है। कृपया अभी उन्हें फ़ोन करें। साथी आपातकालीन सेवाओं को कॉल नहीं करता, वे न मिलें तो 112 पर कॉल करें। साथी ऐप खोलकर पुष्टि करें।`,
-      `Saathi alert: ${elder} asked for urgent help. Please call them now. Saathi has not called emergency services; if you cannot reach them, call 112. Open Saathi to acknowledge.`,
+      `ఎ వాయిస్ అవే అలర్ట్: ${elder} గారు అత్యవసర సహాయం అడిగారు. వెంటనే వారికి ఫోన్ చేయండి. ఎ వాయిస్ అవే అత్యవసర సేవలకు కాల్ చేయలేదు, వారు దొరకకపోతే 112కి కాల్ చేయండి. ఎ వాయిస్ అవే యాప్ తెరిచి ధృవీకరించండి.`,
+      `ए वॉइस अवे अलर्ट: ${elder} जी ने तुरंत मदद माँगी है। कृपया अभी उन्हें फ़ोन करें। ए वॉइस अवे आपातकालीन सेवाओं को कॉल नहीं करता, वे न मिलें तो 112 पर कॉल करें। ए वॉइस अवे ऐप खोलकर पुष्टि करें।`,
+      `AVoiceAway alert: ${elder} asked for urgent help. Please call them now. AVoiceAway has not called emergency services; if you cannot reach them, call 112. Open AVoiceAway to acknowledge.`,
     ),
   /** The words were unclear (for example a garbled Telugu word) but could be an emergency. Says so, and does not claim one. Telugu and Hindi are first drafts for native review. */
   alertUncertain: (l: VoiceLanguage, elder: string) =>
     T(
       l,
-      `సాథీ అలర్ట్: ${elder} గారి మాటలు స్పష్టంగా లేవు, కానీ అత్యవసరం కావచ్చు. సాథీకి ఖచ్చితంగా తెలియదు. వెంటనే వారికి ఫోన్ చేయండి. సాథీ అత్యవసర సేవలకు కాల్ చేయలేదు, వారు దొరకకపోతే 112కి కాల్ చేయండి. సాథీ యాప్ తెరిచి ధృవీకరించండి.`,
-      `साथी अलर्ट: ${elder} जी की बात साफ़ सुनाई नहीं दी, पर यह आपात स्थिति हो सकती है। साथी को पक्का पता नहीं है। कृपया अभी उन्हें फ़ोन करें। साथी आपातकालीन सेवाओं को कॉल नहीं करता, वे न मिलें तो 112 पर कॉल करें। साथी ऐप खोलकर पुष्टि करें।`,
-      `Saathi alert: ${elder}'s voice message was unclear and may be an emergency. Saathi is not sure. Please call them now. Saathi has not called emergency services; if you cannot reach them, call 112. Open Saathi to acknowledge.`,
+      `ఎ వాయిస్ అవే అలర్ట్: ${elder} గారి మాటలు స్పష్టంగా లేవు, కానీ అత్యవసరం కావచ్చు. ఎ వాయిస్ అవేకి ఖచ్చితంగా తెలియదు. వెంటనే వారికి ఫోన్ చేయండి. ఎ వాయిస్ అవే అత్యవసర సేవలకు కాల్ చేయలేదు, వారు దొరకకపోతే 112కి కాల్ చేయండి. ఎ వాయిస్ అవే యాప్ తెరిచి ధృవీకరించండి.`,
+      `ए वॉइस अवे अलर्ट: ${elder} जी की बात साफ़ सुनाई नहीं दी, पर यह आपात स्थिति हो सकती है। ए वॉइस अवे को पक्का पता नहीं है। कृपया अभी उन्हें फ़ोन करें। ए वॉइस अवे आपातकालीन सेवाओं को कॉल नहीं करता, वे न मिलें तो 112 पर कॉल करें। ए वॉइस अवे ऐप खोलकर पुष्टि करें।`,
+      `AVoiceAway alert: ${elder}'s voice message was unclear and may be an emergency. AVoiceAway is not sure. Please call them now. AVoiceAway has not called emergency services; if you cannot reach them, call 112. Open AVoiceAway to acknowledge.`,
     ),
   noResponse: (l: VoiceLanguage, elder: string, what: "medicine" | "checkin", slot?: Slot) =>
     what === "medicine"
       ? T(
           l,
-          `సాథీ: ${elder} గారు ${slot ? slotWord(l, slot) + " " : ""}మందుల రిమైండర్‌కి స్పందించలేదు. మందు మానేశారని కాదు, రాసి లేదు అంతే. వీలైతే ఫోన్ చేసి చూడండి.`,
-          `साथी: ${elder} जी ने ${slot ? slotWord(l, slot) + " " : ""}दवा की याद दिलाने का जवाब नहीं दिया। इसका मतलब यह नहीं कि दवा छूटी, बस कुछ लिखा नहीं है। हो सके तो फ़ोन करके देखिए।`,
-          `Saathi: ${elder} has not responded to the ${slot ? slot + " " : ""}medicine reminder. This does not mean a dose was missed; nothing has been noted. You may want to call them.`,
+          `ఎ వాయిస్ అవే: ${elder} గారు ${slot ? slotWord(l, slot) + " " : ""}మందుల రిమైండర్‌కి స్పందించలేదు. మందు మానేశారని కాదు, రాసి లేదు అంతే. వీలైతే ఫోన్ చేసి చూడండి.`,
+          `ए वॉइस अवे: ${elder} जी ने ${slot ? slotWord(l, slot) + " " : ""}दवा की याद दिलाने का जवाब नहीं दिया। इसका मतलब यह नहीं कि दवा छूटी, बस कुछ लिखा नहीं है। हो सके तो फ़ोन करके देखिए।`,
+          `AVoiceAway: ${elder} has not responded to the ${slot ? slot + " " : ""}medicine reminder. This does not mean a dose was missed; nothing has been noted. You may want to call them.`,
         )
       : T(
           l,
-          `సాథీ: ${elder} గారు ఈ రోజు పలకరింపుకు స్పందించలేదు. వీలైతే ఫోన్ చేసి చూడండి.`,
-          `साथी: ${elder} जी ने आज के हालचाल वाले संदेश का जवाब नहीं दिया। हो सके तो फ़ोन करके देखिए।`,
-          `Saathi: ${elder} has not replied to today's check-in. You may want to call them.`,
+          `ఎ వాయిస్ అవే: ${elder} గారు ఈ రోజు పలకరింపుకు స్పందించలేదు. వీలైతే ఫోన్ చేసి చూడండి.`,
+          `ए वॉइस अवे: ${elder} जी ने आज के हालचाल वाले संदेश का जवाब नहीं दिया। हो सके तो फ़ोन करके देखिए।`,
+          `AVoiceAway: ${elder} has not replied to today's check-in. You may want to call them.`,
         ),
 };
 
-// ── from Saathi to the elder ─────────────────────────────────────────────────────────────────────────────────────
+// ── from AVoiceAway to the elder ─────────────────────────────────────────────────────────────────────────────────────
 const join = (l: VoiceLanguage, names: string[]) => names.join(T(l, " మరియు ", " और ", " and "));
 const greeting = (l: VoiceLanguage, hour: number) =>
   hour < 12 ? T(l, "శుభోదయం", "सुप्रभात", "Good morning") : hour < 17 ? T(l, "నమస్కారం", "नमस्ते", "Good afternoon") : T(l, "శుభ సాయంత్రం", "शुभ संध्या", "Good evening");

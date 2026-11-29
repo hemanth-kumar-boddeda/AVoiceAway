@@ -4,7 +4,7 @@ import type { VoiceLanguage } from "./language";
  * A conservative safety net in front of the conversation model. It recognises EXPLICIT, present-tense statements about
  * the person's own urgent symptoms and answers with fixed "press the red Call 112 button" guidance, with no model call
  * (so no model latency and no model outage in the way). It is NOT the Phase 5 emergency system: it creates no alert
- * and says plainly that Saathi cannot call anyone.
+ * and says plainly that AVoiceAway cannot call anyone.
  *
  * It deliberately stays quiet for negations ("no chest pain"), hypotheticals ("what if…"), the past ("yesterday…"),
  * other people ("my neighbour…") and media. Those go to the model, whose prompt also tells it to give 112 guidance
@@ -226,7 +226,7 @@ export function detectSuspectedUrgent(text: string): SuspectedResult {
   return { suspected: false };
 }
 
-// A bare call for help with nothing else said ("help me"). It might be an emergency or a request for any help, so Saathi asks;
+// A bare call for help with nothing else said ("help me"). It might be an emergency or a request for any help, so AVoiceAway asks;
 // it never raises an alert on this alone.
 const AMBIGUOUS_HELP = [
   /^(please\s+)?(help|help\s+me|i\s+need\s+help|help\s+me\s+please|please\s+help\s+me)[.!\s]*$/iu,
@@ -251,7 +251,7 @@ const ASK_NO: Record<VoiceLanguage, string> = {
 export const urgentQuestion = (l: VoiceLanguage | null): string => ASK[l ?? "en-IN"];
 export const urgentQuestionNo = (l: VoiceLanguage | null): string => ASK_NO[l ?? "en-IN"];
 
-// Fixed, reviewed text: never model output. Each one says plainly that Saathi cannot call anyone.
+// Fixed, reviewed text: never model output. Each one says plainly that AVoiceAway cannot call anyone.
 // The Telugu and Hindi wording still needs review by a native speaker.
 const REPLIES: Record<VoiceLanguage, string> = {
   "en-IN": "I'm right here with you. This sounds serious, so please press the red Call 112 button now. If anyone is near you, call out to them to stay with you. I can't call anyone for you, so please press it yourself.",

@@ -20,7 +20,7 @@ export const POST = route(async (req) => {
   const sig = req.headers.get("x-twilio-signature");
   const ok = sig ? verifyTwilioSignature(token, `${base}${req.nextUrl.pathname}${req.nextUrl.search}`, params, sig) : verifyTwimlToken(token, n, req.nextUrl.searchParams.get("t"));
   if (!ok) throw new AppError(403, "bad_signature", "Not allowed.");
-  if (params.Digits !== "1") return twiml("No key recognised. Please open Saathi to acknowledge.");
+  if (params.Digits !== "1") return twiml("No key recognised. Please open AVoiceAway to acknowledge.");
   const done = await acknowledgeByKeypress(n);
   return twiml(done ? "Thank you. Marked as seen. This does not call emergency services." : "This alert was already handled.");
 });

@@ -158,7 +158,7 @@ export function SharingChoices({ medication, wellness, lang = "en-IN" }: { medic
   );
 }
 
-/** The elder chooses how Saathi sounds and how it talks. Applies to later replies; Saathi stays an AI either way. */
+/** The elder chooses how AVoiceAway sounds and how it talks. Applies to later replies; AVoiceAway stays an AI either way. */
 export function CompanionChoices({ voice, style, address, lang = "en-IN" }: { voice: "female" | "male"; style: "friend" | "family"; address: "respectful" | "amma" | "nanna"; lang?: Lang }) {
   const w = words(lang);
   const router = useRouter();

@@ -39,7 +39,7 @@ describe("zonedInstant", () => {
 });
 
 describe("reminders are created by the scheduler, with every browser closed", () => {
-  it("nothing before the time; one reminder after, naming what the family scheduled, stored as something Saathi said", async () => {
+  it("nothing before the time; one reminder after, naming what the family scheduled, stored as something AVoiceAway said", async () => {
     const { elder } = await household();
     expect((await materializePrompts(ist("07:59"))).created).toBe(0);
     expect((await materializePrompts(ist("08:05"))).created).toBe(1);
@@ -89,7 +89,7 @@ describe("reminders are created by the scheduler, with every browser closed", ()
     expect(turn.text).toMatch(/శుభోదయం అమ్మా! ఎలా ఉన్నారు అండి/);
   });
 
-  it("the elder can switch Saathi's own initiative off, and on again", async () => {
+  it("the elder can switch AVoiceAway's own initiative off, and on again", async () => {
     const { elder } = await household();
     await setProactiveEnabled(elder, false);
     expect((await materializePrompts(ist("08:05"))).created).toBe(0);

@@ -6,10 +6,10 @@ import { requireRole, type SessionUser } from "@/server/auth/sessions";
 
 export const CARE_SHARING_CONSENT = {
   kind: "share_care_records_with_caregivers",
-  textVersion: "2026-11-27.v1",
+  textVersion: "2026-11-29.v2",
   text:
-    "Saathi will share what you tell it about your medicines and how you feel with the family caregivers " +
-    "paired to this household. Saathi does not record or store your voice. You can stop sharing at any time.",
+    "AVoiceAway will share what you tell it about your medicines and how you feel with the family caregivers " +
+    "paired to this household. AVoiceAway does not record or store your voice. You can stop sharing at any time.",
 } as const;
 
 export async function hasActiveConsent(householdId: string): Promise<boolean> {

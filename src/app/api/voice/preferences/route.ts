@@ -7,7 +7,7 @@ import { COMPANION_ADDRESSES, COMPANION_STYLES, COMPANION_VOICES, getPersona, se
 export const dynamic = "force-dynamic";
 const Body = z.object({ voice: z.enum(COMPANION_VOICES).optional(), style: z.enum(COMPANION_STYLES).optional(), address: z.enum(COMPANION_ADDRESSES).optional() });
 
-// The elder chooses how Saathi sounds and speaks. Affects later replies only; stored replies and records are untouched.
+// The elder chooses how AVoiceAway sounds and speaks. Affects later replies only; stored replies and records are untouched.
 export const GET = route(async (req) => {
   const actor = requireRole(await sessionFromRequest(req), "elder");
   return NextResponse.json(await getPersona(actor.userId), { headers: { "cache-control": "no-store" } });

@@ -7,7 +7,7 @@ import { duePrompts, proactiveEnabled, setProactiveEnabled } from "@/server/proa
 export const dynamic = "force-dynamic";
 const noStore = { "cache-control": "no-store" };
 
-/** Elder: whether Saathi may speak first, and what is waiting for them. */
+/** Elder: whether AVoiceAway may speak first, and what is waiting for them. */
 export const GET = route(async (req) => {
   const actor = requireRole(await sessionFromRequest(req), "elder");
   const enabled = await proactiveEnabled(actor.userId);

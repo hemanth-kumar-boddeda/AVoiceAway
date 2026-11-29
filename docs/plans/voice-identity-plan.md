@@ -1,4 +1,4 @@
-# Saathi voice identity and conversation plan (for approval)
+# AVoiceAway voice identity and conversation plan (for approval)
 
 Status: plan only. No code, provider call or migration was done for it. Builds on [voice-quality-plan.md](voice-quality-plan.md). Today is 27 Nov; the deadline is 30 Nov 2026, 11:59 PM IST.
 
@@ -28,7 +28,7 @@ Today's evidence: one voice name, rated per clip, never rated per language. That
 | Cost | Free tier only. No billing is enabled or needed |
 
 Mitigations, all within quota rules:
-- **Fixed-phrase cache.** Emergency lines, greetings, short acknowledgements and "I could not hear you" are generated once per language and stored as audio files in the repo (synthetic output, small). Emergency guidance then speaks in Saathi's own voice with no key, no quota and no network.
+- **Fixed-phrase cache.** Emergency lines, greetings, short acknowledgements and "I could not hear you" are generated once per language and stored as audio files in the repo (synthetic output, small). Emergency guidance then speaks in AVoiceAway's own voice with no key, no quota and no network.
 - **Sentence chunking.** Synthesize and play the first short sentence while the rest is generated. Replies are one or two short sentences already.
 - **Quota guard.** Count requests per day in the database; when near the limit, show text with a plain "voice is resting" note. No silent switch to a different voice. Emergency and cached phrases are unaffected.
 - A step V0 measures streaming support, short-sentence latency and the Flash-Lite quota before any code is written (about 6 requests).
@@ -36,7 +36,7 @@ Mitigations, all within quota rules:
 Honest risk: if Flash-Lite quota is low or latency stays near 5 s, the live demo voice may be too slow. Then the closest viable solution is Sarvam Ishita for Hindi/English and Hinglish only, with the Telugu limitation stated openly. That is the user's call.
 
 ## 4. Conversation intelligence (no automated judging loop)
-- **Reply contract.** The model returns `{mode, emotion, text}` (Gemini structured output; Claude via prompt). `mode`: `listen` (short acknowledgement, no question), `continue`, `ask` (one gentle question), `comfort`. Code enforces: no question if the previous Saathi reply ended in one; name never after the first turn; no restating the elder's sentence.
+- **Reply contract.** The model returns `{mode, emotion, text}` (Gemini structured output; Claude via prompt). `mode`: `listen` (short acknowledgement, no question), `continue`, `ask` (one gentle question), `comfort`. Code enforces: no question if the previous AVoiceAway reply ended in one; name never after the first turn; no restating the elder's sentence.
 - **Persona v2** in `prompt.ts`: a kind younger friend, natural code-mixing, uneven sentence length, fragments allowed, "hmm" and gentle laughter only when the mood fits, never during pain or distress, honest about being AI, no family impersonation, nudges toward real people rather than dependence.
 - **Style evidence.** AI4Bharat IndicVoices and IndicCMix are the references. Their licences must be confirmed before use; the plan uses them only to write short **original** style notes and examples, not copying or redistributing data. A small sample read, not a research loop.
 - **Regional naturalness.** Add original few-shot lines per language such as "Nenu morning BP tablet veskuna" answered in colloquial Telugu. Native review is required before these are claimed good.
@@ -44,14 +44,14 @@ Honest risk: if Flash-Lite quota is low or latency stays near 5 s, the live demo
 
 ## 5. Expressive speech and interaction
 - **Speech renderer** (`src/server/voice/speech.ts`): maps `emotion` to a Gemini style annotation (cheerful, soft and slow, calm and steady, relaxed) and inserts only the documented tags `<short pause>`, `<laugh>`, `<sigh>`. Laughter allowed only for `joy` and only when the urgent and distress detectors are silent. Tags are stripped from stored and displayed text. Sarvam path: pace and punctuation only (no SSML, no emotion tags exist).
-- **Hands-free mode (Should).** Off by default. Turning it on asks explicitly, shows a persistent "listening" indicator, and is remembered per device only after consent. End of speech by an energy voice detector with a short silence window (about 1.2 s), with the tap button always available. Half-duplex: the mic ignores input while Saathi speaks, so playback is never heard as the elder. Tap-to-interrupt first; voice barge-in uses browser echo cancellation and a sustained-level threshold, marked experimental.
+- **Hands-free mode (Should).** Off by default. Turning it on asks explicitly, shows a persistent "listening" indicator, and is remembered per device only after consent. End of speech by an energy voice detector with a short silence window (about 1.2 s), with the tap button always available. Half-duplex: the mic ignores input while AVoiceAway speaks, so playback is never heard as the elder. Tap-to-interrupt first; voice barge-in uses browser echo cancellation and a sustained-level threshold, marked experimental.
 - **Measure what matters:** performance marks for end of speech to first audible sound, shown in a small debug line and in the report.
 
 ## 6. Language scope (revised 28 Nov 2026)
 Round 2 targets Telugu, Hindi, Tenglish and Hinglish, with English as secondary and unchanged. Other languages are not validated in Round 2 and spend no time or credits; they are finale roadmap items. The full matrix is in [`../language-matrix.md`](../language-matrix.md). The earlier idea of testing Marathi, Bengali, Tamil and Odia is withdrawn.
 
 ## 7. Emergency wording and dialer
-- Same deterministic detector and no model call; only the wording and voice improve. Example English: "I'm right here with you. This sounds serious, so please call 112 now. The red button on your screen will start the call. If anyone is near, call out to them to stay with you." Telugu and Hindi equivalents need native review. It still says Saathi cannot call anyone.
+- Same deterministic detector and no model call; only the wording and voice improve. Example English: "I'm right here with you. This sounds serious, so please call 112 now. The red button on your screen will start the call. If anyone is near, call out to them to stay with you." Telugu and Hindi equivalents need native review. It still says AVoiceAway cannot call anyone.
 - **Dialer.** Browsers do not let a page dial without a tap. The red button is a `tel:112` link; on emergency the panel enlarges it and spoken guidance says "tap the red button". Voice cannot place the call. No text ever says a call was made.
 - Emergency audio comes from the cached clips (section 3), so it works with no key and under quota.
 
@@ -90,10 +90,10 @@ No new dependency is planned; the voice detector is plain Web Audio.
 | V3 (Should) | hands-free, endpointing, half-duplex, latency marks | 1 to 1.5 days |
 | V4 | human validation and report | 0.5 day |
 
-Must total is about 2.5 days with V0, which leaves under half a day for Phases 3 to 8 unless the plan is trimmed. **Recommendation:** do V0 and V1 now, a light V2 (persona and contract, no big tests), skip V3 for the submission unless Phase 3 and 4 finish early, and keep the demo to Telugu, Hindi, English and code-mixed speech. Saathi Memory, Care Digest, SOS, Connect and Vision stay in the roadmap with SOS and Digest ahead of Connect and Vision.
+Must total is about 2.5 days with V0, which leaves under half a day for Phases 3 to 8 unless the plan is trimmed. **Recommendation:** do V0 and V1 now, a light V2 (persona and contract, no big tests), skip V3 for the submission unless Phase 3 and 4 finish early, and keep the demo to Telugu, Hindi, English and code-mixed speech. AVoiceAway Memory, Care Digest, SOS, Connect and Vision stay in the roadmap with SOS and Digest ahead of Connect and Vision.
 
 ## 12. Wispr Flow
-Document only what is true: the founder dictated Saathi's multilingual conversational strategy into ChatGPT using Wispr Flow during Round 2. Saathi has no runtime Wispr Flow integration, and nothing earlier is claimed. Future use is logged in `docs/wispr-flow-usage.md` as it happens.
+Document only what is true: the founder dictated AVoiceAway's multilingual conversational strategy into ChatGPT using Wispr Flow during Round 2. AVoiceAway has no runtime Wispr Flow integration, and nothing earlier is claimed. Future use is logged in `docs/wispr-flow-usage.md` as it happens.
 
 ## 13. Risks
 | Risk | Response |
@@ -111,7 +111,7 @@ Document only what is true: the founder dictated Saathi's multilingual conversat
 3. Scope: V1 and V2 only, or add V3.
 4. Committed cached emergency audio in the repo.
 
-## 15. Decision 28 Nov: ElevenLabs "Voice C" (Alice, premade) as Saathi's single voice
+## 15. Decision 28 Nov: ElevenLabs "Voice C" (Alice, premade) as AVoiceAway's single voice
 Chosen after the second listening round. It replaces the Gemini Sulafat recommendation in sections 1 to 3 and 14. Ratings for Voice C: identity set naturalness 3.2, warmth 3.2 (Telugu 4, Hinglish 4); the soft "sad" line scored 5/5; emergency and lonely lines were marked wrong or odd in pronunciation; happy 3/2, acknowledgment 2/2. The same-person question was never answered, and no engine reached the 4.5 target. Nothing here is built yet.
 
 ### Credit reality (the main risk)
