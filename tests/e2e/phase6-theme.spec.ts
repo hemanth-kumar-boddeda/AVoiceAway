@@ -179,6 +179,6 @@ test("onboarding language rows show each language in its own script, with a hell
   // Personalised addressing is previewed with the elder's own name.
   await page.getByTestId("ob-next").click();
   await page.getByTestId("ob-next").click();
-  await expect(page.getByTestId("ob-address-respectful")).toContainText("నమస్కారం, Lakshmi (synthetic) గారు");
+  await expect(page.getByTestId("ob-address-respectful")).toContainText("నమస్కారం, Lakshmi గారు");
   await expect(page.getByTestId("ob-address-amma")).toContainText("నమస్కారం అమ్మా");
 });

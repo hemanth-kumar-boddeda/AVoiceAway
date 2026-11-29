@@ -118,7 +118,9 @@ export function AlertsPanel() {
         );
       })}
 
-      <div className="flex flex-col gap-2 border-t border-stone-300 pt-3">
+      <details className="border-t border-stone-300 pt-3" data-testid="phone-details">
+        <summary className="cursor-pointer py-2 text-lg font-semibold">Text and call alerts: your phone number</summary>
+        <div className="flex flex-col gap-2 pt-2">
         <label className="font-semibold" htmlFor="my-phone">Your phone number for text and call alerts</label>
         <input id="my-phone" data-testid="phone-input" className="rounded-xl border border-stone-400 p-3 text-lg" placeholder="+919876543210" defaultValue={data?.myPhone ?? ""} onChange={(e) => setPhone(e.target.value)} key={data?.myPhone ?? "none"} />
         <div className="flex gap-2">
@@ -138,7 +140,8 @@ export function AlertsPanel() {
             {data?.scheduler && (data.scheduler.lastTickAt ? ` Background checks last ran ${new Date(data.scheduler.lastTickAt).toLocaleTimeString("en-IN")}.` : " Background checks have not run on this server yet.")}
           </p>
         )}
-      </div>
+        </div>
+      </details>
     </section>
   );
 }

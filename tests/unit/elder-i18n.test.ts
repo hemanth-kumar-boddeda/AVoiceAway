@@ -23,6 +23,7 @@ describe("elder screen words", () => {
   });
   it("addresses the elder in their own form", () => {
     expect(greeting("en-IN", "Lakshmi", "respectful")).toBe("Namaste, Lakshmi");
+    expect(greeting("en-IN", "Lakshmi (synthetic)", "respectful")).toBe("Namaste, Lakshmi");
     expect(greeting("te-IN", "Lakshmi", "respectful")).toBe("నమస్కారం, Lakshmi గారు");
     expect(greeting("te-IN", "Lakshmi", "amma")).toContain("అమ్మా");
     expect(greeting("hi-IN", "Lakshmi", "respectful")).toBe("नमस्ते, Lakshmi जी");

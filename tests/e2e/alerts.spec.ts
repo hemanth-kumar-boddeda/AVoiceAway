@@ -90,6 +90,7 @@ test("a caregiver saves their own number in international format only", async ({
   const { caregiverCtx } = await pairHousehold(browser);
   const page = await caregiverCtx.newPage();
   await page.goto(`${BASE_URL}/caregiver`);
+  await page.getByTestId("phone-details").locator("summary").click();
   await page.getByTestId("phone-input").fill("9876543210");
   await page.getByTestId("phone-save").click();
   await expect(page.getByTestId("phone-note")).toContainText("international format");

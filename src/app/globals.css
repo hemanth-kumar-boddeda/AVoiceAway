@@ -283,15 +283,16 @@ input::placeholder {
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  padding: 0.35rem 1.1rem;
+  min-width: 11rem;
+  padding: 0.8rem 2.2rem;
   border-radius: 9999px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 2px 14px rgb(0 0 0 / 0.35);
+  background: var(--accent);
+  border: 2px solid var(--accent-hover);
+  box-shadow: 0 4px 22px rgb(0 0 0 / 0.45);
   white-space: nowrap;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--on-accent);
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {

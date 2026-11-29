@@ -27,29 +27,7 @@ export default async function Home() {
         <p className="text-base text-stone-700">Voice-first family care. Spoken name: A Voice Away.</p>
       </header>
 
-      <section className="card" aria-labelledby="providers-heading">
-        <h2 id="providers-heading" className="mb-2 text-lg font-bold">Service status</h2>
-        <ul className="flex flex-col gap-2">
-          {PROVIDERS.map((p) => {
-            const s = providers[p.key];
-            return (
-              <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  {p.name}
-                  {llm.provider === p.key && <strong className="ml-2 text-sm muted">(in use)</strong>}
-                </span>
-                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.verified ? "chip-ok" : s.configured ? "chip-warn" : "chip-bad"}`}>
-                  {s.configured ? s.label : `${p.env} not set`}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-3 text-sm text-stone-700">
-          Voice needs Sarvam (listening), one conversation provider (Claude or Gemini; set LLM_PROVIDER to choose) and ElevenLabs for AVoiceAway&rsquo;s spoken voice (without it, Sarvam speaks). &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
-        </p>
-      </section>
-
+      {/* Product first: the demo and pairing come before the operator's service status. */}
       {user && (
         <section className="card">
           <p>
@@ -71,6 +49,29 @@ export default async function Home() {
         <h2 id="pair-heading" className="text-lg font-bold">Pair this device</h2>
         <p className="text-stone-700">Enter the one-time code shown on the caregiver&apos;s screen.</p>
         <PairForm />
+      </section>
+
+      <section className="card" aria-labelledby="providers-heading">
+        <h2 id="providers-heading" className="mb-2 text-lg font-bold">Service status</h2>
+        <ul className="flex flex-col gap-2">
+          {PROVIDERS.map((p) => {
+            const s = providers[p.key];
+            return (
+              <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {p.name}
+                  {llm.provider === p.key && <strong className="ml-2 text-sm muted">(in use)</strong>}
+                </span>
+                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.verified ? "chip-ok" : s.configured ? "chip-warn" : "chip-bad"}`}>
+                  {s.configured ? s.label : `${p.env} not set`}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-sm text-stone-700">
+          Voice needs Sarvam (listening), one conversation provider (Claude or Gemini; set LLM_PROVIDER to choose) and ElevenLabs for AVoiceAway&rsquo;s spoken voice (without it, Sarvam speaks). &ldquo;Configured&rdquo; only means a key is present; it is shown as verified after a signed-in device runs the connectivity check.
+        </p>
       </section>
     </>
   );
