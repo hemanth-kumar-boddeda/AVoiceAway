@@ -8,7 +8,9 @@ import { getSharing } from "@/server/consent";
 import { CompanionChoices, ConsentToggle, SharingChoices, SignOutButton } from "../ui/actions";
 import { getPersona, getSetup, getUiLanguage } from "@/server/voice/persona";
 import { proactiveEnabled } from "@/server/proactive/scheduler";
+import { getMyDay } from "@/server/care/my-day";
 import { AlertsPanel } from "./alerts-panel";
+import { MyDayPanel } from "./my-day";
 import { EmergencyBar } from "./emergency-bar";
 import { Onboarding } from "./onboarding";
 import { LangSwitch } from "./lang-switch";
@@ -23,13 +25,14 @@ export default async function ElderPage() {
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
   // Independent reads run together (vercel-react-best-practices: async-parallel).
-  const [overview, sharing, persona, setup, lang, proactiveOn] = await Promise.all([
+  const [overview, sharing, persona, setup, lang, proactiveOn, day] = await Promise.all([
     getHouseholdOverview(user),
     getSharing(user.householdId),
     getPersona(user.userId),
     getSetup(user.userId),
     getUiLanguage(user.userId),
     proactiveEnabled(user.userId),
+    getMyDay(user),
   ]);
   const w = words(lang);
   const providers = providerStatus();
@@ -46,6 +49,8 @@ export default async function ElderPage() {
       {!setup.onboarded && <Onboarding language={setup.language} lang={lang} name={user.displayName} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} />}
 
       <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider)} missing={missing} lang={lang} />
+
+      <MyDayPanel day={day} lang={lang} />
 
       <AlertsPanel proactiveOn={proactiveOn} lang={lang} />
 

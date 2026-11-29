@@ -1,0 +1,90 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { CheckinChoice, DaySlot, MyDay } from "@/server/care/my-day";
+import { words, type Lang } from "./i18n";
+
+const SLOT_KEY = { morning: "slotMorning", afternoon: "slotAfternoon", evening: "slotEvening", night: "slotNight" } as const;
+const FEEL: { choice: CheckinChoice; key: "feelGood" | "feelTired" | "feelUnwell" }[] = [
+  { choice: "good", key: "feelGood" },
+  { choice: "tired", key: "feelTired" },
+  { choice: "unwell", key: "feelUnwell" },
+];
+
+/**
+ * The elder's day from records that already exist. Plain text and big buttons: no model call, no navigation. "Listen" uses
+ * the phone's own speech (free, offline); if the phone has no voice for the language it says so instead of staying silent.
+ */
+export function MyDayPanel({ day, lang }: { day: MyDay; lang: Lang }) {
+  const w = words(lang);
+  const router = useRouter();
+  const [feeling, setFeeling] = useState<CheckinChoice | null>(day.feeling);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const stateText = (s: DaySlot["state"]) => ({ reported_taken: w.dayTaken, reported_not_taken: w.dayNotTaken, later: w.dayLater, not_told_yet: w.dayNotTold })[s];
+  const mark = (s: DaySlot["state"]) => (s === "reported_taken" ? "✓" : s === "reported_not_taken" ? "–" : s === "later" ? "◷" : "·");
+  const lines = day.slots.map((s) => `${w[SLOT_KEY[s.slot]]}${s.dueTime ? ` ${s.dueTime}` : ""}: ${s.medication}. ${stateText(s.state)}.`);
+
+  function listen() {
+    setNote(null);
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+    const base = lang.slice(0, 2);
+    if (!synth || !synth.getVoices().some((v) => v.lang.toLowerCase().startsWith(base))) return setNote(w.dayListenOff);
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance([w.dayHeading, ...(lines.length ? lines : [w.dayNone])].join(" "));
+    u.lang = lang;
+    u.rate = 0.9;
+    synth.speak(u);
+  }
+
+  async function checkin(choice: CheckinChoice) {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/myday/checkin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ choice }) });
+      if (res.ok) {
+        setFeeling(choice);
+        setNote(choice === "unwell" ? `${w.feelSaved} ${w.feelUnwellNote}` : w.feelSaved);
+        router.refresh();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card flex flex-col gap-3" aria-labelledby="myday-heading" lang={lang} data-testid="my-day">
+      <h2 id="myday-heading" className="text-lg font-bold">{w.dayHeading}</h2>
+      {lines.length === 0 ? (
+        <p data-testid="myday-empty">{w.dayNone}</p>
+      ) : (
+        <ul className="flex flex-col gap-2" data-testid="myday-list">
+          {day.slots.map((s, i) => (
+            <li key={`${s.medication}-${s.slot}-${i}`} className="flex items-start gap-3 text-xl" data-state={s.state}>
+              <span aria-hidden className="w-6 text-center font-bold">{mark(s.state)}</span>
+              <span>
+                <strong>{w[SLOT_KEY[s.slot]]}{s.dueTime ? ` ${s.dueTime}` : ""}</strong>, {s.medication}
+                <br />
+                <span className="muted text-base">{stateText(s.state)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="btn-secondary" onClick={listen} data-testid="myday-listen">{w.dayListen}</button>
+      <div role="group" aria-labelledby="myday-ask" className="flex flex-col gap-2">
+        <p id="myday-ask" className="font-semibold">{w.dayAsk}</p>
+        <div className="flex flex-wrap gap-2">
+          {FEEL.map(({ choice, key }) => (
+            <button key={choice} type="button" disabled={busy} aria-pressed={feeling === choice} className="btn-secondary" data-testid={`feel-${choice}`} onClick={() => void checkin(choice)}>
+              {w[key]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p role="status" className="text-base" data-testid="myday-note">{note}</p>
+      <p className="muted text-sm">{w.dayNote}</p>
+    </section>
+  );
+}
