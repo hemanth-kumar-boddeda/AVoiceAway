@@ -254,6 +254,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
           </div>
 
           <p className="text-sm text-stone-700" data-testid="dashboard-note">{data.note}</p>
+          <a className="btn-secondary self-start" href="/api/care/report?days=7" download data-testid="download-report">Download 7-day care report</a>
           {error && link !== "live" && <p className="text-sm text-stone-600">Connection problem: {error}</p>}
         </>
       )}
