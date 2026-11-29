@@ -82,8 +82,10 @@ try {
   if ((await status(host)) !== 401) throw new Error("PUBLIC url answered without the key");
   if ((await status(`${host}/?k=${token}`)) >= 400) throw new Error("public url rejects the right key");
   // Twilio's callbacks must reach their own routes but nothing else: an unsigned call is refused, not allowed through.
-  const cb = await fetch(`${host}/api/telephony/gather?n=00000000-0000-4000-8000-000000000000`, { method: "POST", headers: { "ngrok-skip-browser-warning": "1" }, signal: AbortSignal.timeout(8000) }).then((r) => r.status).catch(() => 0);
-  if (![400, 403, 404, 503].includes(cb)) throw new Error(`unsigned telephony callback answered ${cb}`);
+  // Each of the four callbacks must refuse an unsigned, untokened request on its own (403), not merely sit behind the gate.
+  const probe = (p, method) => fetch(`${host}/api/telephony/${p}?n=00000000-0000-4000-8000-000000000000`, { method, ...(method === "POST" ? { headers: { "content-type": "application/x-www-form-urlencoded", "ngrok-skip-browser-warning": "1" }, body: "Digits=1&CallStatus=completed" } : { headers: { "ngrok-skip-browser-warning": "1" } }), signal: AbortSignal.timeout(8000) }).then((r) => r.status).catch(() => 0);
+  const results = { twiml: await probe("twiml", "POST"), gather: await probe("gather", "POST"), status: await probe("status", "POST"), audio: await probe("audio", "GET") };
+  for (const [name, code] of Object.entries(results)) if (code !== 403) throw new Error(`telephony callback ${name} answered ${code} to an unauthenticated request (expected 403)`);
   writeFileSync(out, `laptop=${LOCAL}/?k=${token}\nphone=${host}/pair?k=${token}\nhost=${host}\n`);
   console.log(`tunnel up and verified from outside${telephony ? " (telephony: one authorized number)" : ""}; links written to the --out file`);
   for (;;) {
