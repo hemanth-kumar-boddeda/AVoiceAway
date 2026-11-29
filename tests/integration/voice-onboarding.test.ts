@@ -77,3 +77,34 @@ describe("spoken onboarding through the voice turn", () => {
     expect(await startOnboarding(elder)).toBeNull();
   });
 });
+
+describe("natural speech during setup", () => {
+  it("accepts corrections, mixed-language answers, repeated medicines and an interrupted session", async () => {
+    const { elder } = await freshElder();
+    await startOnboarding(elder);
+    const say = (text: string, n: number) => runVoiceTurn({ actor: elder, providers, input: { text }, idempotencyKey: `mx-${n}` });
+    await say("telugu please", 0);
+    await say("na peru Ravi", 1); // romanized Telugu
+    await say("kaadu", 2); // "no": asks the name again
+    expect((await loadOnboarding(elder.userId)).state).toEqual({ step: "name" });
+    await say("my name is Ravi Kumar", 3);
+    await say("avunu", 4); // "yes" in Telugu
+    expect((await loadOnboarding(elder.userId)).state).toEqual({ step: "age" });
+    const [mid] = await getDb().select().from(schema.users).where(eq(schema.users.id, elder.userId));
+    expect(mid.preferredName).toBe("Ravi Kumar");
+    await say("skip", 5);
+    await say("Amma", 6);
+    await say("Telma", 7);
+    await say("morning", 8);
+    await say("haan", 9); // another medicine, in Hindi
+    await say("Telma", 10);
+    await say("subah", 11);
+    expect(await getDb().select().from(schema.medicationDrafts).where(eq(schema.medicationDrafts.elderId, elder.userId))).toHaveLength(1);
+    // the session drops here; coming back asks the same question again, nothing is lost
+    const resumed = await startOnboarding(elder);
+    expect((await loadOnboarding(elder.userId)).state).toEqual({ step: "meds_more" });
+    expect(resumed?.text).toBeTruthy();
+    const [u] = await getDb().select().from(schema.users).where(eq(schema.users.id, elder.userId));
+    expect(u).toMatchObject({ preferredName: "Ravi Kumar", ageYears: null });
+  });
+});

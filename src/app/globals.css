@@ -1089,3 +1089,13 @@ html[data-theme="dark"] .hero h1 span + span {
   text-underline-offset: 3px;
   font-size: 0.95rem;
 }
+
+/* Once words are on screen, a short phone gives them the room: the orb gets smaller instead of being cut off or hiding the reply. */
+@media (max-height: 860px) {
+  .center:has([data-testid="reply"]) .orb-stage { width: max(5rem, min(34vw, 22dvh, 9rem)); }
+}
+
+/* On a very short phone, while a conversation is running the greeting steps aside so the orb, the words and the controls all fit. */
+@media (max-height: 780px) {
+  .app-fixed:has([data-testid="talk"][data-session="on"]) .greet { display: none; }
+}

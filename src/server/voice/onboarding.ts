@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { SessionUser, Tx } from "@/server/auth/sessions";
 import { detectConfirmation } from "@/server/care/confirmation";
 import type { CarePlan } from "@/server/care/service";
@@ -207,6 +207,9 @@ export function stepOnboarding({ actor, language, transcript, state }: ObContext
         ),
         next: go("meds_more"),
         apply: async (tx) => {
+          // Saying the same medicine twice (a retry, a correction) keeps one draft, never two.
+          const open = await tx.select({ name: schema.medicationDrafts.heardName }).from(schema.medicationDrafts).where(and(eq(schema.medicationDrafts.elderId, actor.userId), eq(schema.medicationDrafts.status, "draft")));
+          if (open.some((d) => d.name.toLowerCase() === med.toLowerCase())) return;
           await tx.insert(schema.medicationDrafts).values({ householdId: actor.householdId, elderId: actor.userId, heardName: med, heardSlots: slots });
         },
       };

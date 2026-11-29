@@ -42,6 +42,10 @@ export async function confirmDraft(actor: SessionUser, id: string, input: z.infe
   requireRole(actor, "caregiver");
   return getDb().transaction(async (tx) => {
     const draft = await loadOwnDraft(tx, actor, id);
+    // One schedule per medicine: a name already on the active list is never added a second time.
+    const m = schema.medications;
+    const same = await tx.select({ name: m.name }).from(m).where(and(eq(m.householdId, actor.householdId), eq(m.elderId, draft.elderId), eq(m.active, true)));
+    if (same.some((x) => x.name.toLowerCase() === input.name.toLowerCase())) throw new AppError(409, "duplicate_medicine", `${input.name} is already on the medicine list.`);
     const [med] = await tx
       .insert(schema.medications)
       .values({ householdId: actor.householdId, elderId: draft.elderId, name: input.name, aliases: [...new Set([draft.heardName.toLowerCase(), input.name.toLowerCase()])], doseText: input.doseText })

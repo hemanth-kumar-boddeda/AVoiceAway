@@ -49,3 +49,13 @@ describe("medicine drafts from spoken setup", () => {
     expect(row.status).toBe("dismissed");
   });
 });
+
+describe("duplicates", () => {
+  it("refuses a second schedule for a medicine already on the list", async () => {
+    const { caregiver, draft, elder } = await household();
+    await confirmDraft(caregiver, draft.id, input);
+    const [again] = await getDb().insert(schema.medicationDrafts).values({ householdId: caregiver.householdId, elderId: elder.userId, heardName: "zyrtec", heardSlots: [] }).returning();
+    await expect(confirmDraft(caregiver, again.id, input)).rejects.toMatchObject({ status: 409 });
+    expect(await getDb().select().from(schema.medications).where(eq(schema.medications.name, "Zyrtec"))).toHaveLength(1);
+  });
+});

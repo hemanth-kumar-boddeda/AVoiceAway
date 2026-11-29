@@ -70,6 +70,11 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
+  const exchangeBox = useRef<HTMLDivElement | null>(null);
+  // The newest words are brought into view: on a small phone the panel scrolls, and the reply must not hide behind the controls.
+  useEffect(() => {
+    if (exchange) exchangeBox.current?.scrollIntoView?.({ block: "end" });
+  }, [exchange, phase]);
   const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [text, setText] = useState("");
@@ -460,11 +465,15 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         <p id="voice-status" role="status" data-testid="voice-status" className="text-center text-lg font-medium" style={{ color: "var(--ink-soft)" }}>{status}</p>
         {notice && <p className="text-center text-base" style={{ color: "var(--ink-soft)" }} data-testid="session-note">{notice}</p>}
 
-        <div aria-live="polite" className={exchange || speechNote ? "exchange" : "sr-only"} data-testid="exchange">
+        <div ref={exchangeBox} aria-live="polite" className={exchange || speechNote ? "exchange" : "sr-only"} data-testid="exchange">
           {exchange && (
             <>
-              <p className="exchange-label">{w.youSaid}</p>
-              <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
+              {exchange.transcript && (
+                <>
+                  <p className="exchange-label">{w.youSaid}</p>
+                  <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
+                </>
+              )}
               <p className="exchange-label">{w.saathi}</p>
               <p lang={exchange.replyLanguage} className="text-xl font-semibold" data-testid="reply">{exchange.reply}</p>
               {exchange.fixedGuidance && <p className="exchange-label mt-1" data-testid="fixed-guidance">{w.fixedGuidance}</p>}
