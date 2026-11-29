@@ -108,13 +108,14 @@ test("a due medicine reminder is created by the scheduler tick with no page open
   test.skip(hour < 1, "too close to midnight for a time two minutes ago to fall on the same day");
   const tick = await request.post(`${BASE_URL}/api/internal/tick`, { headers: { authorization: "Bearer e2e-cron-secret" } });
   expect((await tick.json()).prompts.created).toBeGreaterThanOrEqual(1);
-  expect((await sql`select state, shown_at from proactive_prompts where kind = 'medicine_reminder'`)[0]).toMatchObject({ state: "scheduled", shown_at: null });
+  // Always the morning prompt this test made due: an unordered [0] could pick a different slot's prompt on a day that has several overdue.
+  expect((await sql`select state, shown_at from proactive_prompts where kind = 'medicine_reminder' and slot = 'morning'`)[0]).toMatchObject({ state: "scheduled", shown_at: null });
 
   await elderCtx.request.post(`${BASE_URL}/api/elder/setup`, { headers: { origin: BASE_URL }, data: { onboarded: true } });
   const page = await elderCtx.newPage();
   await page.goto(`${BASE_URL}/elder`);
   await expect(page.getByTestId("prompt-text").first()).toContainText("BP tablet");
-  await expect.poll(async () => (await sql`select state from proactive_prompts where kind = 'medicine_reminder'`)[0].state).toBe("shown");
+  await expect.poll(async () => (await sql`select state from proactive_prompts where kind = 'medicine_reminder' and slot = 'morning'`)[0].state).toBe("shown");
   expect((await sql`select count(*)::int as n from conversation_turns where role = 'assistant'`)[0].n).toBeGreaterThanOrEqual(1);
   // The elder can switch AVoiceAway's initiative off.
   await page.goto(`${BASE_URL}/elder/settings`);

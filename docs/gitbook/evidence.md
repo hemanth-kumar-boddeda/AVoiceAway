@@ -3,7 +3,7 @@
 Every number below comes from a file in `docs/phase-reports/`. "Synthetic speech" means a text-to-speech voice read the sentences; it is not an older person on a phone, so recognition results are optimistic.
 
 ## Automated tests (28 Nov 2026)
-unit 662, integration 318 (real PostgreSQL), end-to-end 52 passed and 1 skipped (Playwright, production build; 30 Nov 2026, commit 01cc511) = **1,032 passing, 1 skipped**. Lint 0 errors.
+unit 662, integration 318 (real PostgreSQL), end-to-end 53 passed (Playwright, production build; 1 Dec 2026 about 02:00 IST, on top of commit db41969 with uncommitted panel changes) = **1,033 passing**. Lint 0 errors. The scheduler end-to-end test failed once on 29 Nov at about 21:40 IST; the cause was not reproduced (it passed at about 01:50 IST) and is not proven. The test now asserts the specific morning prompt instead of an unordered first row.
 
 ## 35 labelled utterances, synthetic speech
 Telugu 9, Hindi 9, English 9, Tenglish 4, Hinglish 4. Source: `phase-7-utterances.json`.

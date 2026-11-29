@@ -1289,3 +1289,66 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .center:has([data-testid="reply"]) .orb-stage { width: max(7rem, min(54vw, 27dvh, 13rem)); }
 @media (max-height: 640px) { .center:has([data-testid="reply"]) .orb-stage { width: max(5.5rem, min(40vw, 20dvh, 8rem)); } }
 .orb-row { display: flex; justify-content: center; }
+
+/* ---- Final demonstration: elder name and age reveal, Care Intelligence ledger, caregiver cards. Bricolage Grotesque (--serif) + Instrument Sans (--sans). ---- */
+.persona{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 6px;text-align:center}
+.persona-name{font:800 clamp(2rem,9vw,2.8rem)/1 var(--serif);letter-spacing:-.02em;color:var(--ink);display:inline-block}
+.persona-name>span{display:inline-block;opacity:0;transform:translateY(.5em);animation:persona-rise .55s cubic-bezier(.2,.8,.2,1) forwards}
+.persona-age{font:600 1rem var(--sans);color:var(--ink-soft);animation:persona-fade .7s .2s both}
+.persona-age b{font:800 1.9rem var(--serif);color:var(--ink);margin-right:2px}
+@keyframes persona-rise{to{opacity:1;transform:none}}
+@keyframes persona-fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.ci{--f1:#efe8fb;--f2:#fbf5ea;height:100%;overflow:hidden;padding:22px 18px 12px;display:flex;flex-direction:column;gap:12px;font-family:var(--sans);color:#2b1030;background:linear-gradient(180deg,var(--f1) 0%,var(--f2) 46%);transition:--f1 .6s}
+.ci[data-tone="listen"],.ci[data-tone="understand"]{--f1:#e4dcfb}
+.ci[data-tone="confirm"]{--f1:#fbe3b8}
+.ci[data-tone="record"]{--f1:#cfeadb}
+.ci[data-tone="connect"]{--f1:#cfe0f5}
+.ci[data-tone="alert"]{--f1:#f6bfb8}
+.ci-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ci-head h2{font:800 1.35rem/1.1 var(--serif);margin:0;letter-spacing:-.01em}
+.ci-head p{margin:3px 0 0;font-size:.78rem;color:#5b4363}
+.ci-now{min-height:72px;display:flex;align-items:center}
+.ci-now p{margin:0;font:800 1.7rem/1.08 var(--serif);letter-spacing:-.02em;animation:ci-in .55s cubic-bezier(.2,.8,.2,1)}
+.ci-now p[data-empty="true"]{font-weight:600;font-size:1.3rem;color:#7d6f86}
+.ci-ledger{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.ci-line{display:grid;grid-template-columns:22px 1fr;gap:10px;padding-top:9px;border-top:1px solid rgb(43 16 48/.14)}
+.ci-n{font:700 .74rem var(--sans);color:#7d6f86;padding-top:3px}
+.ci-line small{display:block;font:600 .72rem var(--sans);color:#5b4363;letter-spacing:.01em}
+.ci-val{display:block;font:700 1.08rem/1.2 var(--serif);animation:ci-in .55s cubic-bezier(.2,.8,.2,1)}
+.ci-val[data-empty="true"]{font:italic 400 .95rem var(--sans);color:#8a7f90;animation:none}
+.ci-line em{display:block;font:400 .76rem var(--sans);color:#5b4363;font-style:normal;animation:ci-in .7s .15s both}
+.ci-line[data-filled="true"] .ci-n{color:#2b1030}
+.ci-meds{margin:0;font:600 .82rem var(--sans);color:#1f5a3f}
+.ci-meds span{font-weight:400;color:#5b4363}
+.ci-stream ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.ci-stream li{display:flex;gap:8px;align-items:baseline;font-size:.78rem;color:#4a3652;animation:ci-in .4s ease-out}
+.ci-stream li i{width:6px;height:6px;border-radius:50%;background:#6b5fb5;flex:none;transform:translateY(-1px)}
+.ci-stream li[data-tone="ok"] i{background:#2f7a49}.ci-stream li[data-tone="wait"] i{background:#a87000}.ci-stream li[data-tone="alert"] i{background:#b3261e}
+@keyframes ci-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.persona-name>span,.persona-age,.ci *{animation:none!important;opacity:1;transform:none}}
+
+/* Caregiver: medicine verification card, day at a glance, slots, alerts. */
+.vc-card{border-radius:28px;padding:20px;background:linear-gradient(170deg,#fde6bd 0%,#fffdf8 62%);border:1px solid #efd3a0;box-shadow:0 22px 40px -28px rgb(122 52 0/.5)}
+.vc-kicker{margin:0;font:700 .8rem var(--sans);color:#7a3400}
+.vc-med{margin:0;font:800 2.1rem/1.05 var(--serif);letter-spacing:-.02em;color:var(--ink)}
+.vc-heard{margin:0;font-size:.95rem;color:var(--ink-soft)}
+.vc-card .btn-primary{min-height:56px;font-size:1.05rem}
+[data-testid="summary"] .sentence{font:600 1.15rem/1.4 var(--serif);margin:0 0 6px;color:var(--ink)}
+[data-testid^="slot-"]{border-radius:20px!important;padding:14px 16px!important}
+[data-testid^="slot-"][data-state="reported_taken"]{background:linear-gradient(170deg,#cfeadb,#fffdf8 80%)!important}
+[data-testid^="slot-"][data-state="reported_not_taken"]{background:linear-gradient(170deg,#fde6bd,#fffdf8 80%)!important}
+[data-testid="alert"]{border-radius:28px!important;animation:ci-in .5s ease-out}
+[data-testid="alert"][data-state="open"]{background:linear-gradient(170deg,#f6bfb8,#fffdf8 70%)!important}
+[data-testid="alert"][data-state="acknowledged"]{background:linear-gradient(170deg,#cfeadb,#fffdf8 70%)!important;border-color:#8fcfa8!important}
+[data-testid="alert-title"]{font-family:var(--serif);font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
+[data-testid="ack"]{min-height:60px;font-size:1.1rem}
+[data-testid="wellness-list"] li p{font-family:var(--serif)}
+.persona{align-items:flex-start;text-align:left}
+/* Caregiver phone: what needs a decision comes first; an empty alerts block and settings go last. */
+.page-wide>div>section[data-testid="alerts-panel"]:has([data-testid="no-alerts"]){order:5}
+.page-wide>div>.settings-heading,.page-wide>div>.cg-cols{order:9}
+.persona{align-self:stretch;flex-direction:row;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 4px}
+.persona-name{font-size:clamp(1.9rem,8vw,2.4rem)}
+.persona-age b{font-size:1.5rem}
+.app:has(.persona) .greet{display:none}

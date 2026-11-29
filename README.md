@@ -2,7 +2,7 @@
 
 A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2, Everyday access track).
 
-> **Status (30 Nov 2026):** Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic households**. No real elder has used it; checks with real people are open. 1,033 automated checks exist (662 unit, 318 integration, 53 end to end: 52 pass, 1 skips itself near midnight). See [FINAL-ACCEPTANCE.md](FINAL-ACCEPTANCE.md) for what is verified by real interaction versus tests only, and [FINAL-JUDGE-REVIEW.md](FINAL-JUDGE-REVIEW.md) for an independent self-assessment including weaknesses. [Limits and disclosures](docs/gitbook/limitations.md).
+> **Status (30 Nov 2026):** Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic households**. No real elder has used it; checks with real people are open. 1,033 automated checks passed on 1 Dec 2026 (662 unit, 318 integration, 53 end to end). See [FINAL-ACCEPTANCE.md](FINAL-ACCEPTANCE.md) for what is verified by real interaction versus tests only, and [FINAL-JUDGE-REVIEW.md](FINAL-JUDGE-REVIEW.md) for an independent self-assessment including weaknesses. [Limits and disclosures](docs/gitbook/limitations.md).
 
 ## For judges (two minutes)
 1. `docker compose up --build`, open http://localhost:3000. It starts with **no API keys** and no telephony.
@@ -102,7 +102,7 @@ E2E_BASE_URL=http://localhost:3200 E2E_DATABASE_URL=postgres://saathi:saathi_loc
 - **Secrets** stay server-side and out of Git. The app starts without any AI credentials.
 
 ## Private phone test over a temporary tunnel
-Use `node scripts/tunnel.mjs --out <links-file-outside-the-repo>` (needs ngrok). It generates a fresh random access key, recreates the app with the gate on and telephony and real households forced off, proves locally and through the public URL that a request without the key gets 401, and only then writes the private links. A watchdog rechecks every 15 seconds and closes the tunnel on any other answer; on stop it closes the tunnel before turning the gate off. Never expose the app without the gate. Details and limits of the earlier exposure incident: [docs/submission/security-incident-2026-11-30.md](docs/submission/security-incident-2026-11-30.md).
+Use `node scripts/tunnel.mjs --out <links-file-outside-the-repo>` (needs ngrok). It generates a fresh random access key, recreates the app with the gate on and telephony and real households forced off, proves locally and through the public URL that a request without the key gets 401, and only then writes the private links. A watchdog rechecks every 5 seconds and closes the tunnel on any other answer; on stop it closes the tunnel before turning the gate off. Never expose the app without the gate. Details and limits of the earlier exposure incident: [docs/submission/security-incident-2026-11-30.md](docs/submission/security-incident-2026-11-30.md).
 
 ## Wispr Flow
 No Wispr Flow usage is claimed in the product. See [docs/submission/wispr-flow-evidence.md](docs/submission/wispr-flow-evidence.md) for what is and is not evidenced.

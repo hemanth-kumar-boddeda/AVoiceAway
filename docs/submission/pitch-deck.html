@@ -73,9 +73,13 @@ small { font-size: 16px; opacity: .75 }
 <li>Consent first. Household isolation tested. Synthetic data only.</li></ul>
 <div class="tag">Miles apart. Still together.</div><div class="n">7</div></div>
 
+<div class="s"><h2>Three synchronized screens: language, name, age, consent</h2><img src="figures/three-panel-name-age.png" style="width:800px;display:block;margin:0 auto;border-radius:12px;border:1px solid #cfc9bd" alt="Three synchronized screens: language, name, age, consent"><p style="font-size:17px;margin-top:10px">Real screenshot of the running three-panel demonstration (1920x1080, mock provider keys, synthetic household). Voice is not used in this frame: the name, age and language rows were written into the demo database to photograph the layout.</p><div class="tag">Miles apart. Still together.</div><div class="n">8</div></div>
+
+<div class="s"><h2>A medicine draft waits for the family to verify it</h2><img src="figures/three-panel-draft-consent.png" style="width:800px;display:block;margin:0 auto;border-radius:12px;border:1px solid #cfc9bd" alt="A medicine draft waits for the family to verify it"><p style="font-size:17px;margin-top:10px">Same screenshot method. The caregiver card says the medicine is only what the elder said; no reminder runs until a caregiver checks it against the prescription. Consent is shown in Care Intelligence.</p><div class="tag">Miles apart. Still together.</div><div class="n">9</div></div>
+
 <div class="s"><h2>Evidence: what was measured</h2>
 <table><tr><th>Result</th><th>Value</th><th>Strength</th></tr>
-<tr><td>Automated tests</td><td>1,032 pass, 1 skipped (662 unit, 318 integration, 52 end to end); the skipped test is a scheduler test that skips itself in the first hour after midnight IST (30 Nov 2026, commit 01cc511)</td><td>Measured</td></tr>
+<tr><td>Automated tests</td><td>1,033 pass (662 unit, 318 integration, 53 end to end), run 1 Dec 2026 about 02:00 IST; the scheduler end-to-end test was not reproduced as failing and now asserts its own slot</td><td>Measured</td></tr>
 <tr><td>Intent accuracy, 35 labelled utterances</td><td>85.7% (30 of 35); below our 90% target</td><td>Measured, synthetic speech</td></tr>
 <tr><td>Character error, native script</td><td>1.0% (17 cases)</td><td>Measured, synthetic speech</td></tr>
 <tr><td>Server-side turn latency</td><td>median 1.43 s, p90 2.34 s</td><td>Measured; excludes recording and playback</td></tr>
@@ -83,7 +87,7 @@ small { font-size: 16px; opacity: .75 }
 <tr><td>Real family call + press 1</td><td>answered, acknowledged by keypress, signed callbacks</td><td>Observed once, Twilio trial</td></tr>
 <tr><td>Clean start, no keys</td><td>Docker starts, health ok</td><td>Observed</td></tr></table>
 <small>Source files: docs/phase-reports/. Synthetic speech is not an elderly person on a phone, so recognition numbers are optimistic.</small>
-<div class="tag">Miles apart. Still together.</div><div class="n">8</div></div>
+<div class="tag">Miles apart. Still together.</div><div class="n">10</div></div>
 
 <div class="s"><h2>Dependencies, cost and outage plan</h2>
 <table><tr><th>Dependency</th><th>If it fails</th></tr>
@@ -92,7 +96,7 @@ small { font-size: 16px; opacity: .75 }
 <tr><td>Phone provider (Twilio)</td><td>Alert shows "failed, not sent" with a reason; elder is told to call 112; in-app alert still shown.</td></tr>
 <tr><td>Database</td><td>Persistent volume; managed PostgreSQL for production.</td></tr></table>
 <div class="warn">Cost per turn is <b>not measured</b>. A daily turn cap exists. We would measure cost from invoices before any pilot.</div>
-<div class="tag">Miles apart. Still together.</div><div class="n">9</div></div>
+<div class="tag">Miles apart. Still together.</div><div class="n">11</div></div>
 
 <div class="s dark"><h2>Where AVoiceAway fits</h2>
 <table><tr><th></th><th>Jeevana (Mumbai)</th><th>Papa (US)</th><th>AVoiceAway</th></tr>
@@ -103,20 +107,20 @@ small { font-size: 16px; opacity: .75 }
 <tr><td>Emergency</td><td>Call 108; not an emergency service</td><td>None stated</td><td>Call 112 one tap; not an emergency service</td></tr></table>
 <p style="font-size:24px;margin-top:16px"><b>Human companionship services and AVoiceAway complement each other.</b></p>
 <small>Sources: jeevana.com (home, FAQ, Terms updated 19 Nov 2026); papa.com (home, product), read 29 Nov 2026. Company descriptions, not tested by us. No contact made. Name overlap with "AVoiceAway AI" is a known risk.</small>
-<div class="tag">Miles apart. Still together.</div><div class="n">10</div></div>
+<div class="tag">Miles apart. Still together.</div><div class="n">12</div></div>
 
 <div class="s"><h2>30-day, 30-elder pilot (proposed)</h2>
 <ul><li>Week 0: consent in Telugu and Hindi, privacy review, managed hosting, paid phone account with India text registration.</li>
 <li>Weeks 1 to 4: home onboarding, daily check-ins, weekly caregiver calls, exit interviews.</li></ul>
 <p style="margin-top:14px"><b>Targets (not results):</b> 90% tasks independent, 90% intent accuracy, 30% fewer missed reporting events, 85% check-in completion, 95% controlled alert delivery, 80% report more confidence.</p>
 <div class="warn">Nothing in this pilot has been run. None of these targets has been achieved.</div>
-<div class="tag">Miles apart. Still together.</div><div class="n">11</div></div>
+<div class="tag">Miles apart. Still together.</div><div class="n">13</div></div>
 
 <div class="s"><h2>Launch plan</h2><ul>
 <li>Now to pilot: close human checks (real microphone, native Telugu and Hindi review), deploy over HTTPS with a content security policy.</li>
 <li>Pilot: 30 households through community partners, caregiver-led onboarding.</li>
 <li>After: India text registration, Android app for offline emergency detection, more languages one at a time after native review.</li></ul>
-<div class="tag">Miles apart. Still together.</div><div class="n">12</div></div>
+<div class="tag">Miles apart. Still together.</div><div class="n">14</div></div>
 
 <div class="s dark"><h2>What is real, and what is not</h2><ul>
 <li>Tested on synthetic speech and households. No real elder yet.</li>
@@ -126,5 +130,5 @@ small { font-size: 16px; opacity: .75 }
 <li>Wispr Flow is the event sponsor. AVoiceAway does not use it in its pipeline (it uses Sarvam), and we claim no integration.</li>
 <li>Not a medical device. Call 112 in an emergency.</li></ul>
 <p class="sub" style="margin-top:34px;font-size:38px">Miles apart. Still together.</p>
-<div class="n">13</div></div>
+<div class="n">15</div></div>
 </body></html>

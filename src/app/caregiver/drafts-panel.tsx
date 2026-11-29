@@ -26,10 +26,11 @@ function Draft({ draft, elderName }: { draft: MedicineDraft; elderName: string }
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border p-4" data-testid="med-draft">
-      <p>
-        <strong>{elderName}</strong> said they take <strong>{draft.heardName}</strong>
-        {draft.heardSlots.length > 0 && <> in the {draft.heardSlots.join(" and ")}</>}. This is only what they said. No reminders run until you check it.
+    <li className="vc-card flex flex-col gap-3" data-testid="med-draft">
+      <p className="vc-kicker">Needs your check · heard from {elderName}</p>
+      <p className="vc-med">{draft.heardName}</p>
+      <p className="vc-heard">
+        {draft.heardSlots.length > 0 ? <>In the {draft.heardSlots.join(" and ")}. </> : null}This is only what they said. No reminders run until you check it against the prescription.
       </p>
       <label className="flex flex-col gap-1">
         <span>Medicine name</span>

@@ -3,6 +3,7 @@
 import { isScene } from "@/lib/scene";
 import { isVisual } from "@/lib/visuals";
 import { useScene } from "./scene-art";
+import { Persona } from "./persona";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BAR_COUNT, emptyLevels, MicSession, type AudioLevels } from "@/lib/mic-session";
@@ -462,6 +463,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
     <>
       <div className="center">
         <h2 id="voice-heading" className="sr-only">{w.talk}</h2>
+        <Persona />
         {children}
         {/* The orb is the picture of what is really happening: it moves with the measured sound of the microphone and of the reply. */}
         <div className="orb-row">

@@ -8,7 +8,7 @@ Status as of 29 Nov 2026. Classes: **R** verified through real interaction, **A*
 |---|---|---|
 | Unit (Vitest) | 662 of 662 passed | an earlier one-off unrelated failure was not reproduced |
 | Integration (Postgres) | 318 of 318 passed | |
-| Playwright e2e (Edge, mobile and desktop) | 52 passed, 1 skipped, 0 failed | the skipped test is the scheduler reminder in alerts.spec.ts, which skips itself in the first hour after midnight IST. On the first run (about 21:40 IST) it failed once with state unanswered instead of shown; cause not diagnosed; it did not fail on the later runs |
+| Playwright e2e (Edge, mobile and desktop) | 53 passed, 0 skipped, 0 failed (1 Dec 2026, about 02:00 IST) | the scheduler reminder test in alerts.spec.ts failed once on 29 Nov about 21:40 IST (unanswered instead of shown). Not reproduced (passes now); unproven hypothesis: an unordered first row picked another slot's prompt. The test now selects the morning prompt explicitly. It still skips itself in the first hour after midnight IST |
 | Typecheck / lint | tsc --noEmit clean; eslint 0 errors, 1 old warning in api/care/drafts/[id]/route.ts | |
 
 ## Feature matrix

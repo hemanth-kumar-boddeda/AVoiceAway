@@ -2,7 +2,7 @@
 // access gate is off:
 //   start: new random token -> recreate the app with the gate on -> prove locally that a request without the key gets 401 ->
 //          start ngrok -> prove THROUGH the public URL that no key gets 401 and the key works -> only then write the links file.
-//          A watchdog repeats the public no-key check every 15 s and kills ngrok on any answer other than 401.
+//          A watchdog repeats the public no-key check every 5 s and kills ngrok on any answer other than 401.
 //   stop (Ctrl+C or SIGTERM, or any failed check): kill ngrok FIRST, confirm it is gone, only then turn the gate off.
 // Usage: node scripts/tunnel.mjs --out <links-file-outside-the-repo>
 // The token is never printed; it is written only to the links file given by --out.
@@ -62,7 +62,7 @@ try {
   writeFileSync(out, `laptop=${LOCAL}/?k=${token}\nphone=${host}/pair?k=${token}\nhost=${host}\n`);
   console.log("tunnel up and verified from outside; links written to the --out file");
   for (;;) {
-    await sleep(15000);
+    await sleep(5000);
     const s = await status(host).catch(() => 0);
     if (s !== 401 && s !== 0) await shutdown(`watchdog saw ${s} without the key`);
     if (ngrok.exitCode !== null) await shutdown("ngrok exited");

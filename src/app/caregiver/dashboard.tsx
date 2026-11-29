@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dashboard, MedicationSlot, WellnessItem } from "@/server/care/dashboard";
 
@@ -41,6 +42,8 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
   const [date, setDate] = useState<string | null>(null);
   const dateRef = useRef<string | null>(null);
   const versionRef = useRef<number | null>(null);
+  const seenVersion = useRef<number | null>(null);
+  const router = useRouter();
   const failures = useRef(0);
   const lastOk = useRef<number | null>(null);
   const reload = useRef(true);
@@ -79,6 +82,9 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
           if (!v.ok) throw new Error(`version ${v.status}`);
           const { version } = (await v.json()) as { version: number };
           if (reload.current || version !== versionRef.current) await load();
+          // The server-rendered parts (elder name, medicine drafts, contacts) are re-read only when the care feed really changed.
+          if (seenVersion.current !== null && version !== seenVersion.current && !(document.activeElement instanceof HTMLInputElement)) router.refresh();
+          seenVersion.current = version;
           failures.current = 0;
           lastOk.current = Date.now();
           setLastOkAt(lastOk.current);
@@ -108,7 +114,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
       clearInterval(clock);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [load]);
+  }, [load, router]);
 
   const choose = (d: string) => {
     dateRef.current = d;

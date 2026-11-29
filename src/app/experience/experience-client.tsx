@@ -1,18 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CarePanel, type Feed } from "./care-panel";
 import type { FeedItem, Stage } from "@/server/experience";
-
-type Feed = {
-  items: FeedItem[];
-  lastId: number;
-  profile: { name: string | null; age: number | null; language: string | null; voice: string; address: string; onboarded: boolean; step: string | null };
-  memories: { kind: string; label: string; value: string }[];
-  drafts: { heardName: string; heardSlots: string[]; status: string }[];
-  medicines: { name: string; doseText: string }[];
-  sharing: boolean;
-  alert: { state: string; acknowledged: boolean } | null;
-};
 
 const STAGES: { id: Stage; label: string; hint: string }[] = [
   { id: "listen", label: "Listen", hint: "Speech received" },
@@ -55,83 +45,6 @@ function Link({ lit, pulse }: { lit: boolean; pulse: number }) {
           </circle>
         )}
       </svg>
-    </div>
-  );
-}
-
-const dot = { info: "#6b5fb5", ok: "#2f7a49", wait: "#a87000", alert: "#b3261e" } as const;
-
-function Row({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div className="xp-row">
-      <span>{label}</span>
-      <b data-empty={!value}>{value ?? "waiting…"}</b>
-      {value && <i title="Confirmed in conversation" aria-label="confirmed">✓</i>}
-    </div>
-  );
-}
-
-function CarePanel({ feed, items }: { feed: Feed | null; items: FeedItem[] }) {
-  const p = feed?.profile;
-  const drafts = feed?.drafts.filter((d) => d.status === "draft") ?? [];
-  return (
-    <div className="xp-care">
-      <header>
-        <div>
-          <h2>Care Intelligence</h2>
-          <p>What AVoiceAway understood and did</p>
-        </div>
-        <span className="xp-live"><i />Live</span>
-      </header>
-
-      <div className="xp-card" data-testid="care-profile">
-        <h3>Profile, only as confirmed</h3>
-        <Row label="Name" value={p?.name ?? null} />
-        <Row label="Age" value={p?.age != null ? String(p.age) : null} />
-        <Row label="Language" value={p && (p.onboarded || (p.step && p.step !== "language")) ? p.language : null} />
-        <Row label="Voice" value={p?.name ? (p.voice === "male" ? "Man’s voice" : "Woman’s voice") : null} />
-      </div>
-
-      <div className="xp-card" data-testid="care-memories">
-        <h3>Remembered, with permission</h3>
-        {feed?.memories.length ? (
-          <div className="xp-chips">
-            {feed.memories.map((m, i) => (
-              <span key={i}>{m.kind === "family" ? `${m.label}: ${m.value}` : m.label}</span>
-            ))}
-          </div>
-        ) : (
-          <p className="xp-empty">Nothing kept yet. Only after a spoken yes.</p>
-        )}
-      </div>
-
-      <div className="xp-card" data-testid="care-medicines">
-        <h3>Medicines</h3>
-        {drafts.map((d, i) => (
-          <p key={`d${i}`} className="xp-med" data-state="draft"><b>{d.heardName}</b> <em>Draft · a caregiver must check the prescription</em></p>
-        ))}
-        {feed?.medicines.map((m, i) => (
-          <p key={`m${i}`} className="xp-med" data-state="verified"><b>{m.name}</b> <em>{m.doseText} · verified by caregiver</em></p>
-        ))}
-        {!drafts.length && !feed?.medicines.length && <p className="xp-empty">None yet.</p>}
-      </div>
-
-      <div className="xp-sharing" data-on={Boolean(feed?.sharing)} data-testid="care-sharing">
-        {feed?.sharing ? "Shared with family, with the elder’s consent" : "Private to the elder. Family sees nothing yet."}
-      </div>
-
-      <div className="xp-stream" data-testid="care-stream" aria-live="polite">
-        <h3>Events</h3>
-        <ol>
-          {[...items].reverse().slice(0, 14).map((it, i) => (
-            <li key={`${it.id}-${i}`} data-tone={it.tone} style={{ ["--c" as string]: dot[it.tone] }}>
-              <i /> <span>{it.title}</span>
-            </li>
-          ))}
-          {items.length === 0 && <li className="xp-empty">Waiting for the first words…</li>}
-        </ol>
-      </div>
-      <p className="xp-note">Shows events, never your words or the model’s reasoning.</p>
     </div>
   );
 }
