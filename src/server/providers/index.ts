@@ -70,6 +70,11 @@ export function getProviders(env: Env = process.env): VoiceProviders {
       .filter(([, v]) => v?.trim())
       .map(([k, v]) => [k, v!.trim()]),
   );
+  const maleSpeakers = Object.fromEntries(
+    ([["te-IN", env.SARVAM_TTS_MALE_SPEAKER_TE], ["hi-IN", env.SARVAM_TTS_MALE_SPEAKER_HI], ["en-IN", env.SARVAM_TTS_MALE_SPEAKER_EN]] as const)
+      .filter(([, v]) => v?.trim())
+      .map(([k, v]) => [k, v!.trim()]),
+  );
   const ttsChoice = selectTts(env);
   const dailyCredits = ranged(env.ELEVENLABS_DAILY_CREDITS, 1, 1_000_000) ?? 600;
   const totalCredits = ranged(env.ELEVENLABS_TOTAL_CREDITS, 1, 10_000_000) ?? 2500;
@@ -89,6 +94,7 @@ export function getProviders(env: Env = process.env): VoiceProviders {
         model: env.SARVAM_TTS_MODEL?.trim() || undefined,
         speaker: env.SARVAM_TTS_SPEAKER?.trim() || undefined,
         speakers: perLanguage,
+        maleSpeakers,
         pace: ranged(env.SARVAM_TTS_PACE, 0.5, 2),
         temperature: ranged(env.SARVAM_TTS_TEMPERATURE, 0.01, 1),
       })

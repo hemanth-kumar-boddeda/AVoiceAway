@@ -75,6 +75,20 @@ describe("Sarvam speech-to-text", () => {
   });
 });
 
+describe("Sarvam voice choice (woman or man)", () => {
+  const ok = () => new Response(JSON.stringify({ audios: [Buffer.from("x").toString("base64")] }), { status: 200, headers: { "content-type": "application/json" } });
+  const opts = { apiKey: "k", model: "bulbul:v4-flash", speaker: "aparna_en_companion", speakers: { "te-IN": "kavitha_te_conversation" }, maleSpeakers: { "te-IN": "tarun_te_narration" } };
+  it("uses the man's speaker for the language when chosen, and falls back for a language without one", async () => {
+    const { f, calls } = fakeFetch(ok);
+    const tts = createSarvamTts({ ...opts, fetch: f });
+    await tts.speak("hi", "te-IN", { voice: "male" });
+    await tts.speak("hi", "te-IN", { voice: "female" });
+    await tts.speak("hi", "te-IN");
+    await tts.speak("hi", "en-IN", { voice: "male" });
+    expect(calls.map((c) => JSON.parse(String(c.init.body)).speaker)).toEqual(["tarun_te_narration", "kavitha_te_conversation", "kavitha_te_conversation", "aparna_en_companion"]);
+  });
+});
+
 describe("Sarvam text-to-speech streaming", () => {
   const chunked = (parts: string[], status = 200) =>
     new Response(new ReadableStream({ start(c) { parts.forEach((t) => c.enqueue(new TextEncoder().encode(t))); c.close(); } }), { status, headers: { "content-type": "audio/mpeg" } });

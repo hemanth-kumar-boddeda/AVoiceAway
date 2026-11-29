@@ -67,6 +67,22 @@ for (const vp of [...PHONES, DESKTOP]) {
   await shot(c, `${vp.name}-08-caregiver-dashboard-full`);
   await c.close();
 }
+// Emergency: the confirmation step, then the alert-sent state (synthetic household: nobody real is contacted).
+{
+  await el.request.post(`${BASE}/api/elder/setup`, { headers: origin, data: { language: "en-IN" } });
+  const e = await page(await el.cookies(), PHONES[1]);
+  await e.goto(`${BASE}/elder`);
+  await e.getByTestId("sos").click();
+  await shot(e, "390-11-elder-emergency-confirm", false);
+  await e.getByTestId("sos-yes").click();
+  await e.getByTestId("alert-status").waitFor();
+  await shot(e, "390-12-elder-emergency-alert-sent", false);
+  const c = await page(await cg.cookies(), PHONES[1]);
+  await c.goto(`${BASE}/caregiver`);
+  await shot(c, "390-13-caregiver-sees-alert", false);
+  await e.close();
+  await c.close();
+}
 // Hindi and Telugu elder at 390.
 for (const [lang, tag] of [["hi-IN", "hindi"], ["te-IN", "telugu"]]) {
   await el.request.post(`${BASE}/api/elder/setup`, { headers: origin, data: { language: lang } });

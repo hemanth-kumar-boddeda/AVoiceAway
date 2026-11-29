@@ -30,15 +30,15 @@ export function createSarvamStt({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
   };
 }
 
-type TtsOptions = Options & { model?: string; speaker?: string; speakers?: Record<string, string>; pace?: number; temperature?: number };
+type TtsOptions = Options & { model?: string; speaker?: string; speakers?: Record<string, string>; /** Speakers used when the elder chose the man's voice, per language. A language without one uses the default speaker. */ maleSpeakers?: Record<string, string>; pace?: number; temperature?: number };
 
-export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, model = DEFAULT_TTS_MODEL, speaker = DEFAULT_TTS_SPEAKER, speakers = {}, pace, temperature }: TtsOptions): TtsProvider {
+export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, model = DEFAULT_TTS_MODEL, speaker = DEFAULT_TTS_SPEAKER, speakers = {}, maleSpeakers = {}, pace, temperature }: TtsOptions): TtsProvider {
   // enable_preprocessing: Sarvam normalises numbers and English words before speaking (its guidance for "112" and Tenglish).
-  const common = (text: string, languageCode: string) => ({
+  const common = (text: string, languageCode: string, voice?: "female" | "male") => ({
     text,
     language_code: languageCode,
     model,
-    speaker: speakers[languageCode] ?? speaker,
+    speaker: (voice === "male" ? maleSpeakers[languageCode] : undefined) ?? speakers[languageCode] ?? speaker,
     ...(typeof pace === "number" ? { pace } : {}),
     ...(typeof temperature === "number" ? { temperature } : {}),
   });
@@ -52,7 +52,7 @@ export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
         {
           method: "POST",
           headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
-          body: JSON.stringify({ ...common(text, languageCode), output_audio_codec: "mp3", speech_sample_rate: 22050, enable_preprocessing: true }),
+          body: JSON.stringify({ ...common(text, languageCode, opts?.voice), output_audio_codec: "mp3", speech_sample_rate: 22050, enable_preprocessing: true }),
         },
         // The timeout also bounds reading the body, so it must cover the longest reply being spoken.
         { signal: opts?.signal, timeoutMs: Math.max(timeoutMs, 30_000) },
@@ -69,7 +69,7 @@ export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
         {
           method: "POST",
           headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
-          body: JSON.stringify({ ...common(text, languageCode), output_audio_codec: "wav", enable_preprocessing: true }),
+          body: JSON.stringify({ ...common(text, languageCode, opts?.voice), output_audio_codec: "wav", enable_preprocessing: true }),
         },
         { signal: opts?.signal, timeoutMs },
       );
