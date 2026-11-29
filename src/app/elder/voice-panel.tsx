@@ -186,6 +186,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         const done = () => clearTimeout(giveUp);
         audio.onplaying = () => {
           done();
+          levels.current = emptyLevels(); // nothing left over from the microphone: from here the bars show only the reply audio
           setPhase("speaking");
           session.current?.setMode("barge"); // only a clear, sustained voice over the reply counts as an interruption
         };

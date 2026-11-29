@@ -1,0 +1,74 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { FamilyContact } from "@/server/care/contacts";
+
+const SLOTS = ["morning", "afternoon", "evening", "night"] as const;
+
+async function post(url: string, method: string, body: unknown) {
+  const res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  if (res?.ok) return null;
+  const json = await res?.json().catch(() => ({}));
+  return (json?.error?.message as string | undefined) ?? "Could not save. Check the details and try again.";
+}
+
+/** Caregiver completes what the elder could not say: a prescribed medicine with dose and times, and family or emergency numbers. */
+export function CompletePanel({ contacts, elderName }: { contacts: FamilyContact[]; elderName: string }) {
+  const router = useRouter();
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [med, setMed] = useState({ name: "", dose: "", checked: false });
+  const [slots, setSlots] = useState<string[]>([]);
+  const [c, setC] = useState({ name: "", relation: "", phone: "", emergency: false });
+
+  async function run(fn: () => Promise<string | null>, after: () => void) {
+    setBusy(true);
+    setErr(null);
+    const e = await fn();
+    setBusy(false);
+    if (e) return setErr(e);
+    after();
+    router.refresh();
+  }
+
+  return (
+    <section aria-labelledby="complete-heading" className="flex flex-col gap-4" data-testid="complete-panel">
+      <h2 id="complete-heading" className="text-lg">Fill in what {elderName} could not say</h2>
+      <p className="muted">Only after {elderName} has agreed to share. Everything you add is recorded with your name.</p>
+
+      <form className="flex flex-col gap-3 rounded-2xl border p-4" onSubmit={(e) => { e.preventDefault(); void run(() => post("/api/care/medicines", "POST", { name: med.name, doseText: med.dose, slots, checkedAgainstPrescription: med.checked }), () => { setMed({ name: "", dose: "", checked: false }); setSlots([]); }); }}>
+        <h3 className="font-semibold">Add a prescribed medicine</h3>
+        <label className="flex flex-col gap-1"><span>Medicine name</span><input className="field" value={med.name} maxLength={60} onChange={(e) => setMed({ ...med, name: e.target.value })} /></label>
+        <label className="flex flex-col gap-1"><span>Dose, exactly as on the prescription</span><input className="field" value={med.dose} maxLength={80} onChange={(e) => setMed({ ...med, dose: e.target.value })} /></label>
+        <fieldset className="flex flex-wrap gap-3">
+          <legend>Times of day</legend>
+          {SLOTS.map((s) => (
+            <label key={s} className="flex items-center gap-2"><input type="checkbox" checked={slots.includes(s)} onChange={(e) => setSlots((cur) => (e.target.checked ? [...cur, s] : cur.filter((x) => x !== s)))} />{s}</label>
+          ))}
+        </fieldset>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={med.checked} onChange={(e) => setMed({ ...med, checked: e.target.checked })} />I checked the name and dose against the prescription</label>
+        <button type="submit" className="btn-primary" disabled={busy || !med.name.trim() || !med.dose.trim() || slots.length === 0 || !med.checked}>Add to medicine list</button>
+      </form>
+
+      <form className="flex flex-col gap-3 rounded-2xl border p-4" onSubmit={(e) => { e.preventDefault(); void run(() => post("/api/care/contacts", "POST", { name: c.name, relation: c.relation, phone: c.phone, isEmergency: c.emergency }), () => setC({ name: "", relation: "", phone: "", emergency: false })); }}>
+        <h3 className="font-semibold">Family and emergency numbers</h3>
+        <p className="muted">Saved for your family&apos;s reference. AVoiceAway does not call or text them on its own.</p>
+        <ul className="plain-list" data-testid="contact-list">
+          {contacts.map((k) => (
+            <li key={k.id} className="flex flex-wrap items-center justify-between gap-2">
+              <span>{k.name}{k.relation ? ` (${k.relation})` : ""} · {k.phone}{k.isEmergency ? " · emergency contact" : ""}</span>
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(() => post("/api/care/contacts", "DELETE", { id: k.id }), () => {})}>Remove</button>
+            </li>
+          ))}
+        </ul>
+        <label className="flex flex-col gap-1"><span>Name</span><input className="field" value={c.name} maxLength={60} onChange={(e) => setC({ ...c, name: e.target.value })} /></label>
+        <label className="flex flex-col gap-1"><span>Relationship (optional)</span><input className="field" value={c.relation} maxLength={40} onChange={(e) => setC({ ...c, relation: e.target.value })} /></label>
+        <label className="flex flex-col gap-1"><span>Phone, international format</span><input className="field" inputMode="tel" value={c.phone} placeholder="+919876543210" onChange={(e) => setC({ ...c, phone: e.target.value })} /></label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={c.emergency} onChange={(e) => setC({ ...c, emergency: e.target.checked })} />This is an emergency contact</label>
+        <button type="submit" className="btn-primary" disabled={busy || !c.name.trim() || !c.phone.trim()}>Save contact</button>
+      </form>
+      {err && <p role="alert" className="font-semibold" style={{ color: "var(--bad-ink)" }}>{err}</p>}
+    </section>
+  );
+}

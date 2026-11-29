@@ -35,7 +35,7 @@ test("landing renders without keys and says so", async ({ page }) => {
   // Pairing has its own page, and service status lives in the caregiver's settings, not on the first screen.
   await expect(page.getByTestId("pair-link")).toHaveAttribute("href", "/pair");
   await expect(page.getByTestId("provider-sarvam")).toHaveCount(0);
-  await page.getByRole("button", { name: "Enter the judge demo" }).click();
+  await page.getByTestId("demo-sample").click();
   await expect(page).toHaveURL(/\/caregiver$/);
   await page.getByText("Service status").click();
   await expect(page.getByTestId("provider-sarvam")).toContainText("SARVAM_API_KEY not set");
@@ -46,7 +46,7 @@ test("landing renders without keys and says so", async ({ page }) => {
 test("demo → pair elder → consent gates caregiver view → code cannot be reused", async ({ browser }) => {
   const caregiver = await newPage(browser);
   await caregiver.goto("/");
-  await caregiver.getByRole("button", { name: "Enter the judge demo" }).click();
+  await caregiver.getByTestId("demo-sample").click();
   await expect(caregiver).toHaveURL(/\/caregiver$/);
   await expect(caregiver.getByRole("heading", { name: "Lakshmi (synthetic)" })).toBeVisible();
   await expect(caregiver.getByTestId("consent-pending")).toBeVisible();

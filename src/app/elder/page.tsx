@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CARE_SHARING_CONSENT } from "@/server/consent";
+import { UNSET_ELDER_NAME } from "@/server/demo";
 import { providerStatus } from "@/server/env";
 import { selectLlm } from "@/server/providers";
 import { getHouseholdOverview } from "@/server/household";
@@ -52,12 +53,12 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
 
         {form && !setup.onboarded ? (
           <div className="sub-body">
-            <Onboarding language={setup.language} lang={lang} name={user.displayName} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} />
+            <Onboarding language={setup.language} lang={lang} name={user.displayName === UNSET_ELDER_NAME ? "" : user.displayName} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} />
           </div>
         ) : (
           <>
             <header className="greet">
-              <h1 className="greeting">{greeting(lang, setup.name ?? user.displayName, persona.address)}</h1>
+              <h1 className="greeting">{greeting(lang, setup.name ?? (user.displayName === UNSET_ELDER_NAME ? null : user.displayName), persona.address)}</h1>
               <p className="greet-sub">{setup.onboarded ? w.howToday : w.setupHint}</p>
             </header>
             <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider) && setup.onboarded} missing={missing} lang={lang} onboarding={!setup.onboarded}>

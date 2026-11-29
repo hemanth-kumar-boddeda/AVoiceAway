@@ -85,3 +85,39 @@ test("with reduced motion the bars stay still while the session still works", as
   }
   expect(values.size).toBe(1);
 });
+
+// The orb and bars during the ASSISTANT's reply follow the measured level of the audio being played (a Web Audio analyser on the
+// playback element), not a canned animation: the same screen and the same looping fake microphone, but one reply is silence and one
+// is real speech, and only the speech lifts the bars while the orb is in the speaking state.
+async function peakWhileSpeaking(page: Page, browser: import("@playwright/test").Browser, wav: Buffer) {
+  await pairedElder(page, browser);
+  await page.route("**/api/voice/turn", (route) => json(route, turnBody(1)));
+  await page.route("**/api/voice/tts**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: wav }));
+  await page.getByRole("button", { name: "Talk" }).click();
+  await expect(page.getByTestId("orb")).toHaveAttribute("data-state", "speaking", { timeout: 30_000 });
+  const seen: number[] = [];
+  for (let i = 0; i < 25; i++) {
+    // State and bars are read in ONE step, and only samples taken while the orb says "speaking" count: the instant after an
+    // interruption the bars legitimately show the microphone again.
+    const sample = await page.evaluate(() => {
+      const state = document.querySelector('[data-testid="orb"]')?.getAttribute("data-state");
+      const bars = Array.from(document.querySelector('[data-testid="wavebars"]')?.children ?? []).map((c) => Number(/scaleY\(([\d.]+)\)/.exec((c as HTMLElement).style.transform)?.[1] ?? 0));
+      return { state, v: Math.max(...bars) };
+    });
+    if (sample.state === "speaking") seen.push(sample.v);
+    await page.waitForTimeout(100);
+  }
+  // The second-highest sample: one frame at the very switch to listening (React updates the label a frame after the audio source switches) is not playback.
+  return [...seen].sort((a, b) => b - a)[1] ?? 0;
+}
+
+test("while the assistant speaks, a silent reply leaves the bars flat", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  expect(await peakWhileSpeaking(page, browser, Buffer.from(encodeWav16kMono(new Float32Array(16_000 * 6), 16_000)))).toBeLessThan(0.2);
+});
+
+test("while the assistant speaks, a spoken reply lifts the bars from the playback analyser", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const { readFileSync } = await import("node:fs");
+  expect(await peakWhileSpeaking(page, browser, readFileSync("tests/fixtures/fake-speech.wav"))).toBeGreaterThan(0.3);
+});

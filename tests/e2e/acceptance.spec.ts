@@ -62,7 +62,7 @@ async function shareAll(h: HH) {
 test("pairing flow in the real pages: a code works once, expired and wrong codes are refused, a second caregiver can be added and removed", async ({ browser }) => {
   const caregiver = await (await browser.newContext()).newPage();
   await caregiver.goto("/");
-  await caregiver.getByRole("button", { name: "Enter the judge demo" }).click();
+  await caregiver.getByTestId("demo-sample").click();
   await expect(caregiver).toHaveURL(/\/caregiver$/);
 
   const pair = async (page: Page, code: string, name?: string) => {

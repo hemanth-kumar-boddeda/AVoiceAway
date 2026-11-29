@@ -4,6 +4,10 @@ import { createSession } from "@/server/auth/sessions";
 import { appendCareEvent } from "@/server/events";
 
 export const DEMO_TTL_HOURS = 24;
+/** The elder's stored name in a fresh household, until they say their own during spoken setup. Screens show no name for it. */
+export const UNSET_ELDER_NAME = "Elder (not set up yet)";
+/** "fresh": empty household, nobody named, spoken setup from zero. "sample": the populated, clearly labelled synthetic family. */
+export type DemoKind = "fresh" | "sample";
 
 // Entirely synthetic. Names and medicines are labelled so no screen can be mistaken for real records.
 const SYNTHETIC = {
@@ -30,7 +34,9 @@ const SYNTHETIC = {
 } as const;
 
 /** Creates an isolated synthetic household and a caregiver session for the requesting device. */
-export async function createSyntheticDemoHousehold(input: { deviceLabel: string }) {
+export async function createSyntheticDemoHousehold(input: { deviceLabel: string; kind?: DemoKind }) {
+  const fresh = input.kind === "fresh";
+  const sample = input.kind === "sample";
   const db = getDb();
   // Retention: expired demo households (and everything under them, via cascade) are removed here.
   await db
@@ -41,7 +47,7 @@ export async function createSyntheticDemoHousehold(input: { deviceLabel: string 
     const [household] = await tx
       .insert(schema.households)
       .values({
-        name: SYNTHETIC.household,
+        name: fresh ? "Synthetic demo household (fresh start)" : SYNTHETIC.household,
         isSyntheticDemo: true,
         expiresAt: new Date(Date.now() + DEMO_TTL_HOURS * 3_600_000),
       })
@@ -49,13 +55,22 @@ export async function createSyntheticDemoHousehold(input: { deviceLabel: string 
     const [elder, caregiver] = await tx
       .insert(schema.users)
       .values([
-        { householdId: household.id, role: "elder", displayName: SYNTHETIC.elder, preferredLanguage: "te-IN" },
-        { householdId: household.id, role: "caregiver", displayName: SYNTHETIC.caregiver, preferredLanguage: "en-IN" },
+        { householdId: household.id, role: "elder", displayName: fresh ? UNSET_ELDER_NAME : SYNTHETIC.elder, preferredLanguage: "te-IN", ...(sample ? { onboardedAt: new Date(), preferredName: "Lakshmi" } : {}) },
+        { householdId: household.id, role: "caregiver", displayName: fresh ? "Caregiver (synthetic)" : SYNTHETIC.caregiver, preferredLanguage: "en-IN" },
       ])
       .returning({ id: schema.users.id, role: schema.users.role });
     if (elder.role !== "elder" || caregiver.role !== "caregiver") throw new Error("unexpected insert order");
 
-    for (const med of SYNTHETIC.medications) {
+    if (sample) {
+      // The sample family: a few memories the elder "chose" to keep, so personalised replies can be seen straight away.
+      await tx.insert(schema.consents).values({ householdId: household.id, elderId: elder.id, kind: "remember_preferences", textVersion: "2026-11-29.memory.v1" });
+      await tx.insert(schema.elderMemories).values([
+        { householdId: household.id, elderId: elder.id, kind: "family", label: "daughter", value: "Priya" },
+        { householdId: household.id, elderId: elder.id, kind: "interest", label: "old film songs", value: "interest" },
+        { householdId: household.id, elderId: elder.id, kind: "routine", label: "morning walk", value: "daily routine" },
+      ]);
+    }
+    for (const med of fresh ? [] : SYNTHETIC.medications) {
       const [row] = await tx
         .insert(schema.medications)
         .values({ householdId: household.id, elderId: elder.id, name: med.name, aliases: [...med.aliases], doseText: med.doseText })

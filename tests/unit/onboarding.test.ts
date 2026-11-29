@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SessionUser } from "@/server/auth/sessions";
-import { extractAddress, extractAge, extractMedicineName, extractName, extractSlots, promptFor, stepOnboarding, type ObState } from "@/server/voice/onboarding";
+import { extractAddress, extractAge, extractMedicineName, extractName, extractPerson, extractShortText, extractSlots, promptFor, stepOnboarding, type ObState } from "@/server/voice/onboarding";
 
 const actor = { userId: "u1", householdId: "h1", role: "elder", displayName: "Demo" } as unknown as SessionUser;
 const step = (state: ObState, transcript: string, language: "te-IN" | "hi-IN" | "en-IN" = "en-IN") => stepOnboarding({ actor, language, transcript, state });
@@ -25,7 +25,7 @@ describe("spoken onboarding", () => {
   it("picks the language, changes the conversation language, and keeps asking if it is unclear", () => {
     const r = step({ step: "language" }, "Telugu please");
     expect(r.language).toBe("te-IN");
-    expect(r.next).toEqual({ step: "name" });
+    expect(r.next).toMatchObject({ step: "name" });
     expect(r.apply).toBeDefined();
     const unclear = step({ step: "language" }, "Telugu and Hindi both");
     expect(unclear.next).toEqual({ step: "language" });
@@ -37,15 +37,15 @@ describe("spoken onboarding", () => {
     expect(heard.next).toEqual({ step: "name_confirm", draft: { name: "Ravi" } });
     expect(heard.apply).toBeUndefined();
     const no = step(heard.next!, "no");
-    expect(no.next).toEqual({ step: "name" });
+    expect(no.next).toMatchObject({ step: "name" });
     const yes = step(heard.next!, "yes");
-    expect(yes.next).toEqual({ step: "age" });
+    expect(yes.next).toMatchObject({ step: "age" });
     expect(yes.apply).toBeDefined();
   });
 
   it("lets age be skipped and never stores it unless a number was said", () => {
     const skipped = step({ step: "age" }, "skip");
-    expect(skipped.next).toEqual({ step: "address" });
+    expect(skipped.next).toMatchObject({ step: "address" });
     expect(skipped.apply).toBeUndefined();
     expect(step({ step: "age" }, "none of your business").next).toEqual({ step: "age" });
   });
@@ -55,12 +55,26 @@ describe("spoken onboarding", () => {
     expect(med.next).toEqual({ step: "meds_slot", draft: { med: "Telma" } });
     expect(med.apply).toBeUndefined(); // nothing written until the time of day is heard
     const slot = step(med.next!, "morning");
-    expect(slot.next).toEqual({ step: "meds_more" });
+    expect(slot.next).toMatchObject({ step: "meds_more" });
     expect(slot.apply).toBeDefined();
     expect(slot.text).toMatch(/draft/i);
     expect(slot.text).toMatch(/won't remind/i);
     expect(slot.text).not.toMatch(/verified|activated|saved to your list/i);
-    expect(step({ step: "meds" }, "none").next).toEqual({ step: "family" });
+    expect(step({ step: "meds" }, "none").next).toMatchObject({ step: "people" });
+  });
+
+  it("asks the voice choice, and people only keep going on a yes", () => {
+    expect(step({ step: "voice" }, "a man's voice please").apply).toBeDefined();
+    expect(step({ step: "voice" }, "hmm").next).toMatchObject({ step: "voice" });
+    expect(step({ step: "people" }, "skip").next).toMatchObject({ step: "family" });
+    expect(extractPerson("my daughter Priya")).toEqual({ relation: "daughter", person: "Priya" });
+    expect(extractShortText("I like old film songs", 6)).toBeTruthy();
+  });
+
+  it("never puts a predefined name in a fresh prompt", () => {
+    for (const l of ["te-IN", "hi-IN", "en-IN"] as const)
+      for (const s of ["language", "name", "age", "address", "voice", "meds", "people", "interest", "routine", "family", "sharing"] as const)
+        expect(promptFor(s, l)).not.toMatch(/Lakshmi|లక్ష్మి|लक्ष्मी|Ravi|Priya/);
   });
 
   it("shares with family only on a spoken yes, and finishes either way", () => {
@@ -75,7 +89,7 @@ describe("spoken onboarding", () => {
 
   it("asks every step in all three languages without placeholders", () => {
     for (const l of ["te-IN", "hi-IN", "en-IN"] as const) {
-      for (const s of ["language", "name", "age", "address", "meds", "meds_more", "family", "sharing"] as const) {
+      for (const s of ["language", "name", "age", "address", "voice", "meds", "meds_more", "people", "interest", "routine", "family", "sharing"] as const) {
         expect(promptFor(s, l)).not.toMatch(/undefined/);
       }
       expect(promptFor("meds_slot", l, { med: "Telma" })).toContain("Telma");

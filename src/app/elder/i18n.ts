@@ -398,10 +398,11 @@ const te: Words = {
 export const WORDS: Record<Lang, Words> = { "en-IN": en, "hi-IN": hi, "te-IN": te };
 export const words = (lang: Lang): Words => WORDS[lang] ?? en;
 
-/** The page greeting, in the elder's own form of address. "Namaste, Lakshmi" until a language is chosen. */
-export function greeting(lang: Lang, fullName: string, address: "respectful" | "amma" | "nanna"): string {
+/** The page greeting, in the elder's own form of address. "Namaste" alone until the elder has said their own name. */
+export function greeting(lang: Lang, fullName: string | null, address: "respectful" | "amma" | "nanna"): string {
   // "Lakshmi (synthetic)" is a label for screens that also carry the demo banner; it is not part of how she is greeted.
-  const name = fullName.replace(/\s*\([^)]*\)\s*$/, "").trim() || fullName;
+  const name = fullName ? fullName.replace(/\s*\([^)]*\)\s*$/, "").trim() || fullName : "";
+  if (!name && address === "respectful") return lang === "te-IN" ? "నమస్కారం" : lang === "hi-IN" ? "नमस्ते" : "Namaste";
   if (lang === "te-IN") return address === "amma" ? "నమస్కారం అమ్మా" : address === "nanna" ? "నమస్కారం నాన్నగారు" : `నమస్కారం, ${name} గారు`;
   if (lang === "hi-IN") return address === "amma" ? "नमस्ते अम्मा" : address === "nanna" ? "नमस्ते पिताजी" : `नमस्ते, ${name} जी`;
   return address === "amma" ? "Namaste, Amma" : address === "nanna" ? "Namaste, Nannagaru" : `Namaste, ${name}`;

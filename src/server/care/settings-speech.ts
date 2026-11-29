@@ -26,6 +26,14 @@ const NORMAL = /normal (speed|pace)|usual (speed|pace)|సాధారణ వే
 const SPEED_WORD = /\b(speak|talk|speed|pace|matlad\w*|cheppa\w*|bol\w*)\b|వేగం|మాట్లాడ\w*|చెప్ప\w*|गति|रफ़्तार|बोल\w*|बात/iu;
 const FIRST_PERSON_STATEMENT = /^(i|we)\s+(speak|talk|know|like|only|can)\b/iu;
 
+/** Which voice a short answer asks for ("a man's voice", "woman"), or null when it names neither or both. */
+export function voiceChoice(text: string): "female" | "male" | null {
+  const t = text.normalize("NFC");
+  const male = MALE.test(t);
+  const female = FEMALE.test(t);
+  return male === female ? null : male ? "male" : "female";
+}
+
 const MAX_WORDS = 10;
 
 export function settingsAsk(transcript: string): SettingsAsk | null {

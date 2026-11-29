@@ -891,6 +891,18 @@ html[data-theme="dark"] .hero h1 span + span {
 .judge-box .btn-primary:hover:not(:disabled) {
   background: #e0d6f7;
 }
+.judge-box .btn-secondary {
+  background: transparent;
+  color: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--paper);
+}
+.judge-box .btn-secondary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+.judge-box .muted {
+  color: var(--paper);
+  opacity: 0.88;
+}
 .pair-details {
   max-width: 74rem;
   margin: 0 auto;
@@ -1098,4 +1110,12 @@ html[data-theme="dark"] .hero h1 span + span {
 /* On a very short phone, while a conversation is running the greeting steps aside so the orb, the words and the controls all fit. */
 @media (max-height: 780px) {
   .app-fixed:has([data-testid="talk"][data-session="on"]) .greet { display: none; }
+}
+
+/* Every disclosure summary is a full-size touch target (44 px minimum). */
+summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  box-sizing: border-box;
 }

@@ -59,7 +59,7 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   const caregiverCtx = await browser.newContext();
   const caregiver = await caregiverCtx.newPage();
   await caregiver.goto("/");
-  await caregiver.getByRole("button", { name: "Enter the judge demo" }).click();
+  await caregiver.getByTestId("demo-sample").click();
   await expect(caregiver).toHaveURL(/\/caregiver$/);
   await caregiver.getByRole("button", { name: /Pair Lakshmi/ }).click();
   const code = (await caregiver.getByTestId("invite-code-elder").textContent())!.trim();

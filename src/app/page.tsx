@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const MOMENTS = [
   { time: "8:05 am", said: "Nenu morning BP tablet vesukunna.", result: "AVoiceAway asks once. Only after her yes is it recorded, as something she said, never as proof." },
-  { time: "1:30 pm", said: "Ravi is coming on Sunday. Remember that.", result: "It asks before keeping it. She can hear it, change it, or ask it to forget, by voice." },
+  { time: "1:30 pm", said: "My grandson is coming on Sunday. Remember that.", result: "It asks before keeping it. She can hear it, change it, or ask it to forget, by voice." },
   { time: "9:12 pm", said: "Naaku chala bayam ga undi.", result: "It asks what she needs. If she asks for help, her family is alerted, and it says plainly that it cannot call 112 for her." },
 ];
 
@@ -32,7 +32,7 @@ export default async function Home() {
           <p className="lede mt-5">A voice your mother can simply talk to, and a calm, honest view for the family who lives far away.</p>
           <div className="cta">
             <a className="btn-primary" href="#judge">Try the demo</a>
-            <a className="btn-secondary" href="#day">See a day with Amma</a>
+            <a className="btn-secondary" href="#day">See a day in her life</a>
           </div>
           <p className="eyebrow mt-4">Telugu · Hindi · English · Tenglish · Hinglish. Synthetic demo household, no real health data.</p>
           {user && (
@@ -74,7 +74,7 @@ export default async function Home() {
         <div className="judge-box">
           <div>
             <h2 id="judge-title">Judges: step into the household.</h2>
-            <p className="mt-2 max-w-[46ch] opacity-90">One tap creates a private synthetic household that expires after 24 hours. You become the caregiver, then pair a phone as Lakshmi. No real health data.</p>
+            <p className="mt-2 max-w-[46ch] opacity-90">Each path creates a private synthetic household that expires after 24 hours. You become the caregiver, then pair a phone as the elder. Start fresh to hear the spoken setup from an empty profile, or explore a sample family that is already set up. No real health data.</p>
           </div>
           <StartDemoButton />
         </div>

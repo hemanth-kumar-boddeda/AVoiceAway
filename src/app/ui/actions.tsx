@@ -43,11 +43,17 @@ function useAction() {
 export function StartDemoButton() {
   const router = useRouter();
   const { busy, run, errorView } = useAction();
+  const start = (kind: "fresh" | "sample") => run(() => postJson("/api/demo", { kind }), () => router.push("/caregiver"));
   return (
-    <div className="flex flex-col gap-2">
-      <button className="btn-primary" disabled={busy} onClick={() => run(() => postJson("/api/demo"), () => router.push("/caregiver"))}>
-        {busy ? "Creating…" : "Enter the judge demo"}
+    <div className="flex flex-col gap-3">
+      <button className="btn-primary" disabled={busy} onClick={() => start("fresh")} data-testid="demo-fresh">
+        {busy ? "Creating…" : "Start a fresh experience"}
       </button>
+      <p className="muted text-sm">An empty synthetic household. The elder&apos;s phone does the setup by voice only.</p>
+      <button className="btn-secondary" disabled={busy} onClick={() => start("sample")} data-testid="demo-sample">
+        Explore a sample family
+      </button>
+      <p className="muted text-sm">A populated synthetic household, labelled as a sample, for looking around straight away.</p>
       {errorView}
     </div>
   );

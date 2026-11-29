@@ -3,8 +3,11 @@ import { listDevices } from "@/server/auth/sessions";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
 import { listDrafts } from "@/server/care/med-drafts";
+import { listContacts } from "@/server/care/contacts";
+import { hasActiveConsent } from "@/server/consent";
 import { AlertsPanel } from "./alerts-panel";
 import { DraftsPanel } from "./drafts-panel";
+import { CompletePanel } from "./contacts-panel";
 import { CaregiverDashboard } from "./dashboard";
 import { ThemeToggle } from "../ui/theme-toggle";
 import { DemoStrip } from "../ui/demo-strip";
@@ -21,6 +24,8 @@ export default async function CaregiverPage() {
   const overview = await getHouseholdOverview(user);
   const devices = await listDevices(user);
   const drafts = await listDrafts(user);
+  const shared = await hasActiveConsent(user.householdId);
+  const contacts = shared ? await listContacts(user) : [];
 
   return (
     <>
@@ -42,6 +47,8 @@ export default async function CaregiverPage() {
           <AlertsPanel />
 
           <DraftsPanel drafts={drafts} elderName={overview.elderName} />
+
+          {shared && <CompletePanel contacts={contacts} elderName={overview.elderName} />}
 
           <CaregiverDashboard elderName={overview.elderName} />
 

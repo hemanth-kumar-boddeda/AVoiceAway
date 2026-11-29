@@ -19,8 +19,10 @@ import { loadMedications, mentionsMedication } from "@/server/care/medications";
 import { myDayAsk, planMyDaySpeech } from "@/server/care/my-day-speech";
 import { planSettings, settingsAsk } from "@/server/care/settings-speech";
 import { planOnboarding, type ObState } from "./onboarding";
+import { inVoice, inVoiceByScript } from "./voice-grammar";
+import { GENTLE_PACE, soundsLow } from "./situation";
 import { detectSessionControl, GOODBYE, NOTHING_TO_REPEAT, type SessionControl } from "./session-control";
-import { isMemoryRequest, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
+import { isMemoryRequest, listMemories, memoryConsentActive, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
 import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
 import { telephonyFromEnv } from "@/server/alerts/telephony";
@@ -160,13 +162,14 @@ export async function runVoiceTurn(args: {
   }
   if (!transcript) {
     const fallback = language ?? resolveLanguage(null, elder.preferredLanguage);
-    return { status: "no_speech", language: fallback, message: NO_SPEECH[fallback] };
+    return { status: "no_speech", language: fallback, message: inVoice(NO_SPEECH[fallback], fallback, elder.companionVoice === "male" ? "male" : "female") };
   }
 
   let reply: string;
   let mode: Mode = "continue";
   let emotion: Emotion = "warm";
   let carePlan: CarePlan | null = null;
+  let voicePref: "female" | "male" = "female";
   const now = args.now ?? new Date();
   const pending = await getOpenPending(db, actor.userId, now);
   let confirmed = false;
@@ -183,6 +186,7 @@ export async function runVoiceTurn(args: {
     // Language of the fixed care sentences: the detected language, else romanized Telugu or Hindi typed in Latin letters, else English.
     const careLanguage: VoiceLanguage = language ?? languageFromRomanized(transcript) ?? "en-IN";
     const persona = await getPersona(actor.userId);
+    voicePref = persona.voice;
     const careCtx = { address: addressWord(persona.address), db, householdId: actor.householdId, elderId: actor.userId, timeZone: household?.timezone ?? "Asia/Kolkata", now, language: careLanguage, transcript };
     const answer = pending ? detectConfirmation(transcript) : null;
     // "Goodbye" or "say that again": whole short utterances only, never while a plain yes/no answer is awaited.
@@ -223,7 +227,7 @@ export async function runVoiceTurn(args: {
       ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (elder.voiceOnboarding && !elder.onboardedAt) {
       // Spoken setup in progress: one fixed question at a time, no model call. Medicines become drafts only; sharing needs a spoken yes.
-      carePlan = planOnboarding({ actor, language: careLanguage, transcript, state: elder.voiceOnboarding as ObState }).plan;
+      carePlan = planOnboarding({ actor, language: careLanguage, transcript, state: elder.voiceOnboarding as ObState, voice: persona.voice }).plan;
       ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (settingsAsk(transcript)) {
       // "Speak in Hindi", "use a man's voice", "speak slower": changes how AVoiceAway sounds, applied at once, no model call.
@@ -245,7 +249,7 @@ export async function runVoiceTurn(args: {
     const history = await loadHistory(actor.userId);
     const t1 = performance.now();
     const raw = await providers.chat.reply({
-      system: buildSystemPrompt({ elderName: elder.displayName, language, firstTurn: history.length === 0, care: await loadCareContext(db, careCtx), persona, memory: await memoryPromptLines(db, actor.userId) }),
+      system: buildSystemPrompt({ elderName: elder.preferredName ?? elder.displayName, language, firstTurn: history.length === 0, gentle: soundsLow(transcript), getToKnow: await missingToKnow(db, actor.userId), care: await loadCareContext(db, careCtx), persona, memory: await memoryPromptLines(db, actor.userId) }),
       messages: [...history, { role: "user", content: `${transcript}
 
 ${replyDirective(language)}` }],
@@ -341,6 +345,10 @@ ${replyDirective(language)}` }],
     }
   }
   // The spoken language follows the reply's own script, not the input's: an English question may get a Telugu answer.
+  // Hindi and Telugu mark the speaker's gender: the words follow the voice the elder chose.
+  // A voice just chosen (spoken setting or setup) applies to the very sentence that confirms it.
+  const chosen = carePlan?.outcome.detail?.voice;
+  reply = inVoiceByScript(reply, chosen === "male" || chosen === "female" ? chosen : voicePref);
   const replyLanguage = languageFromScript(reply) ?? "en-IN";
 
   let raised: Raised | null = null;
@@ -418,6 +426,18 @@ function remember(key: string, clip: { audio: Uint8Array; contentType: string })
   while (clips.size > CLIP_LIMIT) clips.delete(clips.keys().next().value!);
 }
 
+const paceFor = (pace: keyof typeof PACE_FACTOR, emotion: string) => {
+  const f = (PACE_FACTOR[pace] ?? 1) * (emotion === "soft" || emotion === "calm" ? GENTLE_PACE : 1);
+  return f === 1 ? undefined : f;
+};
+
+/** Kinds of everyday information the elder has not shared yet, so a relaxed conversation may ask about one. Only while memory consent is active. */
+async function missingToKnow(db: ReturnType<typeof getDb>, elderId: string): Promise<string[]> {
+  if (!(await memoryConsentActive(db, elderId))) return [];
+  const have = new Set((await listMemories(db, elderId)).map((m) => m.kind));
+  return ([["family", "their family or the people they love"], ["interest", "something they enjoy"], ["routine", "their usual day"]] as const).filter(([k]) => !have.has(k)).map(([, t]) => t);
+}
+
 /** Speaks a stored assistant reply as one whole audio file. */
 export async function synthesizeTurn(args: { actor: SessionUser; tts: TtsProvider; turnId: string; signal?: AbortSignal }) {
   const { text, language, emotion } = await loadReplyToSpeak(args);
@@ -425,7 +445,7 @@ export async function synthesizeTurn(args: { actor: SessionUser; tts: TtsProvide
   const key = `${args.turnId}:${voice}:${pace}`;
   const hit = clips.get(key);
   if (hit) return hit;
-  const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice, pace: PACE_FACTOR[pace] });
+  const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice, pace: paceFor(pace, emotion) });
   remember(key, whole);
   return whole;
 }
@@ -445,11 +465,11 @@ export async function synthesizeTurnStream(args: { actor: SessionUser; tts: TtsP
   const hit = clips.get(key);
   if (hit) return { body: new Response(hit.audio as BodyInit).body!, contentType: hit.contentType };
   if (!args.tts.stream) {
-    const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice, pace: PACE_FACTOR[pace] });
+    const whole = await args.tts.speak(text, language, { signal: args.signal, emotion, voice, pace: paceFor(pace, emotion) });
     remember(key, whole);
     return { body: new Response(whole.audio as BodyInit).body!, contentType: whole.contentType };
   }
-  const live = await args.tts.stream(text, language, { signal: args.signal, emotion, voice, pace: PACE_FACTOR[pace] });
+  const live = await args.tts.stream(text, language, { signal: args.signal, emotion, voice, pace: paceFor(pace, emotion) });
   // One copy goes to the listener, one is collected. Only a complete clip is kept, so a cut stream is never replayed as a short one.
   const [toListener, toCache] = live.body.tee();
   void (async () => {

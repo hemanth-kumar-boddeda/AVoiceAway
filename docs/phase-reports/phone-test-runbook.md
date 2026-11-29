@@ -24,8 +24,8 @@ machine is the only way to run a real-microphone test on a physical phone withou
 
 ## Interaction order for the phone
 1. Open, tap Talk once, allow the microphone. Orb should move with your voice.
-2. Spoken setup: language, name (confirm), skip age, address, one medicine, time of day, family, sharing yes.
-3. Caregiver device: the medicine appears under "Medicines to check" only after sharing; add dose from a (synthetic) prescription.
+2. On the landing page choose **Start a fresh experience** (empty household, nothing predefined). Pair the phone as the elder and do the spoken setup: language, name (confirm), skip age, address, voice, one medicine, time of day, optionally one person / interest / routine (each kept only after a spoken yes), family, sharing yes. Check the greeting afterwards uses the name you said. In a second tab try **Explore a sample family** to see the populated household; nothing from one appears in the other.
+3. Caregiver device: the medicine appears under "Medicines to check" only after sharing; add dose from a (synthetic) prescription. Also try "Fill in what the elder could not say": add a medicine directly and save a (synthetic) family number.
 4. Say a care sentence ("I took my morning tablet, I'm feeling tired") and confirm; check the caregiver timeline.
 5. Interrupt the reply by speaking; say "goodbye".
 6. Emergency: tap Alert my family on the synthetic household (nobody real is contacted).

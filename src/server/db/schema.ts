@@ -242,7 +242,7 @@ export const elderMemories = pgTable(
     id: id(),
     householdId: uuid("household_id").notNull(),
     elderId: uuid("elder_id").notNull(),
-    kind: text("kind").notNull(), // family | preferred_name | language | visit | routine
+    kind: text("kind").notNull(), // family | preferred_name | language | visit | routine | interest
     label: text("label").notNull(), // "daughter", "Sunday visit", "morning walk"
     value: text("value").notNull(),
     createdAt: createdAt(),
@@ -270,6 +270,25 @@ export const medicationDrafts = pgTable(
     createdAt: createdAt(),
   },
   (t) => [foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade")],
+);
+
+// A family or emergency contact a CAREGIVER typed in for the elder (the elder cannot type numbers by voice reliably). Household-scoped,
+// E.164 number, added only while the elder's sharing consent is active. Stored for the family's reference: nothing here is dialled or
+// texted by the app unless an alert flow says so explicitly.
+export const familyContacts = pgTable(
+  "family_contacts",
+  {
+    id: id(),
+    householdId: uuid("household_id").notNull(),
+    elderId: uuid("elder_id").notNull(),
+    name: text("name").notNull(),
+    relation: text("relation"),
+    phone: text("phone").notNull(),
+    isEmergency: boolean("is_emergency").notNull().default(false),
+    addedBy: uuid("added_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [foreignKey({ columns: [t.householdId, t.elderId], foreignColumns: [users.householdId, users.id] }).onDelete("cascade"), uniqueIndex("family_contacts_elder_phone_uq").on(t.elderId, t.phone)],
 );
 
 // A care action AVoiceAway has PROPOSED and the elder has not yet confirmed. Nothing here is a care record: a medication

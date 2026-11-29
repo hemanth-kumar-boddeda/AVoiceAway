@@ -1,23 +1,33 @@
 import { and, eq } from "drizzle-orm";
 import type { SessionUser, Tx } from "@/server/auth/sessions";
 import { detectConfirmation } from "@/server/care/confirmation";
+import { MEMORY_CONSENT_KIND, mentionsHealth } from "@/server/care/memory";
 import type { CarePlan } from "@/server/care/service";
+import { voiceChoice } from "@/server/care/settings-speech";
 import { applyConsent } from "@/server/consent";
 import { getDb, schema } from "@/server/db";
 import { languageFromScript, type VoiceLanguage } from "./language";
+import { inVoice } from "./voice-grammar";
 
 /**
  * Spoken setup. AVoiceAway introduces itself and asks one question at a time: language, name, age (only if the elder wants to say
- * it), how to be addressed, regular medicines, whether family is already connected, and whether to share with family. It is a fixed,
- * deterministic script: no model call, nothing guessed. Each answer is confirmed or visibly applied, "skip" is always allowed,
- * and a wrong answer is corrected by saying no and saying it again.
+ * it), how to be addressed, which voice they prefer, regular medicines, then three optional questions about the people they love, what
+ * they enjoy and their usual day, whether family is already connected, and whether to share with family. It is a fixed, deterministic
+ * script: no model call, nothing guessed, no name or relative is ever assumed. "Skip" is always allowed (skipping the first optional
+ * question skips all three), and a wrong answer is corrected by saying no and saying it again.
  *
  * Medicines are only DRAFTS: the name (and when it was said to be taken) as the elder said it. No dose is ever asked for or inferred,
  * no reminder is created, and nothing is on the medicine list until a caregiver checks it against the prescription.
- * Sharing with family is granted only by an explicit spoken yes, by the elder, through the same consent record as the Sharing screen.
+ * People, interests and routine are saved as the elder's PRIVATE memories, only after a spoken yes to "shall I remember", the same way
+ * as the memory feature; health details are never kept. Sharing with family is granted only by an explicit spoken yes, by the elder.
  */
-export type ObStep = "language" | "name" | "name_confirm" | "age" | "address" | "meds" | "meds_slot" | "meds_more" | "family" | "sharing";
-export type ObState = { step: ObStep; draft?: { name?: string; med?: string } };
+export type ObStep =
+  | "language" | "name" | "name_confirm" | "age" | "address" | "voice"
+  | "meds" | "meds_slot" | "meds_more"
+  | "people" | "people_confirm" | "interest" | "interest_confirm" | "routine" | "routine_confirm"
+  | "family" | "sharing";
+export type ObDraft = { name?: string; med?: string; relation?: string; person?: string; text?: string; consent?: boolean };
+export type ObState = { step: ObStep; draft?: ObDraft };
 
 const T = (l: VoiceLanguage, te: string, hi: string, en: string) => (l === "te-IN" ? te : l === "hi-IN" ? hi : en);
 
@@ -35,7 +45,7 @@ const SLOTS: [string, RegExp][] = [
   ["night", /night|bedtime|raat|ratri|రాత్రి|रात/iu],
 ];
 
-const NAME_LEAD = /^(?:my name is|my name'?s|i am|i'?m|this is|call me|you can call me|it'?s|नमस्ते,?\s*)\s+|^(?:నా పేరు|నేను|నన్ను)\s+|^(?:मेरा नाम|मैं|मुझे)\s+/iu;
+const NAME_LEAD = /^(?:my name is|my name'?s|i am|i'?m|this is|call me|you can call me|it'?s|na peru|naa peru|mera naam|नमस्ते,?\s*)\s+|^(?:నా పేరు|నేను|నన్ను)\s+|^(?:मेरा नाम|मैं|मुझे)\s+/iu;
 const NAME_TAIL = /\s+(?:garu|gaaru|ji|amma|అని పిలవండి|అండి|గారు|है|हूँ|हूं|कहिए|बुलाइए|says?|please)\.?$/iu;
 
 /** The name a person says, or null if it does not look like one. Always read back and confirmed before it is kept. */
@@ -56,7 +66,7 @@ export function extractAge(text: string): number | null {
 }
 
 export function extractAddress(text: string): "respectful" | "amma" | "nanna" | null {
-  if (/amma|అమ్మ|अम्मा|अम्मा/iu.test(text)) return "amma";
+  if (/amma|అమ్మ|अम्मा/iu.test(text)) return "amma";
   if (/nanna|nannagaru|నాన్న|नन्ना|नान्ना/iu.test(text)) return "nanna";
   if (/respect|garu|gaaru|\bji\b|name|గారు|జీ|जी|नाम|आदर|सम्मान/iu.test(text)) return "respectful";
   return null;
@@ -76,6 +86,28 @@ export function extractMedicineName(text: string): string | null {
   return t;
 }
 
+// ── people: "my daughter Name" → relationship + name, both exactly as said (the relationship word is kept in the elder's own language) ──
+const RELATIONS = /\b(daughter|son|wife|husband|grandson|granddaughter|grandchildren|brother|sister|friend|neighbou?r|mother|father|nephew|niece|beti|beta|pota|poti|koothuru|kodalu|kodukku|manavadu|manavaralu)\b|కూతురు|కొడుకు|మనవడు|మనవరాలు|భార్య|భర్త|అన్న|తమ్ముడు|అక్క|చెల్లి|స్నేహితుడు|స్నేహితురాలు|బెటి|बेटी|बेटा|पोता|पोती|नाती|नातिन|पत्नी|पति|भाई|बहन|दोस्त|पड़ोसी/iu;
+const PERSON_FILLER = /^(?:my|is|named|called|name|her|his|their|and|the|a|of|పేరు|నా|ఆమె|అతని|మా|का|नाम|मेरी|मेरा|मेरे|है|हैं|की|के)$/iu;
+export function extractPerson(text: string): { relation: string; person: string } | null {
+  const t = text.normalize("NFC").replace(/[.,!?।"“”]/g, " ").replace(/\s+/g, " ").trim();
+  const m = RELATIONS.exec(t);
+  if (!m) return null;
+  const relation = m[0];
+  const rest = (t.slice(0, m.index) + " " + t.slice(m.index + relation.length)).split(" ").filter((w) => w && !PERSON_FILLER.test(w));
+  if (rest.length === 0 || rest.length > 2 || rest.some((w) => /\d/.test(w) || !/^[\p{L}\p{M}'-]+$/u.test(w))) return null;
+  const person = rest.map((p) => (/^[a-z]/.test(p) ? p[0].toUpperCase() + p.slice(1) : p)).join(" ");
+  return { relation: relation.toLowerCase(), person };
+}
+
+/** A few words about what they enjoy or do each day: short, plain, and never health. Read back before it is kept. */
+export function extractShortText(text: string, maxWords: number): string | null {
+  const t = text.normalize("NFC").trim().replace(/[.,!?।"“”]/g, " ").replace(/\s+/g, " ").trim();
+  const words = t.split(" ").filter(Boolean);
+  if (words.length === 0 || words.length > maxWords || t.length > 60 || /\d{3,}/.test(t) || mentionsHealth(t)) return null;
+  return t;
+}
+
 const SLOT_WORD: Record<string, [string, string, string]> = {
   morning: ["ఉదయం", "सुबह", "morning"],
   afternoon: ["మధ్యాహ్నం", "दोपहर", "afternoon"],
@@ -84,8 +116,11 @@ const SLOT_WORD: Record<string, [string, string, string]> = {
 };
 const slotText = (l: VoiceLanguage, slots: string[]) => slots.map((s) => SLOT_WORD[s][l === "te-IN" ? 0 : l === "hi-IN" ? 1 : 2]).join(l === "en-IN" ? " and " : ", ");
 
-/** What AVoiceAway says at the start of each step. */
-export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObState["draft"]): string {
+const PRIVATE_NOTE = (l: VoiceLanguage) =>
+  T(l, "అవి మీ దగ్గరే ఉంటాయి, కుటుంబానికి కనిపించవు, ఎప్పుడైనా మర్చిపోమని చెప్పవచ్చు. ", "वह सिर्फ़ आपके पास रहेगा, परिवार को नहीं दिखेगा, और आप कभी भी भुलाने को कह सकते हैं। ", "It stays with you, your family can't see it, and you can ask me to forget it any time. ");
+
+/** What AVoiceAway says at the start of each step. Written in the feminine default; the chosen voice adjusts it (see inVoice). */
+export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObDraft): string {
   switch (step) {
     case "language":
       return T(
@@ -102,24 +137,58 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObState["draft
       return T(l, "మీకు ఇష్టమైతే, మీ వయసు చెప్పండి. వద్దనుకుంటే “వద్దు” అనండి.", "अगर आप चाहें तो अपनी उम्र बताइए। नहीं बताना चाहें तो “छोड़ो” कहिए।", "If you're comfortable, tell me your age. Or just say skip.");
     case "address":
       return T(l, "నేను మిమ్మల్ని ఎలా సంబోధించాలి: పేరుతో గౌరవంగా, “అమ్మా”, లేదా “నాన్నగారు”?", "मैं आपको कैसे संबोधित करूँ: नाम और “जी” के साथ, “अम्मा”, या “नन्ना”?", "How would you like me to address you: by name with respect, as “Amma”, or as “Nanna”?");
+    case "voice":
+      return T(l, "నేను ఆడ గొంతులో మాట్లాడనా, లేక మగ గొంతులోనా?", "मैं महिला की आवाज़ में बोलूँ या पुरुष की आवाज़ में?", "Would you like me to speak in a woman's voice or a man's voice?");
     case "meds":
       return T(
         l,
         "మీరు రోజూ వేసుకునే మందులు ఉన్నాయా? ఒక్కొక్క మందు పేరు చెప్పండి. లేకపోతే “లేవు” అనండి. నేను పేరు మాత్రమే రాసుకుంటాను; మోతాదు మీ కుటుంబం ప్రిస్క్రిప్షన్‌తో సరిచూస్తారు.",
-        "क्या आप रोज़ कोई दवा लेती हैं? एक-एक दवा का नाम बताइए। नहीं हो तो “कोई नहीं” कहिए। मैं सिर्फ़ नाम लिखूँगी; मात्रा आपका परिवार पर्चे से मिलाएगा।",
+        "क्या रोज़ की कोई दवा चलती है? एक-एक दवा का नाम बताइए। नहीं हो तो “कोई नहीं” कहिए। मैं सिर्फ़ नाम लिखूँगी; मात्रा आपका परिवार पर्चे से मिलाएगा।",
         "Do you take any regular medicines? Tell me one name at a time, or say none. I only write down the name; your family will check the dose against your prescription.",
       );
     case "meds_slot":
-      return T(l, `${draft?.med} ఎప్పుడు వేసుకుంటారు: ఉదయం, మధ్యాహ్నం, సాయంత్రం, లేదా రాత్రి? ఒకటి కంటే ఎక్కువ చెప్పవచ్చు.`, `${draft?.med} आप कब लेती हैं: सुबह, दोपहर, शाम या रात? एक से ज़्यादा भी बता सकती हैं।`, `When do you usually take ${draft?.med}: morning, afternoon, evening or night? You can say more than one.`);
+      return T(l, `${draft?.med} ఎప్పుడు వేసుకుంటారు: ఉదయం, మధ్యాహ్నం, సాయంత్రం, లేదా రాత్రి? ఒకటి కంటే ఎక్కువ చెప్పవచ్చు.`, `${draft?.med} कब लिया जाता है: सुबह, दोपहर, शाम या रात? एक से ज़्यादा भी बता सकते हैं।`, `When do you usually take ${draft?.med}: morning, afternoon, evening or night? You can say more than one.`);
     case "meds_more":
       return T(l, "ఇంకా ఏదైనా మందు ఉందా?", "क्या कोई और दवा है?", "Is there another medicine?");
+    case "people":
+      return T(
+        l,
+        "మీకు దగ్గరైన వారి గురించి చెప్పండి. ఉదాహరణకు “నా కూతురు” అని, ఆమె పేరుతో కలిపి. వద్దనుకుంటే “వద్దు” అనండి.",
+        "जो लोग आपके करीब हैं उनके बारे में बताइए। जैसे “मेरी बेटी” और उसका नाम। नहीं बताना हो तो “छोड़ो” कहिए।",
+        "Tell me about someone close to you, for example “my daughter” and her name. Or say skip.",
+      );
+    case "people_confirm":
+      return T(
+        l,
+        `${draft?.consent ? "" : "మీరు చెప్పినవి నేను గుర్తు పెట్టుకోగలను. " + PRIVATE_NOTE(l)}గుర్తు పెట్టుకోమంటారా: ${draft?.relation}, ${draft?.person}?`,
+        `${draft?.consent ? "" : "आप जो बताएँगे वह याद रखा जा सकता है। " + PRIVATE_NOTE(l)}याद रख लें: ${draft?.relation}, ${draft?.person}?`,
+        `${draft?.consent ? "" : "I can remember things you tell me. " + PRIVATE_NOTE(l)}Shall I remember: ${draft?.relation}, ${draft?.person}?`,
+      );
+    case "interest":
+      return T(l, "మీకు ఏమి చేయడం ఇష్టం? ఉదాహరణకు సంగీతం, వంట, లేదా ఒక టీవీ కార్యక్రమం. ఒక్కటి చెప్పండి.", "आपको क्या करना पसंद है? जैसे संगीत, खाना बनाना या कोई टीवी कार्यक्रम। कोई एक बताइए।", "What do you enjoy? For example music, cooking or a TV show. Just one thing.");
+    case "interest_confirm":
+      return T(
+        l,
+        `${draft?.consent ? "" : "మీరు చెప్పినవి నేను గుర్తు పెట్టుకోగలను. " + PRIVATE_NOTE(l)}గుర్తు పెట్టుకోమంటారా: ${draft?.text}?`,
+        `${draft?.consent ? "" : "आप जो बताएँगे वह याद रखा जा सकता है। " + PRIVATE_NOTE(l)}याद रख लें: ${draft?.text}?`,
+        `${draft?.consent ? "" : "I can remember things you tell me. " + PRIVATE_NOTE(l)}Shall I remember: ${draft?.text}?`,
+      );
+    case "routine":
+      return T(l, "మీ రోజులో రోజూ చేసే పని ఒకటి చెప్పండి, ఉదాహరణకు ఉదయం నడక.", "आपके दिन में रोज़ होने वाली एक बात बताइए, जैसे सुबह की सैर।", "Tell me one thing you do most days, for example a morning walk.");
+    case "routine_confirm":
+      return T(
+        l,
+        `${draft?.consent ? "" : "మీరు చెప్పినవి నేను గుర్తు పెట్టుకోగలను. " + PRIVATE_NOTE(l)}గుర్తు పెట్టుకోమంటారా: ${draft?.text}?`,
+        `${draft?.consent ? "" : "आप जो बताएँगे वह याद रखा जा सकता है। " + PRIVATE_NOTE(l)}याद रख लें: ${draft?.text}?`,
+        `${draft?.consent ? "" : "I can remember things you tell me. " + PRIVATE_NOTE(l)}Shall I remember: ${draft?.text}?`,
+      );
     case "family":
       return T(l, "మీ కుటుంబ సభ్యులు ఇప్పటికే మీ ఫోన్‌తో కనెక్ట్ అయ్యారా?", "क्या आपके परिवार वाले पहले से आपके फ़ोन से जुड़े हैं?", "Is your family already connected to your phone?");
     case "sharing":
       return T(
         l,
         "నేను మీ మందుల గురించి, మీ ఆరోగ్యం గురించి మీరు చెప్పినవి మీ కుటుంబంతో పంచుకోవచ్చా? మీ గొంతు రికార్డు చేయను. ఎప్పుడైనా ఆపమని చెప్పవచ్చు. అవునా, కాదా?",
-        "क्या मैं आपकी दवाओं और सेहत के बारे में आपकी बताई बातें आपके परिवार को दिखा सकती हूँ? मैं आपकी आवाज़ रिकॉर्ड नहीं करती। आप कभी भी रोक सकती हैं। हाँ या नहीं?",
+        "क्या मैं आपकी दवाओं और सेहत के बारे में आपकी बताई बातें आपके परिवार को दिखा सकती हूँ? मैं आपकी आवाज़ रिकॉर्ड नहीं करती। आप कभी भी रोकने को कह सकते हैं। हाँ या नहीं?",
         "May I share what you tell me about your medicines and how you feel with your family? I don't record your voice, and you can stop any time. Yes or no?",
       );
   }
@@ -128,17 +197,33 @@ export function promptFor(step: ObStep, l: VoiceLanguage, draft?: ObState["draft
 const FINISH = (l: VoiceLanguage, shared: boolean) =>
   T(
     l,
-    `సరే, అంతా సిద్ధం. ${shared ? "మీరు చెప్పినవి మీ కుటుంబంతో పంచుకుంటాను." : "ఇప్పుడు ఏదీ పంచుకోవడం లేదు."} ఇప్పుడు మాట్లాడండి: ఈ రోజు ఎలా ఉంది?`,
-    `ठीक है, सब तैयार है। ${shared ? "आपकी बताई बातें परिवार को दिखेंगी।" : "अभी कुछ भी साझा नहीं किया जा रहा।"} अब बोलिए: आज कैसा दिन है?`,
-    `All set. ${shared ? "What you tell me will be shared with your family." : "Nothing is being shared for now."} Now just talk to me: how is your day going?`,
+    `సరే, అంతా సిద్ధం. ${shared ? "మీరు చెప్పినవి మీ కుటుంబంతో పంచుకుంటాను." : "ఇప్పుడు ఏదీ పంచుకోవడం లేదు."} మీ కుటుంబం గురించి, మీ ఇష్టాల గురించి ఎప్పుడైనా చెప్పవచ్చు. ఇప్పుడు మాట్లాడండి: ఈ రోజు ఎలా ఉంది?`,
+    `ठीक है, सब तैयार है। ${shared ? "आपकी बताई बातें परिवार को दिखेंगी।" : "अभी कुछ भी साझा नहीं किया जा रहा।"} अपने परिवार या पसंद के बारे में आप कभी भी बता सकते हैं। अब बोलिए: आज कैसा दिन है?`,
+    `All set. ${shared ? "What you tell me will be shared with your family." : "Nothing is being shared for now."} You can tell me about your family and what you enjoy any time. Now just talk to me: how is your day going?`,
   );
 
-export type ObContext = { actor: SessionUser; language: VoiceLanguage; transcript: string; state: ObState };
+export type ObContext = { actor: SessionUser; language: VoiceLanguage; transcript: string; state: ObState; voice?: "female" | "male" };
 
-type Step = { text: string; next: ObState | null; apply?: (tx: Tx) => Promise<void>; language?: VoiceLanguage };
+type Step = { text: string; next: ObState | null; apply?: (tx: Tx) => Promise<void>; language?: VoiceLanguage; voice?: "female" | "male" };
+
+const rememberPrivately = (actor: SessionUser, kind: "family" | "interest" | "routine", label: string, value: string) => async (tx: Tx) => {
+  // The spoken yes just given is the elder's own consent to keep these private memories; the record is the same one the memory feature uses.
+  await tx.insert(schema.consents).values({ householdId: actor.householdId, elderId: actor.userId, kind: MEMORY_CONSENT_KIND, textVersion: "2026-11-29.memory.v1" }).onConflictDoNothing();
+  await tx
+    .insert(schema.elderMemories)
+    .values({ householdId: actor.householdId, elderId: actor.userId, kind, label, value })
+    .onConflictDoUpdate({ target: [schema.elderMemories.elderId, schema.elderMemories.kind, schema.elderMemories.label], set: { value, updatedAt: new Date() } });
+};
 
 /** One answer in, one reply out. `language` on the result is the language the reply (and from now on the conversation) is in. */
-export function stepOnboarding({ actor, language, transcript, state }: ObContext): Step {
+export function stepOnboarding(ctx: ObContext): Step {
+  const s = rawStep(ctx);
+  const voice = s.voice ?? ctx.voice ?? "female";
+  const lang = s.language ?? languageFromScript(s.text) ?? ctx.language;
+  return { ...s, text: inVoice(s.text, lang, voice) };
+}
+
+function rawStep({ actor, language, transcript, state, voice }: ObContext): Step {
   const l = language;
   const say = transcript.normalize("NFC");
   const yn = detectConfirmation(say);
@@ -146,7 +231,9 @@ export function stepOnboarding({ actor, language, transcript, state }: ObContext
   const set = (patch: Partial<typeof schema.users.$inferInsert>) => async (tx: Tx) => {
     await tx.update(schema.users).set(patch).where(eq(schema.users.id, actor.userId));
   };
-  const go = (step: ObStep, draft?: ObState["draft"]): ObState => ({ step, ...(draft ? { draft } : {}) });
+  // Keep what was already learned in this setup (for example that memory consent was given), and add the new facts.
+  const go = (step: ObStep, draft?: ObDraft): ObState => ({ step, draft: { ...(state.draft?.consent ? { consent: true } : {}), ...draft } });
+  const consent = Boolean(state.draft?.consent);
 
   switch (state.step) {
     case "language": {
@@ -169,7 +256,7 @@ export function stepOnboarding({ actor, language, transcript, state }: ObContext
     case "name_confirm": {
       if (yn === "yes") {
         const name = state.draft?.name ?? "";
-        return { text: `${T(l, `బాగుంది, ${name}.`, `अच्छा, ${name}।`, `Lovely, ${name}.`)} ${promptFor("age", l)}`, next: go("age"), apply: set({ preferredName: name }) };
+        return { text: `${T(l, `బాగుంది, ${name}.`, `अच्छा, ${name}।`, `Lovely, ${name}.`)} ${promptFor("age", l)}`, next: go("age"), apply: set({ preferredName: name, displayName: name }) };
       }
       const other = yn === "no" ? null : extractName(say);
       if (other) return { text: promptFor("name_confirm", l, { name: other }), next: go("name_confirm", { name: other }) };
@@ -185,10 +272,16 @@ export function stepOnboarding({ actor, language, transcript, state }: ObContext
       const a = skip ? "respectful" : extractAddress(say);
       if (!a) return { text: T(l, "“అమ్మా”, “నాన్నగారు”, లేదా “పేరుతో గౌరవంగా” అని చెప్పండి.", "“अम्मा”, “नन्ना” या “नाम और जी” में से बताइए।", "Please say “Amma”, “Nanna”, or “by name with respect”."), next: state };
       const said = a === "amma" ? T(l, "అమ్మా", "अम्मा", "Amma") : a === "nanna" ? T(l, "నాన్నగారు", "नन्ना", "Nanna") : T(l, "గౌరవంగా పేరుతో", "नाम और जी के साथ", "by name, with respect");
-      return { text: `${T(l, `సరే, మిమ్మల్ని ${said} అని పిలుస్తాను.`, `ठीक है, मैं आपको ${said} कहूँगी।`, `All right, I'll call you ${said}.`)} ${promptFor("meds", l)}`, next: go("meds"), apply: set({ companionAddress: a }) };
+      return { text: `${T(l, `సరే, మిమ్మల్ని ${said} అని పిలుస్తాను.`, `ठीक है, मैं आपको ${said} कहूँगी।`, `All right, I'll call you ${said}.`)} ${promptFor("voice", l)}`, next: go("voice"), apply: set({ companionAddress: a }) };
+    }
+    case "voice": {
+      const v = skip ? (voice ?? "female") : voiceChoice(say);
+      if (!v) return { text: promptFor("voice", l), next: state };
+      const said = v === "male" ? T(l, "మగ గొంతులో", "पुरुष की आवाज़ में", "a man's voice") : T(l, "ఆడ గొంతులో", "महिला की आवाज़ में", "a woman's voice");
+      return { text: `${T(l, `సరే, ఇకపై ${said} మాట్లాడతాను.`, `ठीक है, अब मैं ${said} बोलूँगी।`, `All right, I'll speak in ${said}.`)} ${promptFor("meds", l)}`, next: go("meds"), voice: v, apply: set({ companionVoice: v }) };
     }
     case "meds": {
-      if (skip || NONE.test(say) || yn === "no") return { text: `${T(l, "సరే.", "ठीक है।", "All right.")} ${promptFor("family", l)}`, next: go("family") };
+      if (skip || NONE.test(say) || yn === "no") return { text: `${T(l, "సరే.", "ठीक है।", "All right.")} ${promptFor("people", l)}`, next: go("people") };
       const med = extractMedicineName(say);
       if (!med) return { text: T(l, "మందు పేరు మాత్రమే చెప్పండి, లేదా “లేవు” అనండి.", "सिर्फ़ दवा का नाम बताइए, या “कोई नहीं” कहिए।", "Please say just the name of the medicine, or say none."), next: state };
       return { text: promptFor("meds_slot", l, { med }), next: go("meds_slot", { med }) };
@@ -216,12 +309,48 @@ export function stepOnboarding({ actor, language, transcript, state }: ObContext
     }
     case "meds_more": {
       if (yn === "yes") return { text: T(l, "సరే, తర్వాతి మందు పేరు చెప్పండి.", "ठीक है, अगली दवा का नाम बताइए।", "Go ahead, tell me the next medicine."), next: go("meds") };
-      return { text: `${T(l, "సరే.", "ठीक है।", "All right.")} ${promptFor("family", l)}`, next: go("family") };
+      return { text: `${T(l, "సరే.", "ठीक है।", "All right.")} ${promptFor("people", l)}`, next: go("people") };
+    }
+    case "people": {
+      // Skipping this first optional question skips all three: setup stays short for anyone who prefers that.
+      if (skip) return { text: `${T(l, "సరే, తర్వాత చెప్పవచ్చు.", "ठीक है, बाद में बता सकते हैं।", "That's fine, you can tell me later.")} ${promptFor("family", l)}`, next: go("family") };
+      const p = extractPerson(say);
+      if (!p) return { text: T(l, "“నా కూతురు” అని, ఆమె పేరుతో చెప్పండి, లేదా “వద్దు” అనండి.", "जैसे “मेरी बेटी” और उसका नाम बताइए, या “छोड़ो” कहिए।", "Please say it like “my daughter” and her name, or say skip."), next: state };
+      return { text: promptFor("people_confirm", l, { relation: p.relation, person: p.person, consent }), next: go("people_confirm", { relation: p.relation, person: p.person }) };
+    }
+    case "people_confirm": {
+      const d = state.draft;
+      if (yn === "yes" && d?.relation && d.person) {
+        return { text: `${T(l, "సరే, గుర్తు పెట్టుకున్నాను.", "ठीक है, याद रख लिया।", "Okay, I'll remember that.")} ${promptFor("interest", l)}`, next: go("interest", { consent: true }), apply: rememberPrivately(actor, "family", d.relation, d.person) };
+      }
+      return { text: `${T(l, "సరే, ఏమీ గుర్తు పెట్టుకోలేదు.", "ठीक है, कुछ याद नहीं रखा।", "Okay, I haven't kept anything.")} ${promptFor("interest", l)}`, next: go("interest") };
+    }
+    case "interest": {
+      if (skip) return { text: `${T(l, "సరే.", "ठीक है।", "All right.")} ${promptFor("routine", l)}`, next: go("routine") };
+      const text = extractShortText(say, 6);
+      if (!text) return { text: T(l, "ఒక్క విషయం, కొన్ని పదాల్లో చెప్పండి, లేదా “వద్దు” అనండి.", "कोई एक बात, कुछ शब्दों में बताइए, या “छोड़ो” कहिए।", "Just one thing, in a few words, or say skip."), next: state };
+      return { text: promptFor("interest_confirm", l, { text, consent }), next: go("interest_confirm", { text }) };
+    }
+    case "interest_confirm": {
+      const t = state.draft?.text;
+      if (yn === "yes" && t) return { text: `${T(l, "సరే, గుర్తు పెట్టుకున్నాను.", "ठीक है, याद रख लिया।", "Okay, I'll remember that.")} ${promptFor("routine", l)}`, next: go("routine", { consent: true }), apply: rememberPrivately(actor, "interest", t, "interest") };
+      return { text: `${T(l, "సరే, ఏమీ గుర్తు పెట్టుకోలేదు.", "ठीक है, कुछ याद नहीं रखा।", "Okay, I haven't kept anything.")} ${promptFor("routine", l)}`, next: go("routine") };
+    }
+    case "routine": {
+      if (skip) return { text: `${T(l, "సరే.", "ठीक है।", "All right.")} ${promptFor("family", l)}`, next: go("family") };
+      const text = extractShortText(say, 8);
+      if (!text) return { text: T(l, "రోజూ చేసే ఒక పని, కొన్ని పదాల్లో చెప్పండి, లేదా “వద్దు” అనండి.", "रोज़ की कोई एक बात, कुछ शब्दों में बताइए, या “छोड़ो” कहिए।", "One thing you do most days, in a few words, or say skip."), next: state };
+      return { text: promptFor("routine_confirm", l, { text, consent }), next: go("routine_confirm", { text }) };
+    }
+    case "routine_confirm": {
+      const t = state.draft?.text;
+      if (yn === "yes" && t) return { text: `${T(l, "సరే, గుర్తు పెట్టుకున్నాను.", "ठीक है, याद रख लिया।", "Okay, I'll remember that.")} ${promptFor("family", l)}`, next: go("family", { consent: true }), apply: rememberPrivately(actor, "routine", t, "daily routine") };
+      return { text: `${T(l, "సరే, ఏమీ గుర్తు పెట్టుకోలేదు.", "ठीक है, कुछ याद नहीं रखा।", "Okay, I haven't kept anything.")} ${promptFor("family", l)}`, next: go("family") };
     }
     case "family": {
       const text =
         yn === "yes"
-          ? T(l, "మంచిది. వాళ్ళు మీరు పంచుకున్నవి మాత్రమే చూడగలరు.", "अच्छा। वे सिर्फ़ वही देख सकेंगे जो आप साझा करेंगी।", "Good. They can only see what you choose to share.")
+          ? T(l, "మంచిది. వాళ్ళు మీరు పంచుకున్నవి మాత్రమే చూడగలరు.", "अच्छा। वे सिर्फ़ वही देख सकेंगे जो आप साझा करेंगे।", "Good. They can only see what you choose to share.")
           : yn === "no"
             ? T(l, "సరే. మీ కుటుంబం ఒక కోడ్ ఇస్తే ఆ కోడ్‌తో కనెక్ట్ అవ్వవచ్చు; నేను ఎవరినీ నా అంతట చేర్చలేను.", "ठीक है। आपका परिवार एक कोड देकर जुड़ सकता है; मैं अपने आप किसी को नहीं जोड़ सकती।", "That's fine. Your family can connect with a code they give you; I can't add anyone myself.")
             : T(l, "సరే.", "ठीक है।", "All right.");
@@ -242,11 +371,11 @@ export function stepOnboarding({ actor, language, transcript, state }: ObContext
   }
 }
 
-export async function loadOnboarding(elderId: string): Promise<{ state: ObState | null; onboarded: boolean; language: VoiceLanguage }> {
-  const [u] = await getDb().select({ s: schema.users.voiceOnboarding, at: schema.users.onboardedAt, lang: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.id, elderId)).limit(1);
+export async function loadOnboarding(elderId: string): Promise<{ state: ObState | null; onboarded: boolean; language: VoiceLanguage; voice: "female" | "male" }> {
+  const [u] = await getDb().select({ s: schema.users.voiceOnboarding, at: schema.users.onboardedAt, lang: schema.users.preferredLanguage, voice: schema.users.companionVoice }).from(schema.users).where(eq(schema.users.id, elderId)).limit(1);
   const lang = (["te-IN", "hi-IN", "en-IN"] as const).find((x) => x === u?.lang) ?? "te-IN";
   const state = u?.s && typeof u.s === "object" && "step" in u.s ? (u.s as ObState) : null;
-  return { state, onboarded: Boolean(u?.at), language: lang };
+  return { state, onboarded: Boolean(u?.at), language: lang, voice: u?.voice === "male" ? "male" : "female" };
 }
 
 /** The turn plan for an answer given during setup. Writes happen in the turn's own transaction, with the new setup state. */
@@ -254,7 +383,7 @@ export function planOnboarding(ctx: ObContext): { plan: CarePlan; language: Voic
   const s = stepOnboarding(ctx);
   const plan: CarePlan = {
     reply: { text: s.text, mode: "ask", emotion: "warm" },
-    outcome: { kind: s.next ? "noted" : "recorded", detail: { what: "onboarding", step: ctx.state.step } },
+    outcome: { kind: s.next ? "noted" : "recorded", detail: { what: "onboarding", step: ctx.state.step, ...(s.voice ? { voice: s.voice } : {}) } },
     apply: async (tx) => {
       await s.apply?.(tx);
       if (s.next) await tx.update(schema.users).set({ voiceOnboarding: s.next }).where(eq(schema.users.id, ctx.actor.userId));
@@ -272,7 +401,7 @@ export async function startOnboarding(actor: SessionUser): Promise<{ turnId: str
   const cur = await loadOnboarding(actor.userId);
   if (cur.onboarded) return null;
   const state: ObState = cur.state ?? { step: "language" };
-  const text = promptFor(state.step, state.step === "language" ? cur.language : cur.language, state.draft);
+  const text = inVoice(promptFor(state.step, cur.language, state.draft), cur.language, cur.voice);
   const language = languageFromScript(text) ?? "en-IN";
   return db.transaction(async (tx) => {
     if (!cur.state) await tx.update(schema.users).set({ voiceOnboarding: state }).where(eq(schema.users.id, actor.userId));

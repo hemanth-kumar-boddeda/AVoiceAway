@@ -15,7 +15,7 @@ import { expireOpenPending } from "./service";
  * by voice. A model only PROPOSES the fields; the checks below decide. Caregivers never see memories.
  */
 export const MEMORY_CONSENT_KIND = "remember_preferences";
-export const MEMORY_KINDS = ["family", "preferred_name", "language", "visit", "routine"] as const;
+export const MEMORY_KINDS = ["family", "preferred_name", "language", "visit", "routine", "interest"] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 export const MEMORY_PENDING_MINUTES = 5;
 
@@ -66,8 +66,8 @@ export async function extractMemory(chat: ChatProvider, transcript: string, sign
   const raw = await chat.reply({
     system: [
       "An older person (Telugu, Hindi, English or a mix) asked an assistant to remember something. Decide WHAT, using only their own words.",
-      'Answer with ONLY a JSON object: {"op":"remember","kind":"family"|"preferred_name"|"language"|"visit"|"routine","label":"short label","value":"the thing, copied from their words"} or {"op":"none"}.',
-      "family = a relative or friend's name (label is the relationship, value is the name). preferred_name = what they like to be called. language = the language they like to talk in. visit = someone coming or something planned on a day (label is the day or person). routine = an everyday habit (label is the habit).",
+      'Answer with ONLY a JSON object: {"op":"remember","kind":"family"|"preferred_name"|"language"|"visit"|"routine"|"interest","label":"short label","value":"the thing, copied from their words"} or {"op":"none"}.',
+      "interest = something they enjoy (label is the thing, value is a few of their words). family = a relative or friend's name (label is the relationship, value is the name). preferred_name = what they like to be called. language = the language they like to talk in. visit = someone coming or something planned on a day (label is the day or person). routine = an everyday habit (label is the habit).",
       'Never invent anything. If it is about health, medicines, symptoms or anything medical, answer {"op":"none"}.',
       '"remember that my daughter is Priya" -> {"op":"remember","kind":"family","label":"daughter","value":"Priya"}',
       '"call me Amma" -> {"op":"remember","kind":"preferred_name","label":"name","value":"Amma"}',

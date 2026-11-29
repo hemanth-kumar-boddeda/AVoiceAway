@@ -65,3 +65,22 @@ export async function dismissDraft(actor: SessionUser, id: string) {
     await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "medication.draft_dismissed" });
   });
 }
+
+/** A caregiver adds a medicine the elder could not state: same safeguards as confirming a draft (consent, prescription check, no duplicate), audited. */
+export const AddBody = ConfirmBody;
+export async function addMedicineDirect(actor: SessionUser, input: z.infer<typeof ConfirmBody>) {
+  requireRole(actor, "caregiver");
+  if (!(await hasActiveConsent(actor.householdId))) throw new AppError(403, "consent_required", "Waiting for the elder's consent to share care records.");
+  return getDb().transaction(async (tx) => {
+    const u = schema.users;
+    const [elder] = await tx.select({ id: u.id }).from(u).where(and(eq(u.householdId, actor.householdId), eq(u.role, "elder"))).limit(1);
+    if (!elder) throw new AppError(404, "not_found", "No elder in this household.");
+    const m = schema.medications;
+    const same = await tx.select({ name: m.name }).from(m).where(and(eq(m.householdId, actor.householdId), eq(m.elderId, elder.id), eq(m.active, true)));
+    if (same.some((x) => x.name.toLowerCase() === input.name.toLowerCase())) throw new AppError(409, "duplicate_medicine", `${input.name} is already on the medicine list.`);
+    const [med] = await tx.insert(m).values({ householdId: actor.householdId, elderId: elder.id, name: input.name, aliases: [input.name.toLowerCase()], doseText: input.doseText }).returning({ id: m.id });
+    await tx.insert(schema.medicationSlots).values(input.slots.map((slot) => ({ medicationId: med.id, slot, dueTime: DEFAULT_DUE[slot] })));
+    await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "medication.added_by_caregiver", payload: { medicationId: med.id } });
+    return { medicationId: med.id };
+  });
+}
