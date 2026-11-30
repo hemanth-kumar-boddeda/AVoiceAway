@@ -162,7 +162,7 @@ public/             illustrations (Fluent Emoji, MIT), branding
 - [x] Starts with no `.env` and no API keys (fresh-clone verified)
 - [x] Honest "key not set" states. No mock speech or calls presented as real.
 - [ ] Demo video (≤ 2:59) link
-- [ ] PDF pitch deck link
+- [x] PDF pitch deck: [docs/submission/AVoiceAway-pitch-deck.pdf](docs/submission/AVoiceAway-pitch-deck.pdf) (8 pages, text-selectable; source in `docs/submission/deck/`)
 
 ## Licence
 

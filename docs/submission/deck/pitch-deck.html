@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AVoiceAway — Round 2 pitch deck</title>
+<style>
+  /* AVoiceAway's own type (Bricolage Grotesque, Instrument Sans; SIL OFL) and colours from src/app/globals.css. */
+  @font-face { font-family: "AVA Display"; src: url("fonts/ava-display.ttf"); }
+  @font-face { font-family: "AVA Display Semi"; src: url("fonts/ava-display-semi.ttf"); }
+  @font-face { font-family: "AVA Sans"; src: url("fonts/ava-sans.ttf"); }
+  @font-face { font-family: "AVA Sans Semi"; src: url("fonts/ava-sans-semi.ttf"); }
+  :root { --ivory: #fbf5ea; --paper: #fffdf8; --aub: #2b1030; --plum: #5b4363; --lav: #efe8fb; --lav2: #cdbdf2; --lavd: #6b5fb5; --sage: #cfeadb; --saged: #1f5a3f; --line: #e6dccb; }
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ivory); color: var(--aub); font-family: "AVA Sans", system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .s { width: 13.333in; height: 7.5in; padding: 0.62in 0.8in 0.55in; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+       background: radial-gradient(9in 3in at 50% -1.2in, var(--lav) 0, transparent 70%), var(--ivory); }
+  .s:last-child { page-break-after: auto; break-after: auto; }
+  .k { font-family: "AVA Sans Semi"; font-size: 13pt; color: var(--lavd); margin: 0 0 0.12in; }
+  h1 { font-family: "AVA Display"; font-weight: 400; font-size: 54pt; line-height: 1.02; letter-spacing: -0.02em; margin: 0; }
+  h2 { font-family: "AVA Display"; font-weight: 400; font-size: 34pt; line-height: 1.08; letter-spacing: -0.015em; margin: 0 0 0.25in; max-width: 10.5in; }
+  h3 { font-family: "AVA Display Semi"; font-weight: 400; font-size: 16pt; margin: 0 0 0.06in; }
+  p, li { font-size: 13.5pt; line-height: 1.5; color: var(--plum); margin: 0 0 0.08in; }
+  ul { margin: 0; padding-left: 0.22in; }
+  strong { font-family: "AVA Sans Semi"; font-weight: 400; color: var(--aub); }
+  .foot { position: absolute; left: 0.8in; right: 0.8in; bottom: 0.3in; display: flex; justify-content: space-between; font-size: 9.5pt; color: var(--plum); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45in; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3in; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 0.2in 0.24in; }
+  .card p, .card li { font-size: 12pt; }
+  .tag { display: inline-block; font-family: "AVA Sans Semi"; font-size: 10pt; padding: 2px 9px; border-radius: 999px; background: var(--lav); color: var(--lavd); margin-bottom: 0.08in; }
+  .tag.sage { background: var(--sage); color: var(--saged); }
+  .big { font-family: "AVA Display"; font-size: 96pt; line-height: 0.95; letter-spacing: -0.03em; }
+  .src { font-size: 9.5pt; color: var(--plum); }
+  img.shot { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5pt; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--plum); }
+  th { font-family: "AVA Sans Semi"; font-weight: 400; color: var(--aub); }
+  .flow { display: flex; align-items: center; gap: 0.12in; flex-wrap: wrap; margin: 0.1in 0 0.25in; }
+  .flow span { background: var(--aub); color: var(--ivory); font-family: "AVA Sans Semi"; font-size: 11.5pt; padding: 7px 12px; border-radius: 999px; }
+  .flow i { font-style: normal; color: var(--lavd); }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section class="s" style="display:flex;flex-direction:column;justify-content:center">
+  <img src="../../../public/branding/avoiceaway-logo.png" alt="" style="width:1.45in;position:absolute;right:1.1in;top:1.6in" />
+  <p class="k">Scaler × Wispr Flow Hackathon · Round 2 · Everyday Access for All</p>
+  <h1>AVoiceAway</h1>
+  <p style="font-family:'AVA Display Semi';font-size:28pt;color:var(--aub);margin:0.12in 0 0.3in">Miles apart. Still together.</p>
+  <p style="max-width:7.6in;font-size:16pt">A voice-first care companion for older Indians who live away from their families. She just talks, in her own language. Her family sees only what she chooses to share.</p>
+  <p style="margin-top:0.35in"><strong>Hemanth Kumar</strong> · Founder</p>
+  <div class="foot"><span>github.com/hemanth-kumar-boddeda/AVoiceAway</span><span>Synthetic demonstration: all names and health details are fictional.</span></div>
+</section>
+
+<!-- 2. Problem and users -->
+<section class="s">
+  <p class="k">The problem</p>
+  <h2>Every day, the same three questions. Did you eat? Did you take your tablet? Are you okay?</h2>
+  <div class="grid2">
+    <div>
+      <div class="big">149M</div>
+      <p style="font-size:15pt;margin-top:0.1in"><strong>Indians aged 60 and above in 2022</strong>, about one in ten people.</p>
+      <p class="src">Source: UNFPA &amp; IIPS, India Ageing Report 2023.</p>
+      <p style="margin-top:0.25in">Many live in one city while their children work in another. The check-in depends on a phone call that one side is too busy to make, or too tired to take. Most care apps assume English, typing and small screens.</p>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:0.2in"><span class="tag">Who speaks</span><h3>The elder</h3><p>An older parent at home in a Telugu- or Hindi-speaking household. Comfortable talking, not typing. Often mixes English words into her language.</p></div>
+      <div class="card"><span class="tag sage">Who sets it up and pays</span><h3>The adult child</h3><p>Lives in another city. Wants to know the day went well, and to be told quickly when it did not, without becoming a full-time monitor.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>AVoiceAway</span><span>2 / 8</span></div>
+</section>
+
+<!-- 3. Solution -->
+<section class="s">
+  <p class="k">The solution</p>
+  <h2>Voice is the whole interface. One tap, then she only talks.</h2>
+  <div class="grid2" style="grid-template-columns: 1.05fr 1fr">
+    <img class="shot" src="../../screenshots/consent-telugu.jpg" alt="Telugu setup and consent on three synchronized screens" />
+    <div>
+      <ul>
+        <li><strong>Setup by voice</strong>, in her language: language, name (confirmed), age, then explicit consent to share.</li>
+        <li><strong>Telugu, Hindi, English, Tenglish, Hinglish</strong>, understood and answered in her language.</li>
+        <li><strong>One sentence, separate records.</strong> "I took my morning BP tablet" becomes a medicine report labelled <em>self-reported, not verified</em>.</li>
+        <li><strong>The family adds prescriptions once.</strong> The AI never sets a dose, never diagnoses.</li>
+        <li><strong>Help, honestly.</strong> A spoken request for help alerts the family and phones them. She is told when someone has seen it, never that help is on the way. She calls 112 herself; the button is always on screen.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Frame from the recorded live demo (synthetic household)</span><span>3 / 8</span></div>
+</section>
+
+<!-- 4. Proof -->
+<section class="s">
+  <p class="k">What is working today</p>
+  <h2>A real conversation becomes a record, and a real call reaches the family.</h2>
+  <div class="grid2">
+    <div>
+      <img class="shot" src="../../screenshots/alert-acknowledged.jpg" alt="Family acknowledged the alert" style="margin-bottom:0.12in" />
+      <p class="src">Live demo, 30 Nov 2026: "I have a little pain in my chest" → family alert → real Twilio call to the family phone → press 1 → "Family acknowledged (this is not proof help has arrived)".</p>
+    </div>
+    <div>
+      <table>
+        <tr><th>Measured (synthetic data)</th><th>Result</th></tr>
+        <tr><td>Intent correct, 35 labelled utterances</td><td><strong>85.7%</strong> (30 of 35), below our 90% target</td></tr>
+        <tr><td>Server time per voice turn</td><td>median <strong>1.43 s</strong>, p90 2.34 s</td></tr>
+        <tr><td>Record to family screen</td><td>median <strong>1.23 s</strong> (12 updates)</td></tr>
+        <tr><td>Family phone call + press-1 acknowledgement</td><td>verified with a real phone</td></tr>
+        <tr><td>Automated tests</td><td>705 unit pass; 318 of 319 integration</td></tr>
+      </table>
+      <p class="src" style="margin-top:0.12in">Method and raw files: docs/gitbook/evidence.md and docs/phase-reports/. No real elder has used AVoiceAway yet.</p>
+    </div>
+  </div>
+  <div class="foot"><span>AVoiceAway</span><span>4 / 8</span></div>
+</section>
+
+<!-- 5. Architecture, dependencies and costs -->
+<section class="s">
+  <p class="k">Architecture and dependencies</p>
+  <h2>The model proposes. Deterministic rules decide what is written.</h2>
+  <div class="flow"><span>Elder mic</span><i>→</i><span>Sarvam speech-to-text</span><i>→</i><span>safety rules</span><i>→</i><span>Gemini or Claude</span><i>→</i><span>validated intent</span><i>→</i><span>care rules</span><i>→</i><span>PostgreSQL</span><i>→</i><span>family view · alert · call</span></div>
+  <table>
+    <tr><th>Dependency</th><th>Used for</th><th>Cost basis</th><th>If it fails</th></tr>
+    <tr><td><strong>Sarvam</strong> saaras v4, bulbul</td><td>Speech in Indian languages, both ways</td><td>Published per-minute and per-character prices (about ₹0.49/min speech-to-text and about ₹2 per 1,000 characters of speech, as noted at build time)</td><td>Reply stays on screen with a clear note; fixed emergency guidance has a stored recording and the phone's own voice</td></tr>
+    <tr><td><strong>Gemini or Claude</strong></td><td>Natural replies and intent proposals</td><td>Per token; Gemini free tier used only with synthetic data</td><td>Turn fails honestly ("not configured" or unavailable); no guessed record</td></tr>
+    <tr><td><strong>ElevenLabs</strong> (optional)</td><td>Alternative voice</td><td>Credit-capped in the database</td><td>Falls back to Sarvam automatically</td></tr>
+    <tr><td><strong>Twilio</strong></td><td>Family call with press-1</td><td>Per-minute voice</td><td>Every state shown: pending, accepted, delivered, acknowledged, failed</td></tr>
+    <tr><td><strong>PostgreSQL</strong>, Next.js, Docker</td><td>Records, app, one-command start</td><td>Self-hosted or managed</td><td>Health endpoint reports it; app starts with no keys</td></tr>
+  </table>
+  <p class="src" style="margin-top:0.12in">Per-conversation cost is not yet measured. A hard speech budget is enforced in the database before every paid call; it will be calibrated from one week of invoices before the pilot.</p>
+  <div class="foot"><span>AVoiceAway</span><span>5 / 8</span></div>
+</section>
+
+<!-- 6. Privacy, safety and emergency limits -->
+<section class="s">
+  <p class="k">Trust by design</p>
+  <h2>Built so it never overpromises.</h2>
+  <div class="grid3">
+    <div class="card"><span class="tag sage">Privacy</span><h3>Her consent, first</h3><ul><li>The family sees nothing until she says yes; withdrawing hides everything at once.</li><li>No raw audio is stored.</li><li>Family sees short labels, never transcripts or model reasoning.</li><li>Secrets server-side; synthetic data only in demos.</li></ul></div>
+    <div class="card"><span class="tag">Medicine</span><h3>Honest records</h3><ul><li>A report is what she said, never proof she took it.</li><li>No report is never called a missed dose.</li><li>Ambiguous medicine or time: it asks, it does not guess.</li><li>Never diagnoses, never advises a dose.</li></ul></div>
+    <div class="card"><span class="tag" style="background:#ffe1dc;color:#8a2a1c">Emergency limits</span><h3>Not an emergency service</h3><ul><li>Never calls 112; tells her to press the red Call 112 button.</li><li>Acknowledgement means a family member saw the alert, nothing more.</li><li>Browser must be open: no background listening yet.</li><li>A family call on loudspeaker near her phone can be heard by her microphone; keep devices apart.</li></ul></div>
+  </div>
+  <div class="foot"><span>AVoiceAway</span><span>6 / 8</span></div>
+</section>
+
+<!-- 7. Go to market and milestones -->
+<section class="s">
+  <p class="k">First users and launch (proposed)</p>
+  <h2>Start with the families who already make the daily call.</h2>
+  <div class="grid2">
+    <div>
+      <h3>How we reach the first 30 elders</h3>
+      <ul>
+        <li><strong>Through the adult child.</strong> They install it, pair her phone with a one-time code, and set prescriptions.</li>
+        <li><strong>Telugu and Hindi households first</strong>, starting with our own extended families and friends in Hyderabad and Visakhapatnam.</li>
+        <li><strong>Community groups</strong>: senior citizen associations and resident welfare associations, with a home onboarding visit.</li>
+      </ul>
+      <p class="src" style="margin-top:0.15in">No users, partners or revenue yet. Everything on this page is a plan.</p>
+    </div>
+    <div>
+      <table>
+        <tr><th>Milestone</th><th>What has to be true</th></tr>
+        <tr><td><strong>Pilot readiness</strong></td><td>Privacy review; Telugu and Hindi consent checked by native speakers; paid provider accounts that exclude training; India SMS registration; managed database in India</td></tr>
+        <tr><td><strong>30-day, 30-elder pilot</strong></td><td>Round 1 targets to test: 90% tasks independent, 90% intent accuracy, 85% check-in completion, 95% controlled alert delivery, 80% more confidence</td></tr>
+        <tr><td><strong>Android app</strong></td><td>Background listening, offline emergency path, cellular SMS</td></tr>
+        <tr><td><strong>Paid family plan</strong></td><td>Only after the pilot shows families keep using it</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>Targets are targets, not results.</span><span>7 / 8</span></div>
+</section>
+
+<!-- 8. Business model and close -->
+<section class="s">
+  <p class="k">Business model (proposed)</p>
+  <h2>The family pays for peace of mind. The elder pays nothing.</h2>
+  <div class="grid3">
+    <div class="card"><h3>Family subscription</h3><p>One household plan bought by the adult child. Price to be set from measured per-conversation cost and pilot willingness to pay.</p></div>
+    <div class="card"><h3>Costs that scale with use</h3><p>Speech minutes, model tokens and call minutes, each capped per household in the database, so a single household can never run away with cost.</p></div>
+    <div class="card"><h3>Later: care partners</h3><p>Eldercare services and clinics could offer it to their families. Only with her consent, and only shared records, never conversations.</p></div>
+  </div>
+  <div style="margin-top:0.55in;display:flex;align-items:center;gap:0.35in">
+    <img src="../../../public/branding/avoiceaway-logo.png" alt="" style="width:0.95in" />
+    <div>
+      <p style="font-family:'AVA Display';font-size:34pt;color:var(--aub);margin:0;line-height:1.05">Miles apart. Still together.</p>
+      <p style="margin-top:0.08in">Code: github.com/hemanth-kumar-boddeda/AVoiceAway · Starts with <strong>docker compose up --build</strong>, no keys needed.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Hemanth Kumar · Founder, AVoiceAway</span><span>8 / 8</span></div>
+</section>
+
+</body>
+</html>
