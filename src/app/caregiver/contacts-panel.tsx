@@ -14,7 +14,7 @@ async function post(url: string, method: string, body: unknown) {
 }
 
 /** Caregiver completes what the elder could not say: a prescribed medicine with dose and times, and family or emergency numbers. */
-export function CompletePanel({ contacts, elderName }: { contacts: FamilyContact[]; elderName: string }) {
+export function CompletePanel({ contacts, elderName, stage = false }: { contacts: FamilyContact[]; elderName: string; stage?: boolean }) {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export function CompletePanel({ contacts, elderName }: { contacts: FamilyContact
   }
 
   return (
-    <section aria-labelledby="complete-heading" className="flex flex-col gap-4" data-testid="complete-panel">
+    <section aria-labelledby="complete-heading" className="flex flex-col gap-4" data-testid="complete-panel" data-stage={stage ? "1" : undefined}>
       <h2 id="complete-heading" className="text-lg">Fill in what {elderName} could not say</h2>
       <p className="muted">Only after {elderName} has agreed to share. Everything you add is recorded with your name.</p>
 

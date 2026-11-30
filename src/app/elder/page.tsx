@@ -49,7 +49,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
     <div className="elder-stage" lang={lang}>
       <SceneShell initial={scene} lang={lang} stage={stage}>
         <div className="app-top">
-          <LangSwitch lang={lang} label={w.langLabel} />
+          <LangSwitch lang={lang} label={w.langLabel} stage={stage} />
           <Link href="/elder/more" className="menu-btn" data-testid="menu-link">
             <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <path d="M4 7h16M4 12h16M4 17h10" />

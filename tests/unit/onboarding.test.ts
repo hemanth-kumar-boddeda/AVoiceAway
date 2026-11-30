@@ -12,6 +12,12 @@ describe("spoken onboarding", () => {
     expect(extractName("నా పేరు లక్ష్మి")).toBe("లక్ష్మి");
     expect(extractName("मेरा नाम सुनीता है")).toBe("सुनीता");
     expect(extractName("I took my tablet this morning and felt tired")).toBeNull();
+    // A request about someone is not a name.
+    expect(extractName("ఆ సుబ్బారావుని పిలి")).toBeNull();
+    expect(extractName("call that Subbarao")).toBeNull();
+    expect(extractName("उस सुनीता को बुलाओ")).toBeNull();
+    expect(extractName("call me Rao")).toBe("Rao");
+    expect(extractName("సుబ్బారావు")).toBe("సుబ్బారావు");
     expect(extractAge("I am 72 years old")).toBe(72);
     expect(extractAge("ten")).toBeNull();
     expect(extractAge("I have 5 grandchildren")).toBeNull();

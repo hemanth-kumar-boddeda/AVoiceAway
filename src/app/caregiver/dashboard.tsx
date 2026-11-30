@@ -35,7 +35,7 @@ function dayTabs(today: string) {
   ];
 }
 
-export function CaregiverDashboard({ elderName }: { elderName: string }) {
+export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: string; unnamed?: boolean }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [gate, setGate] = useState<Gate>(null);
   const [link, setLink] = useState<Link>("retrying");
@@ -157,7 +157,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
 
       {gate === "consent" && (
         <p className="rounded-2xl border border-stone-300 surface-bg p-5" data-testid="consent-pending">
-          <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short"><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</span>
+          <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short">{unnamed ? <><b>Their voice comes first.</b> Their day will appear here once they choose to share it.</> : <><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</>}</span>
         </p>
       )}
       {gate === "signed_out" && (

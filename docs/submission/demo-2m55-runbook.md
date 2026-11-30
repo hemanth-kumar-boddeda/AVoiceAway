@@ -13,12 +13,13 @@ Written 30 Nov 2026 for the owner. **Nothing in this file has been run live end 
 | Time | Scene | What happens | Real or fallback |
 |---|---|---|---|
 | 0:00 to 0:12 | Opening, spoken to camera | "My mother lives in another city. She will not type, and I do not want to be the one who always calls." Three screens visible | Live, you |
-| 0:12 to 0:40 | Onboarding in Telugu | Elder speaks, name and age appear on the elder screen, the Care Intelligence ledger fills line by line | Live Sarvam. Fallback: typed box, said so on screen |
-| 0:40 to 1:05 | A small family moment | Elder says what she cooked and a coming event; the family screen shows one short "little moment" | Live. Only what the elder says; no feelings inferred |
-| 1:05 to 1:30 | Medicine report | Elder names a BP tablet; the family screen shows a draft that says "only what they said"; the family member verifies against the prescription | Live. Never shown as verified adherence |
-| 1:30 to 2:25 | Assistance call | Elder says she needs her family (or taps Alert my family); the authorized phone rings in the family member's language; press 1; all three screens change; the elder is told in her language that the family member saw it, "not that help has arrived" | Live call. **Fallback:** show the recorded call log and the "waiting" state truthfully; do not simulate |
-| 2:25 to 2:45 | Call 112 | Point at Call 112, always one tap. No real emergency call is made | Live |
-| 2:45 to 2:55 | Goodbye | Elder says goodbye; the microphone stops; orb returns to rest | Live |
+| 0:12 to 0:35 | Telugu onboarding | Elder speaks in Telugu or Tenglish; once the language is chosen only that language stays on the elder screen; name and age reveal; the ledger fills | Live Sarvam. Fallback: typed box, said so on screen |
+| 0:35 to 0:55 | A small family moment | Elder says what she cooked and a coming event; with sharing consent the family screen shows one short little moment | Live. Only what the elder says |
+| 0:55 to 1:15 | Medicine report | Elder names a BP tablet; the family screen shows a draft marked "only what they said"; the family member verifies it, or adds a medicine on the spot once consent is given | Live. Never shown as verified adherence |
+| 1:15 to 1:55 | Assistance call | Elder asks for her family (or taps Alert my family); the authorized phone rings in the family member language; press 1; all three screens change; the elder is told the family member saw it, not that help has arrived | Live call. **Fallback:** in-app assistance workflow and the honest waiting state; do not simulate |
+| 1:55 to 2:10 | Call 112 and goodbye | Point at Call 112 (no real emergency call is made). Elder says goodbye; the microphone stops; the orb rests | Live |
+| 2:10 to 2:45 | Hindi run (option 2A) | Press Restart demo. Fresh household: elder chooses Hindi, speaks Hinglish; replies come back in Hindi only and the screen shows Hindi only. This proves language lock for a second language | Live Sarvam. Needs about 400 TTS characters |
+| 2:45 to 2:55 | Close | "Miles apart. Still together." | Live, you |
 
 ## Subtitles
 English subtitles for every Telugu or Hindi line, added in the video editor from what was actually said. Write them after recording, not before.

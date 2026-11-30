@@ -44,6 +44,17 @@ export function CarePanel({ feed, items }: { feed: Feed | null; items: FeedItem[
   const newest = last(items, (i) => !SKIP.has(i.title) && !i.title.startsWith("A device") && !i.title.startsWith("Family contact"));
   const mem = feed?.memories.length ? feed.memories[feed.memories.length - 1] : null;
   const remembered = mem ? (mem.kind === "family" ? `${mem.label}: ${mem.value}` : mem.label) : null;
+  // The same event repeated back to back reads as one line with a count, so the stream shows what changed rather than one fact four times.
+  const stream = [...items]
+    .reverse()
+    .filter((i) => !SKIP.has(i.title))
+    .reduce<{ it: FeedItem; n: number }[]>((acc, it) => {
+      const lastLine = acc[acc.length - 1];
+      if (lastLine && lastLine.it.title === it.title) lastLine.n += 1;
+      else acc.push({ it, n: 1 });
+      return acc;
+    }, [])
+    .slice(0, 4);
   const tone = al && !al.acknowledged && al.state === "open" ? "alert" : newest?.stage ?? "idle";
 
   return (
@@ -78,9 +89,9 @@ export function CarePanel({ feed, items }: { feed: Feed | null; items: FeedItem[
 
       <div className="ci-stream" data-testid="care-stream" aria-live="polite">
         <ol>
-          {[...items].reverse().filter((i) => !SKIP.has(i.title)).slice(0, 4).map((it, i) => (
+          {stream.map(({ it, n }, i) => (
             <li key={`${it.id}-${i}`} data-tone={it.tone}>
-              <i /> <span>{it.title}</span>
+              <i /> <span>{it.title}</span>{n > 1 && <b className="ci-x"> ×{n}</b>}
             </li>
           ))}
         </ol>

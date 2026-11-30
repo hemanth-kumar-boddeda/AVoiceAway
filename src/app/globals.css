@@ -1451,3 +1451,15 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .app[data-stage="1"] .exchange [data-testid="reply"]{font-family:var(--sans),var(--font-telugu),var(--font-devanagari),"Nirmala UI",sans-serif;font-weight:650;font-size:1.2rem;line-height:1.5;letter-spacing:0}
 .app[data-stage="1"] .center:has([data-testid="reply"]) .exchange [data-testid="reply"]{font-size:clamp(1.1rem,4.6vw,1.35rem);line-height:1.55}
 .app[data-stage="1"] .talkwrap{position:relative;z-index:1;background:inherit}
+
+/* Locked language label (recording view): one quiet pill in the elder's own script. */
+.seg-locked{display:inline-flex;align-items:center;padding:.45rem 1rem;border-radius:999px;background:var(--ink);color:var(--paper,#fbf5ea);font-weight:700;font-size:1rem}
+
+/* Recording view, after consent: the family can add a medicine on the spot; numbers, settings and long explanations stay out of frame. */
+[data-testid="complete-panel"][data-stage="1"] > .muted,
+[data-testid="complete-panel"][data-stage="1"] > form:nth-of-type(2){display:none}
+[data-testid="complete-panel"][data-stage="1"] > h2{font:700 1.15rem/1.2 var(--serif)}
+[data-testid="complete-panel"][data-stage="1"] > form{background:#eef3e8;border-color:#c9d8bf;gap:.55rem;padding:.9rem}
+.ci-x{font-weight:700;color:#cdbdf2}
+/* One medicine task at a time in frame: while the elder's heard medicine is waiting to be checked, that card is the add-medicine path. */
+.page-wide:has([data-testid="med-draft"]) [data-testid="complete-panel"][data-stage="1"]{display:none}

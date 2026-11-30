@@ -50,6 +50,7 @@ const NAME_LEAD = /^(?:my name is|my name'?s|i am|i'?m|this is|call me|you can c
 const NAME_TAIL = /\s+(?:garu|gaaru|ji|amma|అని పిలవండి|అండి|గారు|है|हूँ|हूं|कहिए|बुलाइए|says?|please)\.?$/iu;
 
 /** The name a person says, or null if it does not look like one. Always read back and confirmed before it is kept. */
+const NOT_A_NAME = /(?:^|\s)(?:call|calling|tell|say|speak|that|this|those)(?:\s|$)|పిలు|పిలి|పిలవ|చెప్పు|బులా|बुला|कहो|पुकार|^(?:ఆ|ఈ|वो|यह)\s/iu;
 export function extractName(text: string): string | null {
   let t = text.normalize("NFC").trim().replace(/[.,!?।"“”]/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(NAME_LEAD, "").replace(NAME_TAIL, "").trim();
@@ -57,6 +58,8 @@ export function extractName(text: string): string | null {
   const parts = t.split(" ").filter(Boolean);
   if (parts.length === 0 || parts.length > 3 || t.length > 40) return null;
   if (/\d/.test(t) || !/^[\p{L}\p{M}' .-]+$/u.test(t)) return null;
+  // A sentence about someone ("call that Subbarao", "ఆ సుబ్బారావుని పిలు") is a request, not the elder's name: ask again instead of saving it.
+  if (NOT_A_NAME.test(t)) return null;
   return parts.map((p) => (/^[a-z]/.test(p) ? p[0].toUpperCase() + p.slice(1) : p)).join(" ");
 }
 

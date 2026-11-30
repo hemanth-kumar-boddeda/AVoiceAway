@@ -50,9 +50,9 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
 
           <DraftsPanel drafts={drafts} elderName={overview.elderName} />
 
-          {shared && !stage && <CompletePanel contacts={contacts} elderName={overview.elderName} />}
+          {shared && <CompletePanel contacts={contacts} elderName={overview.elderName} stage={stage} />}
 
-          <CaregiverDashboard elderName={overview.elderName} />
+          <CaregiverDashboard elderName={overview.elderName} unnamed={overview.elderName === UNSET_ELDER_NAME} />
 
           {!stage && <h2 className="settings-heading">Devices and settings</h2>}
           <div className="cg-cols" style={{ marginTop: 0 }} hidden={stage}>
