@@ -1,20 +1,58 @@
+# ── Dependencies and build output
 node_modules/
 .next/
 out/
+dist/
+build/
+coverage/
 *.tsbuildinfo
 next-env.d.ts
+
+# ── Secrets: never commit real keys, tokens, phone numbers or tunnel links
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+links*.txt
+*-links.txt
+
+# ── Test and tool output
 playwright-report/
 test-results/
 blob-report/
-coverage/
 npm-debug.log*
-.DS_Store
-
-# Generated voice audition samples
+yarn-debug.log*
+yarn-error.log*
+*.log
+docs/phase-reports/screens-*/
 voice-audition/
 
-# generated screenshots (e2e writes here)
-docs/phase-reports/screens-*/
+# ── Media: recordings and rendered videos stay out of Git (the demo is on YouTube)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.wav
+!tests/fixtures/*.wav
+*.bundle
+
+# ── OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/
+
+# ── Local-only working material (agent instructions, tooling, archived notes, scratch)
+.claude/
+CLAUDE.md
+skills-lock.json
+setup-skills.sh
+_private/
+scratch/
+tmp/
+.vercel/

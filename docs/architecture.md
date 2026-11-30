@@ -1,6 +1,6 @@
 # AVoiceAway architecture
 
-The source of truth for scope and safety is `CLAUDE.md`. This file describes what is built and how it behaves.
+Scope and safety rules are summarised in the README (Privacy and emergency limits). This file describes what is built and how it behaves.
 
 ## Shape
 - **One app, one database.** A Next.js 15 App Router app (TypeScript, Tailwind 4) on the Node runtime, with PostgreSQL 17.
