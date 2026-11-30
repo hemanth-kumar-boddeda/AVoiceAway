@@ -18,7 +18,7 @@ test("experience: three synchronized panels from an empty synthetic household", 
   await expect(family.locator("body")).toContainText(/private|family|elder/i);
 
   // Care Intelligence starts empty: nothing predefined, nothing lit.
-  await expect(page.getByTestId("care-profile")).toContainText("waiting");
+  await expect(page.getByTestId("care-profile")).toContainText("Language chosen");
   await expect(page.getByTestId("care-sharing")).toContainText("Private to the elder");
   await expect(page.getByTestId("stage-record")).toHaveAttribute("data-lit", "false");
 
@@ -30,7 +30,7 @@ test("experience: three synchronized panels from an empty synthetic household", 
   // Presenter restart creates a new household: panels remount, still empty.
   await page.getByTestId("xp-restart").click();
   await expect(page.getByTestId("frame-elder")).toBeVisible();
-  await expect(page.getByTestId("care-profile")).toContainText("waiting");
+  await expect(page.getByTestId("care-profile")).toContainText("Language chosen");
 });
 
 test("experience: a caregiver session cannot read the care feed", async ({ page, request }) => {

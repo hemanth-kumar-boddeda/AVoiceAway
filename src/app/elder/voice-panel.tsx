@@ -450,7 +450,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
   }
 
   const status = {
-    idle: micAvailable ? w.statusIdle : `${w.voiceNeeds} (${missing.join(" and ")})`,
+    idle: micAvailable ? <><span className="st-long">{w.statusIdle}</span><span className="st-short">{w.statusIdleShort}</span></> : `${w.voiceNeeds} (${missing.join(" and ")})`,
     listening: heard ? w.statusHeard : w.statusListening,
     thinking: w.statusThinking,
     speaking: w.statusSpeaking,

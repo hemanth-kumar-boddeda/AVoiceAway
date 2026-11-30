@@ -157,7 +157,7 @@ export function CaregiverDashboard({ elderName }: { elderName: string }) {
 
       {gate === "consent" && (
         <p className="rounded-2xl border border-stone-300 surface-bg p-5" data-testid="consent-pending">
-          Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.
+          <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short"><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</span>
         </p>
       )}
       {gate === "signed_out" && (

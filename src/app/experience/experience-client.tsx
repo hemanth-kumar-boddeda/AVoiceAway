@@ -14,9 +14,9 @@ const STAGES: { id: Stage; label: string; hint: string }[] = [
 ];
 const ZERO: Record<Stage, number> = { listen: 0, understand: 0, confirm: 0, record: 0, connect: 0, respond: 0 };
 
-const PHONE_W = 390;
+const PHONE_W = 430;
 const PHONE_H = 800;
-const BEZEL = 9;
+const BEZEL = 4;
 const FULL_W = PHONE_W + BEZEL * 2;
 const FULL_H = PHONE_H + BEZEL * 2;
 
@@ -55,6 +55,7 @@ export function ExperienceClient() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [counts, setCounts] = useState<Record<Stage, number>>(ZERO);
+  const [phase, setPhase] = useState({ setup: 0, care: 0 });
   const [pulse, setPulse] = useState({ left: 0, right: 0 });
   const [sound, setSound] = useState(false);
   const [clean, setClean] = useState(false);
@@ -69,9 +70,9 @@ export function ExperienceClient() {
   // Phones scale to fit the window; below the minimum scale the page scrolls instead of shrinking text further.
   useLayoutEffect(() => {
     const fit = () => {
-      const h = window.innerHeight - (top.current?.offsetHeight ?? 90) - (bottom.current?.offsetHeight ?? 110) - 80;
-      const wFit = (window.innerWidth - 48 - 2 * 56) / (3 * FULL_W);
-      const s = Math.max(0.56, Math.min(1, h / (FULL_H + 44), wFit));
+      const h = window.innerHeight - (top.current?.offsetHeight ?? 90) - (bottom.current?.offsetHeight ?? 110) - 30;
+      const wFit = (window.innerWidth - 32 - 2 * 30 - 230) / (3 * FULL_W);
+      const s = Math.max(0.5, Math.min(1.3, h / (FULL_H + 34), wFit));
       document.documentElement.style.setProperty("--xp-s", s.toFixed(3));
     };
     fit();
@@ -102,6 +103,8 @@ export function ExperienceClient() {
       setFeed(data);
       lastId.current = data.lastId;
       if (!data.items.length) return;
+      // Events while the elder is still being set up are setup; everything after that is care.
+      setPhase((p) => (data.profile.onboarded ? { ...p, care: p.care + data.items.length } : { ...p, setup: p.setup + data.items.length }));
       setItems((cur) => [...cur, ...data.items].slice(-80));
       setCounts((cur) => {
         const next = { ...cur };
@@ -161,6 +164,7 @@ export function ExperienceClient() {
     setItems([]);
     setFeed(null);
     setCounts(ZERO);
+    setPhase({ setup: 0, care: 0 });
     setPulse({ left: 0, right: 0 });
     setEpoch((e) => e + 1);
     setStarted(true);
@@ -183,7 +187,7 @@ export function ExperienceClient() {
         </div>
         <div className="xp-head">
           <h1>One voice. A connected family.</h1>
-          <p>Speak naturally and watch care happen in real time.</p>
+          <p>They talk. We understand. Families stay connected.</p>
         </div>
         {!clean && (
           <div className="xp-controls" role="group" aria-label="Presenter controls">
@@ -214,7 +218,7 @@ export function ExperienceClient() {
           </Phone>
           <Link lit={Boolean(feed?.sharing)} pulse={pulse.right} />
           <Phone label="The Family" tag="Private until the elder agrees">
-            <iframe key={`f${epoch}`} title="Family phone" src="/caregiver" width={PHONE_W} height={PHONE_H} data-testid="frame-family" />
+            <iframe key={`f${epoch}`} title="Family phone" src="/caregiver?stage=1" width={PHONE_W} height={PHONE_H} data-testid="frame-family" />
           </Phone>
         </div>
       )}
@@ -230,7 +234,7 @@ export function ExperienceClient() {
             </li>
           ))}
         </ol>
-        <p>Each stage lights only when it really happens. Self-reports are never shown as verified.</p>
+        <p>Setup {phase.setup} · Care {phase.care}. Each stage lights only when it really happens. Self-reports are never shown as verified.</p>
       </footer>
     </main>
   );

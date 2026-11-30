@@ -1363,3 +1363,54 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .xp::after{content:"Presenter camera";position:fixed;right:16px;bottom:14px;width:232px;height:130px;border:1.5px dashed rgb(43 16 48/.3);border-radius:14px;display:grid;place-items:end center;padding-bottom:6px;font:600 .72rem var(--sans);color:rgb(43 16 48/.45);pointer-events:none}
 .xp[data-clean="true"]::after{display:none}
 @media (max-width:900px){.xp-loop{padding-right:0}.xp::after{display:none}}
+
+/* ---- Recording stage (?stage=1): short text, nothing administrative ---- */
+.st-short{display:none}
+[data-stage="1"] .st-long,.app[data-stage="1"] .st-long{display:none}
+[data-stage="1"] .st-short,.app[data-stage="1"] .st-short{display:inline}
+.app[data-stage="1"] .greet-sub,.app[data-stage="1"] .rule-note,.app[data-stage="1"] .demo-note{display:none}
+.page-wide[data-stage="1"] [data-testid="dashboard-note"],.page-wide[data-stage="1"] [data-testid="download-report"],.page-wide[data-stage="1"] [data-testid="assistant-note"],.page-wide[data-stage="1"] [data-testid="reminder-disclosure"],.page-wide[data-stage="1"] [data-testid="phone-details"],.page-wide[data-stage="1"] [aria-label="Choose a day"],.page-wide[data-stage="1"] [data-testid="last-conversation"],.page-wide[data-stage="1"] [data-testid="alerts-panel"]:has([data-testid="no-alerts"]){display:none}
+.page-wide[data-stage="1"] [data-testid="consent-pending"]{border:0;background:linear-gradient(170deg,#efe8fb,#fff7e8);border-radius:28px;padding:34px 24px;font:500 1.15rem/1.4 var(--serif);text-align:left}
+.page-wide[data-stage="1"] [data-testid="consent-pending"] b{display:block;font:800 1.7rem/1.1 var(--serif);margin-bottom:8px;letter-spacing:-.02em}
+.page-wide[data-stage="1"] .group-title{font:700 .8rem var(--sans);text-transform:none;letter-spacing:.02em}
+.page-wide[data-stage="1"] .page-title{font:800 2.4rem/1 var(--serif);letter-spacing:-.025em}
+.page-wide[data-stage="1"] .cg-cols{display:flex;flex-direction:column;gap:18px}
+.page-wide[data-stage="1"] [data-testid="wellness-list"] li:nth-child(n+5){display:none}
+.page-wide[data-stage="1"]{padding-top:16px;padding-bottom:12px}
+
+/* ---- Stage polish: bigger screens, thin frames, deep-plum Care Intelligence ---- */
+.xp{gap:6px;padding:10px 20px 8px}
+.xp-bezel{padding:4px;border-radius:34px}
+.xp-screen{border-radius:30px}
+.xp-link{width:30px;margin-top:-30px}
+.xp-caption{font-size:.82rem}.xp-caption span{display:none}
+.xp-head h1{font-size:clamp(1.5rem,2.4vw,2.3rem);letter-spacing:-.02em}
+.xp-head p{font-size:clamp(.9rem,1.15vw,1.1rem)}
+.xp-top{min-height:0}
+.ci{--f1:#5a2d72;background:radial-gradient(120% 55% at 50% 0%,var(--f1) 0%,transparent 70%),linear-gradient(180deg,#2c1238 0%,#1d0b27 100%);color:#fbf5ea;padding:22px 20px 12px}
+.ci[data-tone="listen"],.ci[data-tone="understand"]{--f1:#5b3a9b}
+.ci[data-tone="confirm"]{--f1:#8a5a1f}
+.ci[data-tone="record"]{--f1:#2e7a5a}
+.ci[data-tone="connect"]{--f1:#2f5d9a}
+.ci[data-tone="alert"]{--f1:#a8342c}
+.ci-head p,.ci-line small,.ci-line em,.xp-note,.ci-stream li{color:#cdbdf2}
+.ci .xp-live{color:#bdeccf}
+.ci-now p{color:#fffaf0;font-size:1.85rem}
+.ci-now p[data-empty="true"]{color:#a893c4}
+.ci-line{border-top-color:rgb(255 255 255/.14)}
+.ci-n{color:#a893c4}
+.ci-line[data-filled="true"] .ci-n{color:#fffaf0}
+.ci-line[data-filled="false"]{opacity:.42}
+.ci-val{color:#fffaf0}
+.ci-meds{color:#bdeccf}.ci-meds span{color:#cdbdf2}
+.ci-ledger{gap:7px}
+.xp-stage{margin-right:230px}
+@media (max-width:900px){.xp-stage{margin-right:0}}
+/* Family phone on the stage: the verification card fits without scrolling (the name is already the headline of the card). */
+.page-wide[data-stage="1"] #drafts-heading{display:none}
+.page-wide[data-stage="1"] .vc-card{padding:16px;gap:8px}
+.page-wide[data-stage="1"] .vc-card label:has(input[maxlength="60"]){display:none}
+.page-wide[data-stage="1"] .vc-med{font-size:1.75rem}
+.page-wide[data-stage="1"] .vc-card .field{min-height:44px;padding:6px 14px}
+.page-wide[data-stage="1"] .vc-card fieldset{gap:6px 12px}
+.page-wide[data-stage="1"] .vc-card .btn-primary{min-height:50px}

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { UNSET_ELDER_NAME } from "@/server/demo";
 import { listDevices } from "@/server/auth/sessions";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
@@ -16,7 +17,8 @@ import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton 
 
 export const dynamic = "force-dynamic";
 
-export default async function CaregiverPage() {
+export default async function CaregiverPage({ searchParams }: { searchParams: Promise<{ stage?: string }> }) {
+  const stage = (await searchParams).stage === "1"; // the recording stage: no pairing, settings, invitations or administrative text
   const user = await currentUser("caregiver");
   if (!user) redirect("/");
   if (user.role !== "caregiver") redirect("/elder");
@@ -29,15 +31,15 @@ export default async function CaregiverPage() {
 
   return (
     <>
-      <DemoStrip />
-      <div className="page-wide">
+      {!stage && <DemoStrip />}
+      <div className="page-wide" data-stage={stage ? "1" : undefined}>
         <header className="mb-5 flex items-center justify-between gap-3">
           <span className="wordmark">AVoiceAway</span>
-          <p className="eyebrow">Caregiver · {user.displayName}</p>
+          {!stage && <p className="eyebrow">Caregiver · {user.displayName}</p>}
         </header>
 
-        <h1 className="page-title">{overview.elderName}</h1>
-        {overview.isSyntheticDemo && (
+        <h1 className="page-title">{stage ? (overview.elderName === UNSET_ELDER_NAME ? "The family day" : `${overview.elderName}’s day`) : overview.elderName}</h1>
+        {overview.isSyntheticDemo && !stage && (
           <p className="eyebrow mt-1">
             {overview.name} · expires {overview.expiresAt?.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
           </p>
@@ -48,12 +50,12 @@ export default async function CaregiverPage() {
 
           <DraftsPanel drafts={drafts} elderName={overview.elderName} />
 
-          {shared && <CompletePanel contacts={contacts} elderName={overview.elderName} />}
+          {shared && !stage && <CompletePanel contacts={contacts} elderName={overview.elderName} />}
 
           <CaregiverDashboard elderName={overview.elderName} />
 
-          <h2 className="settings-heading">Devices and settings</h2>
-          <div className="cg-cols" style={{ marginTop: 0 }}>
+          {!stage && <h2 className="settings-heading">Devices and settings</h2>}
+          <div className="cg-cols" style={{ marginTop: 0 }} hidden={stage}>
             <div className="flex flex-col gap-6">
               <section className="flex flex-col gap-3" aria-labelledby="pair-heading">
                 <h2 id="pair-heading" className="text-lg">Add a device</h2>
