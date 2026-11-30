@@ -13,8 +13,6 @@ type Link = "live" | "retrying" | "stale";
 type Gate = null | "consent" | "signed_out";
 
 const SLOT_LABEL: Record<string, string> = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" };
-const KIND_LABEL: Record<WellnessItem["kind"], string> = { symptom: "Symptom", mood: "Mood", meal: "Meal", sleep: "Sleep", activity: "Activity" };
-
 // What the elder said, in the elder's own short words; the lead only says which kind of thing it was. No emotion is ever inferred.
 const KIND_LEAD: Record<WellnessItem["kind"], string> = { symptom: "Mentioned", mood: "In their words", meal: "Had", sleep: "Sleep", activity: "Mentioned" };
 

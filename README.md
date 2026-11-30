@@ -138,8 +138,8 @@ npm run dev
 |---|---|---|
 | Types | `npm run typecheck` | clean |
 | Unit | `npm run test:unit` | 705 / 705 pass |
-| Integration (real Postgres) | `npm run test:integration` | 318 / 319 (one stale message expectation in `speech-budget.test.ts`) |
-| End to end (Playwright) | `npm run build && npx playwright test` | experience and voice-UI suites: 12 / 12 pass |
+| Integration (real Postgres) | `npm run test:integration` | 319 / 319 pass |
+| End to end (Playwright) | `npm run build && npx playwright test` | 54 / 54 pass |
 | Live providers | `npm run test:live` | spends real quota; results in `docs/phase-reports/` |
 
 ## Repository structure
@@ -214,6 +214,10 @@ A 30-day pilot with **30 elders and their consenting caregivers**. These are **t
 - [x] Demo video (2:58, ≤ 2:59): https://youtu.be/2vrjKS6P-3w
 - [x] Live product (optional): https://avoiceaway.onrender.com, verified 30 Nov 2026: real Sarvam voice in Telugu, Tenglish and Hindi, pairing and consent; care APIs refuse visitors without a session (401)
 - [x] PDF pitch deck: [docs/submission/AVoiceAway-pitch-deck.pdf](docs/submission/AVoiceAway-pitch-deck.pdf) (8 pages, text-selectable; source in `docs/submission/deck/`)
+
+## How it was built
+
+Designed, directed and reviewed by Hemanth Kumar. Development was AI-assisted (Claude Code for coding help, Wispr Flow for dictation); every change was reviewed and tested before commit.
 
 ## Licence
 
