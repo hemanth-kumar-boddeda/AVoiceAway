@@ -8,16 +8,20 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 const COOKIE = "avoiceaway_gate";
 
+const TWILIO_CALLBACKS = new Set(["/api/telephony/twiml", "/api/telephony/gather", "/api/telephony/status", "/api/telephony/audio"]);
+
 export function middleware(req: NextRequest) {
   const token = process.env.ACCESS_GATE_TOKEN?.trim();
   if (!token) {
     // Public judge mode (PUBLIC_DEMO=1, set only by scripts/public-demo.mjs): no key, but the operational and telephony routes do not exist
     // for the public. Everything else still needs its own session, and only synthetic households can be created (real ones are forced off).
-    if (process.env.PUBLIC_DEMO === "1" && /^\/api\/(internal|providers|telephony)(\/|$)/.test(req.nextUrl.pathname)) return new NextResponse("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    // Twilio's four callbacks stay reachable so an authorized family call can work on a public deployment: each one refuses an
+    // unsigned or untokened request on its own (403). Every other telephony route stays hidden.
+    if (process.env.PUBLIC_DEMO === "1" && /^\/api\/(internal|providers|telephony)(\/|$)/.test(req.nextUrl.pathname) && !TWILIO_CALLBACKS.has(req.nextUrl.pathname)) return new NextResponse("Not found", { status: 404, headers: { "cache-control": "no-store" } });
     return NextResponse.next();
   }
   // Twilio cannot carry the cookie. These three routes authenticate themselves (per-call HMAC token and/or Twilio signature, 403 otherwise).
-  if (req.nextUrl.pathname === "/api/telephony/twiml" || req.nextUrl.pathname === "/api/telephony/gather" || req.nextUrl.pathname === "/api/telephony/status" || req.nextUrl.pathname === "/api/telephony/audio") return NextResponse.next();
+  if (TWILIO_CALLBACKS.has(req.nextUrl.pathname)) return NextResponse.next();
   if (req.cookies.get(COOKIE)?.value === token) return NextResponse.next();
   if (req.nextUrl.searchParams.get("k") === token) {
     const clean = req.nextUrl.clone();

@@ -11,6 +11,13 @@ const MOMENTS = [
   { time: "9:12 pm", said: "Naaku chala bayam ga undi.", result: "It asks what she needs. If she asks for help, her family is alerted, and it says plainly that it cannot call 112 for her." },
 ];
 
+const HOW = [
+  { title: "Start as the family", body: "Press Start a fresh experience below. You become the caregiver of a private synthetic household that expires in 24 hours." },
+  { title: "Pair the elder's phone", body: "Create an elder code on the caregiver screen. On a phone or a private window, open Pair a phone and enter it." },
+  { title: "Talk, don't type", body: "On the elder screen tap Talk once and speak in Telugu, Hindi, English, Tenglish or Hinglish. Allow the microphone when asked." },
+  { title: "Watch the family view", body: "After the elder says yes to sharing, the caregiver screen updates with what she reported, and any alert she raised." },
+];
+
 export default async function Home() {
   // The landing page must render even when the database is down.
   const user = await currentUser().catch(() => null);
@@ -31,7 +38,8 @@ export default async function Home() {
           </h1>
           <p className="lede mt-5">A voice your mother can simply talk to, and a calm, honest view for the family who lives far away.</p>
           <div className="cta">
-            <a className="btn-primary" href="#judge">Try the demo</a>
+            <a className="btn-primary" href="#judge">Start live experience</a>
+            <Link className="btn-secondary" href="/experience">Try interactive demo</Link>
             <a className="btn-secondary" href="#day">See a day in her life</a>
           </div>
           <p className="eyebrow mt-4">Telugu · Hindi · English · Tenglish · Hinglish. Synthetic demo household, no real health data.</p>
@@ -70,6 +78,24 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="day" id="how" aria-labelledby="how-title">
+        <div className="day-in">
+          <h2 id="how-title">How to use it, in four steps.</h2>
+          <div className="moments">
+            {HOW.map((s, i) => (
+              <div className="moment" key={s.title}>
+                <time>Step {i + 1}</time>
+                <strong className="block text-lg">{s.title}</strong>
+                <p>{s.body}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4">
+            Short on time? <Link className="font-semibold underline" href="/experience">Open the three-phone view</Link>: the elder, Care Intelligence and the family dashboard side by side on one synthetic household.
+          </p>
+        </div>
+      </section>
+
       <section className="judge" id="judge" aria-labelledby="judge-title">
         <div className="judge-box">
           <div>
@@ -86,7 +112,34 @@ export default async function Home() {
         <Link className="btn-secondary" href="/pair" data-testid="pair-link">Pair a phone</Link>
       </section>
 
-      <footer className="fine">Self-reported, never verified. A hackathon prototype, not a medical or emergency service.</footer>
+      <section className="day" id="privacy" aria-labelledby="privacy-title">
+        <div className="day-in">
+          <h2 id="privacy-title">Privacy and terms, in plain words.</h2>
+          <div className="moments">
+            <div className="moment">
+              <time>Privacy</time>
+              <p>Every demo household is synthetic and private to your browser, and expires after 24 hours. The family sees nothing until the elder says yes. No raw audio is stored. Please do not enter real health details.</p>
+            </div>
+            <div className="moment">
+              <time>Terms</time>
+              <p>AVoiceAway is a hackathon prototype, not a medical device or an emergency service. It never diagnoses, never advises a dose and never calls 112. In an emergency, call 112 yourself. Voice use is rate-limited and capped per day.</p>
+            </div>
+            <div className="moment">
+              <time>Open source</time>
+              <p>
+                Code, setup and limits:{" "}
+                <a className="font-semibold underline" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">github.com/hemanth-kumar-boddeda/AVoiceAway</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="fine">
+        Self-reported, never verified. A hackathon prototype, not a medical or emergency service. ·{" "}
+        <a className="underline" href="#privacy">Privacy and terms</a> ·{" "}
+        <a className="underline" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">GitHub</a>
+      </footer>
     </>
   );
 }

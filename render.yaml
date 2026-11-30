@@ -1,0 +1,62 @@
+# Render Blueprint: one Docker web service plus one managed Postgres. HTTPS is provided by Render, so the microphone works.
+# Public judge mode: synthetic households only; operational and provider-check routes return 404. Family calls ring ONLY the numbers in
+# TELEPHONY_AUTHORIZED_NUMBERS (the owner's test phone); Twilio's callbacks authenticate themselves (403 without a valid signature/token).
+# Secrets (sync: false) are typed into the Render dashboard by the owner, never committed.
+services:
+  - type: web
+    name: avoiceaway
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avoiceaway-db
+          property: connectionString
+      - key: PORT
+        value: "3000"
+      - key: PUBLIC_DEMO
+        value: "1"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: TTS_PROVIDER
+        value: sarvam
+      # Family call (press 1 to acknowledge), restricted to authorized test numbers.
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      - key: TELEPHONY_AUTHORIZED_NUMBERS
+        sync: false
+      - key: TELEPHONY_ALLOW_SYNTHETIC
+        value: "1"
+      - key: TWILIO_TWIML_MODE
+        value: url
+      # The https://<name>.onrender.com address, set after the first deploy so Twilio can reach the callbacks.
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Same voices as docker-compose.yml.
+      - key: SARVAM_TTS_PROFILES
+        value: te-IN:female=bulbul:v4-flash/kavitha_te_conversation;te-IN:male=bulbul:v3/shubh;hi-IN:female=bulbul:v4-flash/ritu_hi_conversation;hi-IN:male=bulbul:v4-flash/aayan_hi_conversational;en-IN:female=bulbul:v4-flash/simran_en_conversation;en-IN:male=bulbul:v3/shubh
+      # Hard speech budget for a public URL (counted in Postgres).
+      - key: STT_SECONDS_PER_DAY
+        value: "1800"
+      - key: STT_SECONDS_TOTAL
+        value: "3000"
+      - key: TTS_CHARS_PER_DAY
+        value: "4500"
+      - key: TTS_CHARS_TOTAL
+        value: "8500"
+
+databases:
+  - name: avoiceaway-db
+    plan: free
+    databaseName: avoiceaway
+    user: avoiceaway
+    ipAllowList: []
