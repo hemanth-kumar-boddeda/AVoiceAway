@@ -1,6 +1,6 @@
 # Roadmap
 
-Deadline: 30 Nov 2026, 11:59 PM IST. One submission. Phase gates follow `CLAUDE.md`.
+Deadline: 30 Nov 2026, 11:59 PM IST. One submission. Phase gates are listed below.
 
 | # | Phase | Status |
 |---|---|---|
