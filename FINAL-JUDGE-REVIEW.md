@@ -114,4 +114,16 @@ New and tested by automation only: the access gate now lets Twilio's four self-a
 
 **Not done and not claimed:** a real call to the authorized number; the end-to-end spoken acknowledgement and three-screen update with a real Twilio callback; hands-free correction, interruption and goodbye on a physical phone; persistent memory across paired sessions on a physical phone; a new moment type extracted from stories (the existing wellness labels are re-labelled, not re-extracted, so wedding or missing-granddaughter stories are **not** verified to appear); orb state redesign (unchanged); Design DNA, Genjutsu Cast and GSAP were not used because their provenance was not verified and the existing work did not need them; no recording; no Wispr Flow evidence.
 
+### Update, 30 Nov 2026 late morning IST (commit cdc84c2): stage version 2 and the first tunnel attempts
+**Score still 65.5 / 100.** Still no live evidence.
+
+What happened, honestly:
+- The first telephony tunnel refused to open (my probe sent an empty body and got a 500); fixed. The second opened, was verified from outside (401 without the key; twiml, gather, status and audio each 403 when unauthenticated; one authorized number in the container). It was later closed by its own watchdog because ngrok answered 404 (endpoint offline), so it failed closed, and the link I had given was dead. It was restarted, then closed on purpose because the key had appeared in chat. **Every start makes a new key; any key shown in chat must be treated as burnt.** No call was placed.
+- Moments extraction: real Gemini text calls returned the right notes for lunch, a wedding next Sunday and missing a granddaughter, and nothing for a friend's fever or the weather. Typed text only, not speech.
+- Stage version 2: ivory canvas, three larger screens with thin frames, plum Care Intelligence with a recalled-memory line, family screen titled with the confirmed name and without pairing, settings or admin text, a short localized idle line, Setup and Care counters, bottom-right camera corner clear. Checked by screenshots at 1366x768 and 1920x1080 on a mock-provider build only.
+- **The scheduler end-to-end test failed again in a full run (about 10:00 IST) and passed in the next full run and alone.** Its error text was not captured. It is intermittent in full runs and unexplained. Not fixed.
+- Checks on this commit: 674 unit, 319 integration earlier, 53 end to end (52 passed once, 53 on the rerun).
+
+Not done: the real-voice rehearsal, the Telugu call, press 1, call and speech latency, returning-session greeting, goodbye stopping the microphone, "upcoming plans" as its own section (plans appear only as a short activity note under Little moments), the 2:55 recording, Wispr Flow evidence.
+
 **Submission readiness: NOT READY.** Blockers: video, physical-device acceptance, public repository and license decision, Wispr Flow evidence decision, dashboard fields (video limit, repo rules). Nothing is pushed, deployed or submitted.
