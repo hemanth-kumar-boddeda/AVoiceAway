@@ -40,3 +40,17 @@ test("experience: a caregiver session cannot read the care feed", async ({ page,
   // The standalone request context has no cookies at all.
   expect((await request.get("/api/experience/feed")).status()).toBeGreaterThanOrEqual(401);
 });
+
+test("experience: pairing with an optional name, then the stage opens for her", async ({ page }) => {
+  await page.route("**/api/voice/tts**", (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: Buffer.alloc(44) }));
+  await page.goto("/experience");
+  await expect(page.getByTestId("pair-go")).toBeDisabled(); // no code yet
+  await page.getByTestId("pair-name").fill("Ratnam");
+  await page.getByTestId("pair-make").click();
+  await expect(page.getByTestId("pair-code")).toBeVisible();
+  const code = ((await page.getByTestId("pair-code").textContent()) ?? "").trim();
+  await page.getByTestId("pair-input").fill(code);
+  await page.getByTestId("pair-go").click();
+  await expect(page.getByTestId("frame-elder")).toBeVisible();
+  await expect(page.frameLocator('[data-testid="frame-family"]').locator("body")).toContainText("Ratnam");
+});

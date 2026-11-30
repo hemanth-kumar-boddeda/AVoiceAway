@@ -8,6 +8,11 @@ const URGENT: [string, string][] = [
   // chest
   ["నాకు చాటీలో చాలా నొప్పిగా ఉంది", "chest"], // Phase 7: Sarvam misheard ఛాతీ as చాటీ in a live run
   ["I have chest pain", "chest"],
+  ["I have heart pain", "chest"],
+  ["dil mein dard ho raha hai", "chest"],
+  ["నా కుటుంబానికి తెలియజేయండి, నాకు సహాయం కావాలి", "help_request"],
+  ["please tell my family, I need help", "help_request"],
+  ["मेरे परिवार को बताओ, मुझे मदद चाहिए", "help_request"],
   ["there is a pain in my chest and it is spreading", "chest"],
   ["my chest hurts a lot", "chest"],
   ["my chest feels very tight", "chest"],

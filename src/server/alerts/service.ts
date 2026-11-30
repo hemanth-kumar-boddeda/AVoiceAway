@@ -21,7 +21,8 @@ import { E164, callTwiml, mapStatus, twimlToken, type Channel, type Telephony } 
  */
 export const POLICY = {
   /** First phone call to one caregiver if nobody has acknowledged. */
-  callAfterMs: 2 * 60_000,
+  // DEMO_CALL_AFTER_MS shortens the wait for a supervised recording only (minimum 3 s); unset, the product waits 2 minutes.
+  callAfterMs: Math.max(3_000, Number(process.env.DEMO_CALL_AFTER_MS) || 2 * 60_000),
   /** Calls to every caregiver who has not answered. */
   allCallAfterMs: 5 * 60_000,
   /** After this with no acknowledgement the alert is recorded as unreached. */

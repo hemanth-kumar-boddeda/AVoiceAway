@@ -19,6 +19,7 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
   {
     kind: "chest",
     patterns: [
+      /heart\s*(pain|hurts?|aching)|pain\s+in\s+(my\s+|the\s+)?heart|(?<![a-z])dil\s*(lo|me|mein|mai)?\s*(dard|noppi)/iu,
       /chest\s*(pain|tight|tightness|pressure|hurts?|heavy|discomfort|burning)/iu,
       /(pain|pressure|tightness|discomfort)\s*(in|on|around)\s*(my\s*|the\s*)?chest/iu,
       /chest\s*(feels?|is)\s*(very\s*|so\s*|really\s*)?(tight|heavy|painful)/iu,
@@ -167,8 +168,16 @@ function firstUnnegatedMatch(clause: string, pattern: Pattern): boolean {
   return !NEGATION.test(before) && !NEGATION.test(after);
 }
 
+// Asking for the family to be told while needing help, with no symptom named. Checked on the whole message because a comma splits the two halves into separate clauses.
+const FAMILY_HELP: RegExp[] = [
+/(?=.*(family|son|daughter|children))(?=.*(tell|inform|alert|notify|call|contact|batao|bulao|chepandi|teliyajeyandi))(?=.*(help|urgent|emergency|madad))/iu,
+/(?=.*కుటుంబ)(?=.*(తెలియజేయ|తెలుపు|చెప్ప|కాల్|ఫోన్))(?=.*(సహాయం|సాయం))/u,
+/(?=.*परिवार)(?=.*(बताओ|बताइए|बताएं|बुलाओ|बुलाइए|फोन|कॉल))(?=.*(मदद|सहायता))/u,
+];
+
 export function detectUrgent(text: string): UrgentResult {
   const normalised = text.normalize("NFC").toLowerCase().replace(/[’‘`]/g, "'");
+  if (!NEGATION.test(normalised) && !NOT_NOW_OR_NOT_ME.test(normalised) && FAMILY_HELP.some((re) => re.test(normalised))) return { urgent: true, kind: "help_request" };
   const clauses = normalised.split(CLAUSE_BREAK).map((c) => c.replace(LASTED_UNTIL_NOW, " "));
   for (const [i, clause] of clauses.entries()) {
     if (!clause || NOT_NOW_OR_NOT_ME.test(clause)) continue;

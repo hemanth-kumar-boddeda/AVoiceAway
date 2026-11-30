@@ -56,6 +56,8 @@ services:
       STT_SECONDS_PER_DAY: ${STT_SECONDS_PER_DAY:-1800}
       STT_SECONDS_TOTAL: ${STT_SECONDS_TOTAL:-3000}
       TTS_CHARS_PER_DAY: ${TTS_CHARS_PER_DAY:-4500}
+      DEMO_CALL_AFTER_MS: ${DEMO_CALL_AFTER_MS:-}
+      DEMO_TICK_MS: ${DEMO_TICK_MS:-}
       TTS_CHARS_TOTAL: ${TTS_CHARS_TOTAL:-8500}
       DAILY_VOICE_TURN_CAP: ${DAILY_VOICE_TURN_CAP:-}
       # Phone alerts (Twilio). Empty = texts and calls are recorded as "not sent: not set up", never faked.

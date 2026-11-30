@@ -329,7 +329,7 @@ ${replyDirective(language)}` }],
         if (medPlan?.outcome.kind === "confirmation_needed" && medPlan.reply && wellPlan?.outcome.kind === "noted") {
           const [m, wl] = [medPlan, wellPlan];
           carePlan = {
-            reply: { ...m.reply!, text: wl.appendNote ? `${m.reply!.text} ${wl.appendNote}` : m.reply!.text },
+            reply: { ...m.reply!, text: wl.appendNote ? `${m.reply!.text} ${phrases.alsoNoted(careCtx.language)}` : m.reply!.text },
             outcome: { kind: "confirmation_needed", detail: { ...m.outcome.detail, alsoNoted: wl.outcome.detail?.kinds } },
             apply: async (tx, c) => {
               await wl.apply?.(tx, c);

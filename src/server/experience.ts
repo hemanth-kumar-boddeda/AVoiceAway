@@ -94,7 +94,8 @@ export async function experienceFeed(actor: SessionUser, afterId: number) {
     items: rows.flatMap(describeEvent),
     lastId: rows.length ? rows[rows.length - 1].id : afterId,
     profile: {
-      name: elder.preferredName ?? (elder.displayName === UNSET_ELDER_NAME ? null : elder.displayName),
+      // Only a name she said herself counts as confirmed by her; a name typed by the family while pairing is not shown here.
+      name: elder.preferredName ?? (elder.voiceOnboarding || elder.displayName === UNSET_ELDER_NAME ? null : elder.displayName),
       age: elder.ageYears,
       language: LANGUAGE[elder.preferredLanguage] ?? null,
       voice: elder.companionVoice,
@@ -112,15 +113,28 @@ export async function experienceFeed(actor: SessionUser, afterId: number) {
 
 /** Presenter start: a fresh, empty synthetic household with a caregiver session and an elder session (two separate sessions). */
 export async function startExperience(label: string) {
+  const { caregiverToken, code } = await startPairing(label);
+  return { caregiverToken, elderToken: await finishPairing(code, label) };
+}
+
+/** First half, shown on the family side: a fresh synthetic household and a one-time code for the elder's phone. */
+export async function startPairing(label: string) {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: `${label} (family panel)`, kind: "fresh" });
   const caregiver = (await resolveSession(demo.token))!;
   const { code } = await createInvite(caregiver, "elder");
-  const elder = await redeemInvite({ code, deviceLabel: `${label} (elder panel)` });
   // Only when the owner authorized a demonstration number (TELEPHONY_AUTHORIZED_NUMBERS), the family phone of this synthetic household is that number.
   const authorized = (process.env.TELEPHONY_AUTHORIZED_NUMBERS ?? "").split(",")[0]?.trim();
   if (authorized) await getDb().update(schema.users).set({ phone: authorized }).where(eq(schema.users.id, caregiver.userId));
+  return { caregiverToken: demo.token, code };
+}
+
+/** Second half, on the elder's phone: enter the code, and optionally the name the family typed. Returns the elder session token. */
+export async function finishPairing(code: string, label: string, displayName?: string) {
+  const elder = await redeemInvite({ code, deviceLabel: `${label} (elder panel)` });
   // The recording stage uses the short setup: language, name and age, then the consent question. Everything else stays available later.
+  // The elder user already exists (unnamed); a name typed by the family is stored on it, and without one she says it by voice.
+  const name = displayName?.trim().slice(0, 60);
   const elderUser = await resolveSession(elder.token);
-  if (elderUser) await getDb().update(schema.users).set({ voiceOnboarding: { step: "language", draft: { fast: true } } }).where(eq(schema.users.id, elderUser.userId));
-  return { caregiverToken: demo.token, elderToken: elder.token };
+  if (elderUser) await getDb().update(schema.users).set({ voiceOnboarding: { step: "language", draft: { fast: true } }, ...(name ? { displayName: name } : {}) }).where(eq(schema.users.id, elderUser.userId));
+  return elder.token;
 }

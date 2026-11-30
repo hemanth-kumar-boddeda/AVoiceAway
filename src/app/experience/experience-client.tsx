@@ -81,6 +81,9 @@ export function ExperienceClient() {
   const [clean, setClean] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pairName, setPairName] = useState(""); // optional: the family types her name; if empty she says it by voice
+  const [pairCode, setPairCode] = useState<string | null>(null); // the one-time code shown on the family side
+  const [codeIn, setCodeIn] = useState(""); // typed on the elder's phone
   const lastId = useRef(0);
   const audio = useRef<AudioContext | null>(null);
   const soundRef = useRef(false);
@@ -205,13 +208,39 @@ export function ExperienceClient() {
     const res = await fetch("/api/experience/start", { method: "POST" }).catch(() => null);
     setBusy(false);
     if (!res?.ok) return setError("Could not start. Try again in a moment.");
+    begin();
+  }
+
+  function begin() {
     lastId.current = 0;
     setItems([]);
     setFeed(null);
     setCounts(ZERO);
     setPulse({ left: 0, right: 0 });
+    setPairCode(null);
+    setCodeIn("");
     setEpoch((e) => e + 1);
     setStarted(true);
+  }
+
+  // Step 1, family side: a fresh household and a one-time code. Step 2, elder side: type the code to pair her phone.
+  async function makeCode() {
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/experience/pair-start", { method: "POST" }).catch(() => null);
+    setBusy(false);
+    const json = res?.ok ? ((await res.json().catch(() => null)) as { code?: string } | null) : null;
+    if (!json?.code) return setError("Could not create a code. Try again in a moment.");
+    setPairCode(json.code);
+  }
+
+  async function pairPhone() {
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/experience/pair", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: codeIn, name: pairName.trim() || undefined }) }).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) return setError("That code did not work. Check it and try again.");
+    begin();
   }
 
   async function toggleSound() {
@@ -251,9 +280,25 @@ export function ExperienceClient() {
       {!started ? (
         <div className="xp-start">
           <div>
-            <h2>Start with an empty household</h2>
-            <p>One tap creates a private synthetic household with a separate elder phone and family phone. Nothing is filled in. Use fictional names only.</p>
-            <button type="button" className="xp-go" onClick={() => void start()} disabled={busy || started === null} data-testid="xp-start">Start the live experience</button>
+            <h2>Pair her phone, then talk</h2>
+            <p>The family creates a one-time code. Her phone enters it. Nothing is filled in until she speaks. Use fictional names only.</p>
+            <div className="xp-pair">
+              <div className="xp-pair-card" aria-label="Family side">
+                <h3>1. The family</h3>
+                <label>Her name (optional)<input value={pairName} maxLength={60} onChange={(e) => setPairName(e.target.value)} data-testid="pair-name" /></label>
+                {pairCode ? (
+                  <p className="xp-code" data-testid="pair-code" aria-live="polite">{pairCode}</p>
+                ) : (
+                  <button type="button" className="xp-go" onClick={() => void makeCode()} disabled={busy || started === null} data-testid="pair-make">Create pairing code</button>
+                )}
+              </div>
+              <div className="xp-pair-card" aria-label="Elder side">
+                <h3>2. Her phone</h3>
+                <label>Pairing code<input value={codeIn} maxLength={32} onChange={(e) => setCodeIn(e.target.value)} disabled={!pairCode} autoComplete="off" data-testid="pair-input" /></label>
+                <button type="button" className="xp-go" onClick={() => void pairPhone()} disabled={busy || !pairCode || !codeIn.trim()} data-testid="pair-go">Pair her phone</button>
+              </div>
+            </div>
+            <button type="button" className="xp-quiet" onClick={() => void start()} disabled={busy || started === null} data-testid="xp-start">Skip pairing: start the live experience</button>
             {error && <p role="alert" className="xp-error">{error}</p>}
           </div>
         </div>
