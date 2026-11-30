@@ -18,6 +18,17 @@ export function ServiceStatus() {
       <ul className="mt-3 flex flex-col gap-2">
         {PROVIDERS.map((p) => {
           const s = providers[p.key];
+          // Once one conversation provider is in use, the unconfigured alternative is not a problem: do not show it as an error.
+          if ((p.key === "anthropic" || p.key === "gemini") && llm.provider && llm.provider !== p.key && !s.configured) return null;
+          // ElevenLabs is optional (Sarvam speaks without it).
+          if (p.key === "elevenlabs" && !s.configured) {
+            return (
+              <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{p.name}</span>
+                <span className="chip">optional, not used</span>
+              </li>
+            );
+          }
           return (
             <li key={p.key} data-testid={`provider-${p.key}`} className="flex flex-wrap items-center justify-between gap-2">
               <span>
