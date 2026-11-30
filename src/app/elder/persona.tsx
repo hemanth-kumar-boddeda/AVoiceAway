@@ -33,8 +33,8 @@ export function Persona() {
   return (
     <div className="persona" data-testid="persona" aria-label={p.age != null ? `${p.name}, ${p.age} years` : p.name}>
       <span key={p.name} className="persona-name" aria-hidden="true">
-        {Array.from(p.name).map((ch, i) => (
-          <span key={i} style={{ animationDelay: `${i * 45}ms` }}>{ch === " " ? " " : ch}</span>
+        {Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(p.name), (g) => g.segment).map((ch, i) => (
+          <span key={i} style={{ animationDelay: `${Math.min(i, 14) * 45}ms` }}>{ch === " " ? " " : ch}</span>
         ))}
       </span>
       {p.age != null && (

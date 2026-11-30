@@ -1441,3 +1441,13 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
   .xp-loop small{font-size:.8rem}
   .xp-loop>p{text-align:left;margin-top:18px;font-size:.78rem;line-height:1.4}
 }
+
+/* Indic names and captions in the stage view: right font, cluster-safe, sized to fit, and never behind the buttons. */
+.app[data-stage="1"] .persona-name{font-family:var(--serif),var(--font-telugu),var(--font-devanagari),"Nirmala UI",sans-serif;font-size:clamp(1.5rem,6.2vw,2.1rem);line-height:1.35;letter-spacing:0;text-wrap:balance}
+.app[data-stage="1"] .persona-name:lang(te),.app[data-stage="1"] .persona-name:lang(hi){letter-spacing:0;line-height:1.5}
+.app[data-stage="1"] .center{overflow:hidden;justify-content:flex-start;padding-bottom:.4rem}
+.app[data-stage="1"] .center:has([data-testid="reply"]) .orb-stage{width:7rem}
+.app[data-stage="1"] .center:has([data-testid="reply"]) .wavebars,.app[data-stage="1"] .center:has([data-testid="reply"]) .ex-said{display:none}
+.app[data-stage="1"] .exchange [data-testid="reply"]{font-family:var(--sans),var(--font-telugu),var(--font-devanagari),"Nirmala UI",sans-serif;font-weight:650;font-size:1.2rem;line-height:1.5;letter-spacing:0}
+.app[data-stage="1"] .center:has([data-testid="reply"]) .exchange [data-testid="reply"]{font-size:clamp(1.1rem,4.6vw,1.35rem);line-height:1.55}
+.app[data-stage="1"] .talkwrap{position:relative;z-index:1;background:inherit}
