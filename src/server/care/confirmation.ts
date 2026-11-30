@@ -11,6 +11,7 @@ const YES = new Set(
     "avunu", "avunandi", "avnu", "aunu", "sare", "sarenandi", "alage", "alaage", "raayandi", "rayandi", "raasukondi", "rasukondi", "correct", "karekt", "oo",
     "haan", "haa", "haanji", "ji", "bilkul", "theek", "thik", "hai", "sahi", "likh", "lo", "do", "dijiye", "kijiye", "likhiye", "likho",
     "हाँ", "हां", "हाँजी", "हांजी", "जी", "बिल्कुल", "ठीक", "है", "सही", "लिख", "लो", "दो", "दीजिए", "लिखिए", "लिखो", "कीजिए",
+    "యెస్", "యస్", "ఆ", "హా", "హాఁ", "aa", "ayya", "అయ్యా", "हा", "यस", "ओके", "ओके",
     "andi", "sir", "madam", "amma", "ji", "please",
   ].map(norm),
 );
@@ -20,12 +21,12 @@ const NO = new Set(
     "కాదు", "వద్దు", "లేదు", "వద్దండి", "కాదండి", "లేదండి", "తప్పు", "వద్దులే",
     "kaadu", "kadu", "kaadandi", "vaddu", "vadu", "vaddandi", "ledu", "ledhu", "ledandi", "thappu",
     "nahi", "nahin", "nahi", "naa", "na", "mat", "galat", "rehne", "do", "chhodo", "chodo", "band",
-    "नहीं", "नही", "ना", "मत", "गलत", "रहने", "दो", "छोड़ो", "छोड़", "बंद",
+    "नहीं", "नही", "ना", "मत", "गलत", "रहने", "दो", "छोड़ो", "छोड़", "बंद", "नो", "नॉ", "నో", "నోనో", "చాహియే", "chahiye", "चाहिए", "no no", "nahi",
     "andi", "sir", "madam", "amma", "ji", "please",
   ].map(norm),
 );
 // Words that only appear on one side. A word in both sets (like "do", "ji") is neutral.
-const FILLER = new Set(["hai", "है", "lo", "लो", "दो", "dijiye", "दीजिए", "kijiye", "कीजिए", "andi", "sir", "madam", "amma", "ji", "please", "do", "it", "t", "don", "not", "mind", "go", "ahead"].map(norm));
+const FILLER = new Set(["hai", "है", "lo", "लो", "दो", "dijiye", "दीजिए", "kijiye", "कीजिए", "andi", "sir", "madam", "amma", "ji", "जी", "please", "do", "it", "t", "don", "not", "mind", "go", "ahead", "thanks", "thank", "you", "that", "is", "its", "so", "bhi", "भी", "chahiye", "चाहिए", "చాహియే"].map(norm));
 const decisive = (set: Set<string>, other: Set<string>) => (w: string) => set.has(w) && !other.has(w) && !FILLER.has(w);
 const yesWord = decisive(YES, NO);
 const noWord = decisive(NO, YES);
@@ -35,7 +36,7 @@ export function detectConfirmation(text: string): "yes" | "no" | null {
   const t = norm(text);
   const words = t ? t.split(" ") : [];
   if (words.length === 0 || words.length > 5) return null;
-  if (!words.every((w) => YES.has(w) || NO.has(w))) return null; // an unknown word: hedge, detail, or a different subject
+  if (!words.every((w) => YES.has(w) || NO.has(w) || FILLER.has(w))) return null; // an unknown word: hedge, detail, or a different subject
   const y = words.some(yesWord);
   const n = words.some(noWord);
   return y && !n ? "yes" : n && !y ? "no" : null;

@@ -69,7 +69,6 @@ export function ExperienceClient() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [counts, setCounts] = useState<Record<Stage, number>>(ZERO);
-  const [phase, setPhase] = useState({ setup: 0, care: 0 });
   const [pulse, setPulse] = useState({ left: 0, right: 0 });
   const [sound, setSound] = useState(false);
   const [clean, setClean] = useState(false);
@@ -118,8 +117,6 @@ export function ExperienceClient() {
       setFeed(data);
       lastId.current = data.lastId;
       if (!data.items.length) return;
-      // Events while the elder is still being set up are setup; everything after that is care.
-      setPhase((p) => (data.profile.onboarded ? { ...p, care: p.care + data.items.length } : { ...p, setup: p.setup + data.items.length }));
       setItems((cur) => [...cur, ...data.items].slice(-80));
       setCounts((cur) => {
         const next = { ...cur };
@@ -205,7 +202,6 @@ export function ExperienceClient() {
     setItems([]);
     setFeed(null);
     setCounts(ZERO);
-    setPhase({ setup: 0, care: 0 });
     setPulse({ left: 0, right: 0 });
     setEpoch((e) => e + 1);
     setStarted(true);
@@ -271,11 +267,11 @@ export function ExperienceClient() {
               <span key={counts[s.id]} className="xp-node" data-flash={counts[s.id] > 0}>{i + 1}</span>
               <b>{s.label}</b>
               <small>{s.hint}</small>
-              {counts[s.id] > 0 && <em>{counts[s.id]}</em>}
+              
             </li>
           ))}
         </ol>
-        <p>Setup {phase.setup} · Care {phase.care}. Each stage lights only when it really happens. Self-reports are never shown as verified.</p>
+        <p>Each stage lights only when it really happens. Self-reports are never shown as verified.</p>
       </footer>
     </main>
   );

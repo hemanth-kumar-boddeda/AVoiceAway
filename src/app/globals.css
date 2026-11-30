@@ -1463,3 +1463,16 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .ci-x{font-weight:700;color:#cdbdf2}
 /* One medicine task at a time in frame: while the elder's heard medicine is waiting to be checked, that card is the add-medicine path. */
 .page-wide:has([data-testid="med-draft"]) [data-testid="complete-panel"][data-stage="1"]{display:none}
+
+/* Family screen before consent (recording view): what will appear, in three short lines, instead of empty space. */
+.st-block{display:none}
+[data-stage="1"] .st-block,.app[data-stage="1"] .st-block{display:grid}
+.fam-preview{list-style:none;margin:.6rem 0 0;padding:0;gap:.7rem}
+.fam-preview li{background:#eef3e8;border:1px solid #c9d8bf;border-radius:18px;padding:.85rem 1rem;font-size:.95rem;line-height:1.4;color:var(--ink)}
+.fam-preview b{display:block;font:700 1.05rem/1.2 var(--serif);margin-bottom:.15rem}
+
+/* Stage: the orb stays large while she is answered; the reply size follows its length so nothing is clipped. */
+.app[data-stage="1"] .center:has([data-testid="reply"]) .orb-stage { width: 8.5rem; }
+.app[data-stage="1"] [data-testid="reply"][data-len="s"] { font-size: 1.75rem; line-height: 1.3; }
+.app[data-stage="1"] [data-testid="reply"][data-len="m"] { font-size: 1.45rem; line-height: 1.35; }
+.app[data-stage="1"] [data-testid="reply"][data-len="l"] { font-size: 1.15rem; line-height: 1.4; }

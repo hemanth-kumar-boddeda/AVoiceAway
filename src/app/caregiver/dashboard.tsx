@@ -155,10 +155,16 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
         </p>
       )}
 
-      {gate === "consent" && (
+      {gate === "consent" && (<>
         <p className="rounded-2xl border border-stone-300 surface-bg p-5" data-testid="consent-pending">
           <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short">{unnamed ? <><b>Their voice comes first.</b> Their day will appear here once they choose to share it.</> : <><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</>}</span>
         </p>
+        <ul className="st-block fam-preview" aria-label="What will appear here">
+          <li><b>Little moments</b> What they choose to share about their day.</li>
+          <li><b>Medicines</b> What they say they took. Reported, never verified until you check.</li>
+          <li><b>Alerts</b> When they ask for their family, it appears here first.</li>
+        </ul>
+      </>
       )}
       {gate === "signed_out" && (
         <p role="alert" className="rounded-2xl border border-stone-300 surface-bg p-5" data-testid="signed-out">

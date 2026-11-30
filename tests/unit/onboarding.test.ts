@@ -101,4 +101,9 @@ describe("spoken onboarding", () => {
       expect(promptFor("meds_slot", l, { med: "Telma" })).toContain("Telma");
     }
   });
+  it("demonstration setup goes from age straight to the sharing question", () => {
+    const r = step({ step: "age", draft: { fast: true } }, "72");
+    expect(r.next?.step).toBe("sharing");
+    expect(step({ step: "age" }, "72").next?.step).toBe("address");
+  });
 });

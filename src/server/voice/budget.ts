@@ -39,11 +39,11 @@ export function wavSeconds(wav: Uint8Array): number {
   return Math.max(1, Math.ceil(Math.max(0, wav.length - 44) / 32_000));
 }
 
-const RESTING = "Voice is resting for now to keep costs under control. You can still type to AVoiceAway, and Call 112 is always available.";
-const exhausted = (what: string) => new AppError(429, "speech_budget", `${RESTING} (${what} limit reached)`);
+const RESTING = "Voice is resting to save credit; replies are shown as text. Call 112 is always available.";
+const exhausted = () => new AppError(429, "speech_budget", RESTING);
 
 /** Charges the daily and the 30-day budget together, all or nothing: a refused call spends neither. */
-async function charge(kind: "stt" | "tts", amount: number, day: number, total: number, what: string) {
+async function charge(kind: "stt" | "tts", amount: number, day: number, total: number) {
   const { allowed } = await spendBudgets(
     [
       { key: `speech:${kind}:day`, limit: day, windowSeconds: DAY },
@@ -51,11 +51,11 @@ async function charge(kind: "stt" | "tts", amount: number, day: number, total: n
     ],
     amount,
   );
-  if (!allowed) throw exhausted(what);
+  if (!allowed) throw exhausted();
 }
 
-export const chargeStt = (seconds: number, b = budgetFromEnv()) => charge("stt", seconds, b.sttSecondsPerDay, b.sttSecondsTotal, "listening");
-export const chargeTts = (chars: number, b = budgetFromEnv()) => charge("tts", chars, b.ttsCharsPerDay, b.ttsCharsTotal, "speaking");
+export const chargeStt = (seconds: number, b = budgetFromEnv()) => charge("stt", seconds, b.sttSecondsPerDay, b.sttSecondsTotal);
+export const chargeTts = (chars: number, b = budgetFromEnv()) => charge("tts", chars, b.ttsCharsPerDay, b.ttsCharsTotal);
 
 /** Wraps real providers so no code path can reach them without being charged. */
 export function budgetedStt(inner: SttProvider, b?: SpeechBudget): SttProvider {

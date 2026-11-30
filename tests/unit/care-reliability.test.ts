@@ -5,8 +5,8 @@ import { looksLikeWellnessNote } from "@/server/care/wellness";
 import { languageFromRomanized } from "@/server/voice/language";
 
 describe("natural confirmations, and nothing hedged counts", () => {
-  it.each(["avunu andi", "అవును రాయండి", "అవునండి సరే", "haan theek hai", "ji haan likh lo", "haan ji", "हाँ जी लिख लो", "okay please", "yes please", "sure", "correct", "అలాగే"])("yes: %s", (t) => expect(detectConfirmation(t)).toBe("yes"));
-  it.each(["no", "kaadu andi", "వద్దు", "nahi nahi", "नहीं ना", "nahi hai", "no no", "never mind", "లేదండి"])("no: %s", (t) => expect(detectConfirmation(t)).toBe("no"));
+  it.each(["avunu andi", "అవును రాయండి", "అవునండి సరే", "haan theek hai", "ji haan likh lo", "haan ji", "हाँ जी लिख लो", "okay please", "yes please", "sure", "correct", "అలాగే", "అవును సరే", "ఆ అవును", "ok", "okay yes", "जी हाँ", "हाँ ठीक है", "बिल्कुल सही", "yes thanks", "that is right", "yes please do it"])("yes: %s", (t) => expect(detectConfirmation(t)).toBe("yes"));
+  it.each(["no", "kaadu andi", "వద్దు", "nahi nahi", "नहीं ना", "nahi hai", "no no", "never mind", "లేదండి", "vaddu", "ledu", "kadu", "నో", "नहीं चाहिए", "no thanks", "जी नहीं", "नहीं नहीं", "that is wrong", "no please"])("no: %s", (t) => expect(detectConfirmation(t)).toBe("no"));
   it.each(["yes but also the sugar tablet", "maybe", "I think so", "avunu kaadu", "theek hai nahi", "ha ha ha", "yes no", "okay and what about tonight", "haan lekin kal", "ఏమో", "శాయంత్రం", "", "ok sir what time is it"])("not a confirmation: %s", (t) => expect(detectConfirmation(t)).toBeNull());
 });
 

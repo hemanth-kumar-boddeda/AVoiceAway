@@ -15,3 +15,6 @@ npm-debug.log*
 
 # Generated voice audition samples
 voice-audition/
+
+# generated screenshots (e2e writes here)
+docs/phase-reports/screens-*/

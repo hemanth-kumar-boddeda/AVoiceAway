@@ -119,5 +119,8 @@ export async function startExperience(label: string) {
   // Only when the owner authorized a demonstration number (TELEPHONY_AUTHORIZED_NUMBERS), the family phone of this synthetic household is that number.
   const authorized = (process.env.TELEPHONY_AUTHORIZED_NUMBERS ?? "").split(",")[0]?.trim();
   if (authorized) await getDb().update(schema.users).set({ phone: authorized }).where(eq(schema.users.id, caregiver.userId));
+  // The recording stage uses the short setup: language, name and age, then the consent question. Everything else stays available later.
+  const elderUser = await resolveSession(elder.token);
+  if (elderUser) await getDb().update(schema.users).set({ voiceOnboarding: { step: "language", draft: { fast: true } } }).where(eq(schema.users.id, elderUser.userId));
   return { caregiverToken: demo.token, elderToken: elder.token };
 }

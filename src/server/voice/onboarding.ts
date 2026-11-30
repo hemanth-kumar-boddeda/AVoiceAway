@@ -27,7 +27,7 @@ export type ObStep =
   | "meds" | "meds_slot" | "meds_more"
   | "people" | "people_confirm" | "interest" | "interest_confirm" | "routine" | "routine_confirm"
   | "family" | "sharing";
-export type ObDraft = { name?: string; med?: string; relation?: string; person?: string; text?: string; consent?: boolean };
+export type ObDraft = { name?: string; med?: string; relation?: string; person?: string; text?: string; consent?: boolean; fast?: boolean };
 export type ObState = { step: ObStep; draft?: ObDraft };
 
 const T = (l: VoiceLanguage, te: string, hi: string, en: string) => (l === "te-IN" ? te : l === "hi-IN" ? hi : en);
@@ -237,7 +237,9 @@ function rawStep({ actor, language, transcript, state, voice }: ObContext): Step
     await tx.update(schema.users).set(patch).where(eq(schema.users.id, actor.userId));
   };
   // Keep what was already learned in this setup (for example that memory consent was given), and add the new facts.
-  const go = (step: ObStep, draft?: ObDraft): ObState => ({ step, draft: { ...(state.draft?.consent ? { consent: true } : {}), ...draft } });
+  // Demonstration setup (draft.fast, set only for the three-panel experience): language, name and age, then straight to the sharing question.
+  const afterAge: ObStep = state.draft?.fast ? "sharing" : "address";
+  const go = (step: ObStep, draft?: ObDraft): ObState => ({ step, draft: { ...(state.draft?.consent ? { consent: true } : {}), ...(state.draft?.fast ? { fast: true } : {}), ...draft } });
   const consent = Boolean(state.draft?.consent);
 
   switch (state.step) {
@@ -268,10 +270,10 @@ function rawStep({ actor, language, transcript, state, voice }: ObContext): Step
       return { text: T(l, "సరే, మీ పేరు మళ్ళీ చెప్పండి.", "ठीक है, अपना नाम फिर से बताइए।", "All right, please tell me your name again."), next: go("name") };
     }
     case "age": {
-      if (skip) return { text: `${T(l, "సరే, చెప్పక్కర్లేదు.", "ठीक है, ज़रूरी नहीं।", "That's fine, no need.")} ${promptFor("address", l)}`, next: go("address") };
+      if (skip) return { text: `${T(l, "సరే, చెప్పక్కర్లేదు.", "ठीक है, ज़रूरी नहीं।", "That's fine, no need.")} ${promptFor(afterAge, l)}`, next: go(afterAge) };
       const age = extractAge(say);
       if (!age) return { text: T(l, "వయసు అంకెల్లో చెప్పండి, లేదా “వద్దు” అనండి.", "उम्र अंकों में बताइए, या “छोड़ो” कहिए।", "Please say your age as a number, or say skip."), next: state };
-      return { text: `${T(l, "సరే, నోట్ చేసుకున్నాను.", "ठीक है, मैंने लिख लिया।", "Thank you, I've noted it.")} ${promptFor("address", l)}`, next: go("address"), apply: set({ ageYears: age }) };
+      return { text: `${T(l, "సరే, నోట్ చేసుకున్నాను.", "ठीक है, मैंने लिख लिया।", "Thank you, I've noted it.")} ${promptFor(afterAge, l)}`, next: go(afterAge), apply: set({ ageYears: age }) };
     }
     case "address": {
       const a = skip ? "respectful" : extractAddress(say);

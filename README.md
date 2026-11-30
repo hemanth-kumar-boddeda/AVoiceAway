@@ -2,7 +2,7 @@
 
 A voice-first care companion prototype for elderly Indians living independently, with a family caregiver view. Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2, Everyday access track).
 
-> **Status (30 Nov 2026):** Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic households**. No real elder has used it; checks with real people are open. 1,037 automated checks passed on 1 Dec 2026 (665 unit, 319 integration, 53 end to end). See [FINAL-ACCEPTANCE.md](FINAL-ACCEPTANCE.md) for what is verified by real interaction versus tests only, and [FINAL-JUDGE-REVIEW.md](FINAL-JUDGE-REVIEW.md) for an independent self-assessment including weaknesses. [Limits and disclosures](docs/gitbook/limitations.md).
+> **Status (30 Nov 2026):** Voice, care records, family dashboard, alerts and the UI work end to end on **synthetic households**. No real elder has used it; checks with real people are open. Automated checks on 30 Nov 2026: 695 unit, 319 integration (last full run earlier in the build), 53 end to end. See [FINAL-ACCEPTANCE.md](FINAL-ACCEPTANCE.md) for what is verified by real interaction versus tests only, and [FINAL-JUDGE-REVIEW.md](FINAL-JUDGE-REVIEW.md) for an independent self-assessment including weaknesses. [Limits and disclosures](docs/gitbook/limitations.md).
 
 ## For judges (two minutes)
 1. `docker compose up --build`, open http://localhost:3000. It starts with **no API keys** and no telephony.
@@ -14,10 +14,13 @@ A voice-first care companion prototype for elderly Indians living independently,
 
 **Disclosures.** Phone text messages are not available on our trial Twilio account (a family *call* with press-1 acknowledgement was verified once). Nothing is deployed. Intent accuracy was 85.7% on 35 synthetic utterances, below our own 90% pilot target. Not a medical device; call 112 in an emergency.
 
-## Quick start (Docker)
+## Quick start (Docker, three commands)
 ```bash
+git clone <this repository> && cd saathi-voice-care
 docker compose up --build
+# then open http://localhost:3000
 ```
+Optional before judging: `node scripts/preflight.mjs` prints a read-only readiness report (no secrets).
 Open http://localhost:3000. No API keys are needed. The status panel shows `SARVAM_API_KEY not set` and `ANTHROPIC_API_KEY not set`.
 
 1. Choose **Start a fresh experience** (an empty synthetic household, no predefined names) or the sample family. Households expire after 24 h.
