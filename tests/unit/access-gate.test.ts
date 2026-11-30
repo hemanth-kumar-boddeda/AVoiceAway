@@ -25,6 +25,20 @@ describe("temporary tunnel access gate", () => {
     expect(tunnel.headers.get("set-cookie")).toMatch(/Secure/i);
     expect(res.headers.get("set-cookie")).toMatch(/avoiceaway_gate=s3cret.*HttpOnly/i);
   });
+  it("public demo mode: opens the stage and care APIs to sessions, but hides operational, provider-check and telephony routes", () => {
+    process.env.PUBLIC_DEMO = "1";
+    try {
+      expect(middleware(req("http://x.test/experience")).status).toBe(200);
+      expect(middleware(req("http://x.test/api/voice/turn")).status).toBe(200);
+      expect(middleware(req("http://x.test/api/proactive")).status).toBe(200); // medicine reminders
+      for (const p of ["/api/internal/tick", "/api/providers/verify", "/api/telephony/twiml"]) expect(middleware(req(`http://x.test${p}`)).status).toBe(404);
+      // A gate token, if set, still wins and still blocks everything.
+      process.env.ACCESS_GATE_TOKEN = "s3cret";
+      expect(middleware(req("http://x.test/experience")).status).toBe(401);
+    } finally {
+      delete process.env.PUBLIC_DEMO;
+    }
+  });
   it("lets a request with the cookie through", () => {
     process.env.ACCESS_GATE_TOKEN = "s3cret";
     expect(middleware(req("http://x.test/api/voice/turn", "avoiceaway_gate=s3cret")).status).toBe(200);

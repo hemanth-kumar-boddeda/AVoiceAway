@@ -59,6 +59,35 @@ export function requireConfigured(needs: ("sarvam" | "llm")[], env: Env = proces
   }
 }
 
+/**
+ * The first engine speaks; if it refuses (its own credit guard), times out or fails, the second engine speaks the same words, so
+ * a reply is never silent while a working voice exists. A cancelled request is not retried. If both fail, the real error stands.
+ */
+export function withTtsFallback(primary: TtsProvider, fallback: TtsProvider): TtsProvider {
+  const recoverable = (e: unknown) => e instanceof ProviderError && e.kind !== "aborted";
+  const speak: TtsProvider["speak"] = async (text, lang, opts) => {
+    try {
+      return await primary.speak(text, lang, opts);
+    } catch (e) {
+      if (!recoverable(e)) throw e;
+      console.warn("[tts] first voice engine failed, using the fallback:", (e as ProviderError).kind);
+      return fallback.speak(text, lang, opts);
+    }
+  };
+  const stream: NonNullable<TtsProvider["stream"]> = async (text, lang, opts) => {
+    try {
+      if (primary.stream) return await primary.stream(text, lang, opts);
+    } catch (e) {
+      if (!recoverable(e)) throw e;
+      console.warn("[tts] first voice engine failed, using the fallback:", (e as ProviderError).kind);
+    }
+    if (fallback.stream) return fallback.stream(text, lang, opts);
+    const { audio, contentType } = await fallback.speak(text, lang, opts);
+    return { body: new Blob([audio as BlobPart]).stream(), contentType };
+  };
+  return { speak, stream };
+}
+
 /** Never throws: an unset key yields providers whose calls fail with a not_configured ProviderError. */
 export function getProviders(env: Env = process.env): VoiceProviders {
   const sarvamKey = env.SARVAM_API_KEY?.trim();
@@ -79,7 +108,18 @@ export function getProviders(env: Env = process.env): VoiceProviders {
   const ttsChoice = selectTts(env);
   const dailyCredits = ranged(env.ELEVENLABS_DAILY_CREDITS, 1, 1_000_000) ?? 600;
   const totalCredits = ranged(env.ELEVENLABS_TOTAL_CREDITS, 1, 10_000_000) ?? 2500;
-  const tts: TtsProvider = ttsChoice.provider === "elevenlabs"
+  const sarvamTts = () =>
+    createSarvamTts({
+      apiKey: sarvamKey!,
+      model: env.SARVAM_TTS_MODEL?.trim() || undefined,
+      speaker: env.SARVAM_TTS_SPEAKER?.trim() || undefined,
+      speakers: perLanguage,
+      maleSpeakers,
+      profiles: parseTtsProfiles(env.SARVAM_TTS_PROFILES),
+      pace: ranged(env.SARVAM_TTS_PACE, 0.5, 2),
+      temperature: ranged(env.SARVAM_TTS_TEMPERATURE, 0.01, 1),
+    });
+  const primaryTts: TtsProvider = ttsChoice.provider === "elevenlabs"
     ? createElevenLabsTts({
         apiKey: env.ELEVENLABS_API_KEY!.trim(),
         voiceId: env.ELEVENLABS_VOICE_ID?.trim() || undefined,
@@ -90,17 +130,10 @@ export function getProviders(env: Env = process.env): VoiceProviders {
         charge: async (credits) => (await consumeRateLimit("tts:eleven:day", dailyCredits, 86_400, credits)).allowed && (await consumeRateLimit("tts:eleven:total", totalCredits, 30 * 86_400, credits)).allowed,
       })
     : ttsChoice.provider === "sarvam" && sarvamKey
-    ? createSarvamTts({
-        apiKey: sarvamKey,
-        model: env.SARVAM_TTS_MODEL?.trim() || undefined,
-        speaker: env.SARVAM_TTS_SPEAKER?.trim() || undefined,
-        speakers: perLanguage,
-        maleSpeakers,
-        profiles: parseTtsProfiles(env.SARVAM_TTS_PROFILES),
-        pace: ranged(env.SARVAM_TTS_PACE, 0.5, 2),
-        temperature: ranged(env.SARVAM_TTS_TEMPERATURE, 0.01, 1),
-      })
+    ? sarvamTts()
     : { speak: async () => { throw new ProviderError(env.TTS_PROVIDER?.trim().toLowerCase() === "sarvam" ? "sarvam" : "elevenlabs", "not_configured", ttsChoice.problem ?? "No voice engine is configured"); } };
+  // ElevenLabs with a Sarvam key also present: Sarvam speaks whenever ElevenLabs refuses or fails (still charged to the speech budget below).
+  const tts = ttsChoice.provider === "elevenlabs" && sarvamKey ? withTtsFallback(primaryTts, sarvamTts()) : primaryTts;
 
   const llm = selectLlm(env);
   let chat: ChatProvider;

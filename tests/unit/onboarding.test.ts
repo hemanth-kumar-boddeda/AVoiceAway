@@ -49,6 +49,28 @@ describe("spoken onboarding", () => {
     expect(yes.apply).toBeDefined();
   });
 
+  it("never loops on the name: a polite yes, a yes with the name, or the same name again all keep it; a no or a new name are handled once", () => {
+    const pending: ObState = { step: "name_confirm", draft: { name: "రత్నం", fast: true } };
+    for (const said of ["అవును అండి.", "అవును, రత్నం.", "అవును రత్నం గారు.", "రత్నం.", "నా పేరు రత్నం.", "రత్నం అండి.", "అవ్ను.", "Avunu andi", "हाँ जी।"]) {
+      const r = step(pending, said, "te-IN");
+      expect(r.next, said).toMatchObject({ step: "age", draft: { fast: true } });
+      expect(r.apply, said).toBeDefined();
+    }
+    // A no asks for the name again; it never keeps the pending one.
+    for (const said of ["కాదు.", "కాదండి.", "No."]) {
+      const r = step(pending, said, "te-IN");
+      expect(r.next, said).toMatchObject({ step: "name" });
+      expect(r.apply, said).toBeUndefined();
+    }
+    // A different name is a correction: confirmed once, and confirming that one moves on.
+    const corrected = step(pending, "కాదు, నా పేరు లక్ష్మి.", "te-IN");
+    expect(corrected.next).toMatchObject({ step: "name_confirm", draft: { name: "లక్ష్మి" } });
+    expect(step(corrected.next!, "అవును.", "te-IN").next).toMatchObject({ step: "age" });
+    // The same yes delivered twice (a retried request) does not re-ask for the name: the second one lands on the age question.
+    const first = step(pending, "అవును.", "te-IN");
+    expect(step(first.next!, "అవును.", "te-IN").next).toMatchObject({ step: "age" });
+  });
+
   it("lets age be skipped and never stores it unless a number was said", () => {
     const skipped = step({ step: "age" }, "skip");
     expect(skipped.next).toMatchObject({ step: "address" });

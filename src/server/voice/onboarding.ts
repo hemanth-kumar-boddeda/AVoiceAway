@@ -46,7 +46,9 @@ const SLOTS: [string, RegExp][] = [
   ["night", /night|bedtime|raat|ratri|రాత్రి|रात/iu],
 ];
 
-const NAME_LEAD = /^(?:my name is|my name'?s|i am|i'?m|this is|call me|you can call me|it'?s|na peru|naa peru|mera naam|नमस्ते,?\s*)\s+|^(?:నా పేరు|నేను|నన్ను)\s+|^(?:मेरा नाम|मैं|मुझे)\s+/iu;
+// A yes at the start of an answer ("అవును, రత్నం", "yes it's Ravi"), with what follows still to be read.
+const AFFIRM_LEAD = /^\s*(?:అవును|అవునండి|అవ్ను|ఔను|హా|yes|yeah|avunu|haan|ha|हाँ|हां|जी हाँ|जी हां)(?=[\s,.!।]|$)[\s,.!।]*(?:అండి|గారు|ji|जी)?[\s,.!।]*/iu;
+const NAME_LEAD =/^(?:my name is|my name'?s|i am|i'?m|this is|call me|you can call me|it'?s|na peru|naa peru|mera naam|नमस्ते,?\s*)\s+|^(?:నా పేరు|నేను|నన్ను)\s+|^(?:मेरा नाम|मैं|मुझे)\s+/iu;
 const NAME_TAIL = /\s+(?:garu|gaaru|ji|amma|అని పిలవండి|అండి|గారు|है|हूँ|हूं|कहिए|बुलाइए|says?|please)\.?$/iu;
 
 /** The name a person says, or null if it does not look like one. Always read back and confirmed before it is kept. */
@@ -261,11 +263,19 @@ function rawStep({ actor, language, transcript, state, voice }: ObContext): Step
       return { text: promptFor("name_confirm", l, { name }), next: go("name_confirm", { name }) };
     }
     case "name_confirm": {
-      if (yn === "yes") {
-        const name = state.draft?.name ?? "";
+      const pending = state.draft?.name ?? "";
+      // Elders answer "is your name Ratnam?" with "yes, Ratnam" or simply say the name again. Both mean yes: re-asking about the
+      // same name is what looped. Only a plain no, or a different name (a correction, asked once), does not keep it.
+      const samePending = (n: string | null) => Boolean(n && pending && n.toLowerCase() === pending.toLowerCase());
+      const afterYes = AFFIRM_LEAD.test(say) ? say.replace(AFFIRM_LEAD, "").trim() : null;
+      const yes = yn === "yes" || samePending(extractName(say)) || (afterYes !== null && (afterYes === "" || samePending(extractName(afterYes))));
+      if (yes && pending) {
+        const name = pending;
         return { text: `${T(l, `బాగుంది, ${name}.`, `अच्छा, ${name}।`, `Lovely, ${name}.`)} ${promptFor("age", l)}`, next: go("age"), apply: set({ preferredName: name, displayName: name }) };
       }
-      const other = yn === "no" ? null : extractName(say);
+      // "No, my name is Lakshmi": the no is dropped and the corrected name is read back once.
+      const corrected = say.replace(/^\s*(?:కాదు|కాదండి|no|nahi|nahin|नहीं)(?=[\s,.!।]|$)[\s,.!।]*(?:అండి|ji|जी)?[\s,.!।]*/iu, "").trim();
+      const other = corrected !== say.trim() ? (corrected ? extractName(corrected) : null) : yn === "no" ? null : extractName(say);
       if (other) return { text: promptFor("name_confirm", l, { name: other }), next: go("name_confirm", { name: other }) };
       return { text: T(l, "సరే, మీ పేరు మళ్ళీ చెప్పండి.", "ठीक है, अपना नाम फिर से बताइए।", "All right, please tell me your name again."), next: go("name") };
     }

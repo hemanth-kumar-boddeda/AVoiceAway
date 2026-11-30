@@ -278,29 +278,40 @@ export function ExperienceClient() {
       </header>
 
       {!started ? (
-        <div className="xp-start">
-          <div>
-            <h2>Pair her phone, then talk</h2>
-            <p>The family creates a one-time code. Her phone enters it. Nothing is filled in until she speaks. Use fictional names only.</p>
-            <div className="xp-pair">
-              <div className="xp-pair-card" aria-label="Family side">
-                <h3>1. The family</h3>
-                <label>Her name (optional)<input value={pairName} maxLength={60} onChange={(e) => setPairName(e.target.value)} data-testid="pair-name" /></label>
-                {pairCode ? (
-                  <p className="xp-code" data-testid="pair-code" aria-live="polite">{pairCode}</p>
-                ) : (
-                  <button type="button" className="xp-go" onClick={() => void makeCode()} disabled={busy || started === null} data-testid="pair-make">Create pairing code</button>
-                )}
-              </div>
-              <div className="xp-pair-card" aria-label="Elder side">
-                <h3>2. Her phone</h3>
-                <label>Pairing code<input value={codeIn} maxLength={32} onChange={(e) => setCodeIn(e.target.value)} disabled={!pairCode} autoComplete="off" data-testid="pair-input" /></label>
-                <button type="button" className="xp-go" onClick={() => void pairPhone()} disabled={busy || !pairCode || !codeIn.trim()} data-testid="pair-go">Pair her phone</button>
-              </div>
+        // Pairing happens inside the same three screens the demo uses: the family phone creates the code, her phone enters it, then both turn into the demo.
+        <div className="xp-stage" data-testid="xp-pairing">
+          <Phone label="The Elder" tag="Her phone: enters the code">
+            <div className="xp-ps">
+              <span className="xp-ps-brand">AVoiceAway</span>
+              <h2>Pair this phone</h2>
+              <p>Enter the one-time code the family created on their phone.</p>
+              <label>Pairing code<input value={codeIn} maxLength={32} onChange={(e) => setCodeIn(e.target.value)} disabled={!pairCode} autoComplete="off" data-testid="pair-input" /></label>
+              <button type="button" className="xp-go" onClick={() => void pairPhone()} disabled={busy || !pairCode || !codeIn.trim()} data-testid="pair-go">Pair her phone</button>
+              <button type="button" className="xp-quiet" onClick={() => void start()} disabled={busy || started === null} data-testid="xp-start">Skip pairing: start the live experience</button>
+              {error && <p role="alert" className="xp-error">{error}</p>}
             </div>
-            <button type="button" className="xp-quiet" onClick={() => void start()} disabled={busy || started === null} data-testid="xp-start">Skip pairing: start the live experience</button>
-            {error && <p role="alert" className="xp-error">{error}</p>}
-          </div>
+          </Phone>
+          <Link lit={false} pulse={0} />
+          <Phone label="Care Intelligence" tag="What the system really did" wide>
+            <CarePanel feed={null} items={[]} />
+          </Phone>
+          <Link lit={false} pulse={0} />
+          <Phone label="The Family" tag="The family phone creates the code">
+            <div className="xp-ps">
+              <span className="xp-ps-brand">AVoiceAway</span>
+              <h2>Pair her phone</h2>
+              <p>Add her name if you like, then create a one-time code for her phone.</p>
+              <label>Her name (optional)<input value={pairName} maxLength={60} onChange={(e) => setPairName(e.target.value)} data-testid="pair-name" /></label>
+              {pairCode ? (
+                <>
+                  <p className="xp-code" data-testid="pair-code" aria-live="polite">{pairCode}</p>
+                  <p className="xp-ps-hint">Enter this code on her phone.</p>
+                </>
+              ) : (
+                <button type="button" className="xp-go" onClick={() => void makeCode()} disabled={busy || started === null} data-testid="pair-make">Create pairing code</button>
+              )}
+            </div>
+          </Phone>
         </div>
       ) : (
         <div className="xp-stage">

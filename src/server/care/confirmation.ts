@@ -11,7 +11,7 @@ const YES = new Set(
     "avunu", "avunandi", "avnu", "aunu", "sare", "sarenandi", "alage", "alaage", "raayandi", "rayandi", "raasukondi", "rasukondi", "correct", "karekt", "oo",
     "haan", "haa", "haanji", "ji", "bilkul", "theek", "thik", "hai", "sahi", "likh", "lo", "do", "dijiye", "kijiye", "likhiye", "likho",
     "हाँ", "हां", "हाँजी", "हांजी", "जी", "बिल्कुल", "ठीक", "है", "सही", "लिख", "लो", "दो", "दीजिए", "लिखिए", "लिखो", "कीजिए",
-    "యెస్", "యస్", "ఆ", "హా", "హాఁ", "aa", "ayya", "అయ్యా", "हा", "यस", "ओके", "ओके",
+    "అవ్ను", "యెస్", "యస్", "ఆ", "హా", "హాఁ", "aa", "ayya", "అయ్యా", "हा", "यस", "ओके", "ओके",
     "andi", "sir", "madam", "amma", "ji", "please",
   ].map(norm),
 );
@@ -26,7 +26,7 @@ const NO = new Set(
   ].map(norm),
 );
 // Words that only appear on one side. A word in both sets (like "do", "ji") is neutral.
-const FILLER = new Set(["hai", "है", "lo", "लो", "दो", "dijiye", "दीजिए", "kijiye", "कीजिए", "andi", "sir", "madam", "amma", "ji", "जी", "please", "do", "it", "t", "don", "not", "mind", "go", "ahead", "thanks", "thank", "you", "that", "is", "its", "so", "bhi", "भी", "chahiye", "चाहिए", "చాహియే"].map(norm));
+const FILLER = new Set(["hai", "है", "lo", "लो", "दो", "dijiye", "दीजिए", "kijiye", "कीजिए", "andi", "sir", "madam", "amma", "ji", "जी", "please", "do", "it", "t", "don", "not", "mind", "go", "ahead", "thanks", "thank", "you", "that", "is", "its", "so", "bhi", "भी", "chahiye", "चाहिए", "చాహియే", "అండి", "గారు", "అమ్మా", "జీ", "garu", "gaaru"].map(norm));
 const decisive = (set: Set<string>, other: Set<string>) => (w: string) => set.has(w) && !other.has(w) && !FILLER.has(w);
 const yesWord = decisive(YES, NO);
 const noWord = decisive(NO, YES);

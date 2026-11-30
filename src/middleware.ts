@@ -10,7 +10,12 @@ const COOKIE = "avoiceaway_gate";
 
 export function middleware(req: NextRequest) {
   const token = process.env.ACCESS_GATE_TOKEN?.trim();
-  if (!token) return NextResponse.next();
+  if (!token) {
+    // Public judge mode (PUBLIC_DEMO=1, set only by scripts/public-demo.mjs): no key, but the operational and telephony routes do not exist
+    // for the public. Everything else still needs its own session, and only synthetic households can be created (real ones are forced off).
+    if (process.env.PUBLIC_DEMO === "1" && /^\/api\/(internal|providers|telephony)(\/|$)/.test(req.nextUrl.pathname)) return new NextResponse("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    return NextResponse.next();
+  }
   // Twilio cannot carry the cookie. These three routes authenticate themselves (per-call HMAC token and/or Twilio signature, 403 otherwise).
   if (req.nextUrl.pathname === "/api/telephony/twiml" || req.nextUrl.pathname === "/api/telephony/gather" || req.nextUrl.pathname === "/api/telephony/status" || req.nextUrl.pathname === "/api/telephony/audio") return NextResponse.next();
   if (req.cookies.get(COOKIE)?.value === token) return NextResponse.next();

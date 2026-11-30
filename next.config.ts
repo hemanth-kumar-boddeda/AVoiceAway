@@ -16,7 +16,9 @@ const nextConfig: NextConfig = {
           // Same-origin only: the /experience presentation embeds the elder and caregiver screens, nothing else may frame this app.
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "same-origin" },
-          { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=()" },
+          // Camera and microphone are delegable so a screen recorder's webcam bubble (a browser-extension frame) can show the presenter.
+          // The app itself never uses the camera; nothing third-party is embedded, and X-Frame-Options still stops others framing us.
+          { key: "Permissions-Policy", value: "microphone=*, camera=*, geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },

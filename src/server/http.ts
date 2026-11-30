@@ -64,7 +64,8 @@ export function route<C>(handler: (req: NextRequest, ctx: C) => Promise<Response
     } catch (err) {
       if (err instanceof AppError) return apiError(err.status, err.code, err.message);
       if (err instanceof ProviderError) {
-        const mapped = { not_configured: [503, "provider_not_configured"], rejected: [502, "provider_rejected"], unavailable: [502, "provider_unavailable"], timeout: [504, "provider_timeout"], aborted: [499, "cancelled"] } as const;
+        // 503, not 502 or 504: tunnels and CDNs (Cloudflare) replace a 502/504 body with their own page, which hid the real reason.
+        const mapped = { not_configured: [503, "provider_not_configured"], rejected: [503, "provider_rejected"], unavailable: [503, "provider_unavailable"], timeout: [503, "provider_timeout"], aborted: [499, "cancelled"] } as const;
         const [status, code] = mapped[err.kind];
         return apiError(status, code, err.message);
       }

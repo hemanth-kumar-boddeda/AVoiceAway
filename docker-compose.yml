@@ -74,6 +74,7 @@ services:
       SAATHI_SCHEDULER: ${SAATHI_SCHEDULER:-}
       # Optional access gate for a temporary public tunnel (see docs/phase-reports/phone-test-runbook.md). Empty = off.
       ACCESS_GATE_TOKEN: ${ACCESS_GATE_TOKEN:-}
+      PUBLIC_DEMO: ${PUBLIC_DEMO:-}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     restart: unless-stopped
