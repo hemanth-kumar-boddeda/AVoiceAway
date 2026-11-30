@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from the Saathi repository root using Git Bash on Windows.
+# Run from the AVoiceAway repository root using Git Bash on Windows.
 # Download only; do not execute third-party hooks or skill scripts automatically.
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"

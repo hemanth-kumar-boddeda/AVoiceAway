@@ -487,7 +487,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
                   <p lang={exchange.language} className="mb-3 text-xl">{exchange.transcript}</p>
                 </div>
               )}
-              <p className="exchange-label">{w.saathi}</p>
+              <p className="exchange-label">{w.avoiceaway}</p>
               <p lang={exchange.replyLanguage} className="text-xl font-semibold" data-len={exchange.reply.length > 150 ? "l" : exchange.reply.length > 80 ? "m" : "s"} data-testid="reply">{exchange.reply}</p>
               {exchange.fixedGuidance && <p className="exchange-label mt-1" data-testid="fixed-guidance">{w.fixedGuidance}</p>}
             </>

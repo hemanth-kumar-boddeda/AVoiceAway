@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 import { TEST_DATABASE_URL } from "./tests/integration/test-db";
 
 // LIVE checks: real Sarvam and Gemini/Claude calls using keys from the git-ignored .env.
-// Run with `npm run test:live` (costs a small amount of quota). Uses the disposable saathi_test database.
+// Run with `npm run test:live` (costs a small amount of quota). Uses the disposable avoiceaway_test database.
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {

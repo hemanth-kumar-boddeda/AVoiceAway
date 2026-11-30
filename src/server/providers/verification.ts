@@ -29,7 +29,7 @@ export async function verifyProviders(p: VoiceProviders, llm: LlmName = "anthrop
 
 // In-process only: a restart clears it, so "verified" always means "verified since this server started".
 // Results merge per provider, so checking Gemini does not erase an earlier Anthropic result.
-const cache: { value: Partial<Results> } = ((globalThis as unknown as { saathiVerification?: { value: Partial<Results> } }).saathiVerification ??= { value: {} });
+const cache: { value: Partial<Results> } = ((globalThis as unknown as { avoiceawayVerification?: { value: Partial<Results> } }).avoiceawayVerification ??= { value: {} });
 
 export function recordVerification(results: Results) {
   cache.value = { ...cache.value, ...results };

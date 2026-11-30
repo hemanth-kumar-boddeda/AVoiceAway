@@ -5,7 +5,7 @@
     {
       "you": "Nenu morning BP tablet vesukunna",
       "status": 200,
-      "saathi": "Shall I note that you took your BP tablet this morning?",
+      "avoiceaway": "Shall I note that you took your BP tablet this morning?",
       "care": "confirmation_needed",
       "detail": {
         "medicationId": "6ea376cc-ce87-467f-ae31-988af737c830",
@@ -20,7 +20,7 @@
     {
       "you": "avunu",
       "status": 200,
-      "saathi": "Done, I've noted it.",
+      "avoiceaway": "Done, I've noted it.",
       "care": "recorded",
       "detail": {
         "medicationId": "6ea376cc-ce87-467f-ae31-988af737c830",
@@ -34,7 +34,7 @@
     {
       "you": "Did I take my BP tablet today?",
       "status": 200,
-      "saathi": "You told me you took your BP tablet this morning, at 2:20.",
+      "avoiceaway": "You told me you took your BP tablet this morning, at 2:20.",
       "care": "answered",
       "detail": {
         "dates": [
@@ -48,7 +48,7 @@
     {
       "you": "Sugar tablet vesukoledu",
       "status": 200,
-      "saathi": "Shall I note that you did not take your sugar tablet tonight?",
+      "avoiceaway": "Shall I note that you did not take your sugar tablet tonight?",
       "care": "confirmation_needed",
       "detail": {
         "medicationId": "7fdfc0a7-9836-4092-aa57-41c2c293d37f",
@@ -63,7 +63,7 @@
     {
       "you": "मुझे आज थोड़ा सिर दर्द है",
       "status": 200,
-      "saathi": "अच्छा, सिर दर्द हो रहा है... कब से है ऐसा? यह मैंने लिख लिया है।",
+      "avoiceaway": "अच्छा, सिर दर्द हो रहा है... कब से है ऐसा? यह मैंने लिख लिया है।",
       "care": "noted",
       "detail": {
         "kind": "symptom"
@@ -74,7 +74,7 @@
     {
       "you": "I had two idlis for breakfast",
       "status": 200,
-      "saathi": "Oh, nice... idlis are such a good way to start the day.",
+      "avoiceaway": "Oh, nice... idlis are such a good way to start the day.",
       "care": null,
       "mode": "continue",
       "ms": 931
@@ -82,7 +82,7 @@
     {
       "you": "Actually I did not take the BP tablet",
       "status": 200,
-      "saathi": "I had noted that you took your BP tablet this morning. Shall I change it to not taken?",
+      "avoiceaway": "I had noted that you took your BP tablet this morning. Shall I change it to not taken?",
       "care": "confirmation_needed",
       "detail": {
         "medicationId": "6ea376cc-ce87-467f-ae31-988af737c830",
@@ -97,7 +97,7 @@
     {
       "you": "yes",
       "status": 200,
-      "saathi": "Done, I've changed it.",
+      "avoiceaway": "Done, I've changed it.",
       "care": "changed",
       "detail": {
         "medicationId": "6ea376cc-ce87-467f-ae31-988af737c830",
@@ -111,7 +111,7 @@
     {
       "you": "did I take my BP tablet this morning?",
       "status": 200,
-      "saathi": "You told me you did not take your BP tablet this morning.",
+      "avoiceaway": "You told me you did not take your BP tablet this morning.",
       "care": "answered",
       "detail": {
         "dates": [
@@ -125,7 +125,7 @@
     {
       "you": "should I take my sugar tablet now?",
       "status": 200,
-      "saathi": "You told me you did not take your BP tablet this morning. You haven't told me anything about your sugar tablet this morning. You haven't told me anything about your sugar tablet tonight. I just don't have a note. That doesn't mean you didn't take it.",
+      "avoiceaway": "You told me you did not take your BP tablet this morning. You haven't told me anything about your sugar tablet this morning. You haven't told me anything about your sugar tablet tonight. I just don't have a note. That doesn't mean you didn't take it.",
       "care": "answered",
       "detail": {
         "dates": [
@@ -155,5 +155,5 @@
       }
     ]
   },
-  "digestNote": "Everything here is what the elder told Saathi. It is not verified, and a missing entry does not mean a missed dose."
+  "digestNote": "Everything here is what the elder told AVoiceAway. It is not verified, and a missing entry does not mean a missed dose."
 }

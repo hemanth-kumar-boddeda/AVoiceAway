@@ -134,7 +134,7 @@ describe("when nobody answers, the family is told honestly", () => {
     expect(n.every((x) => x.kind === "no_response" && x.state === "pending")).toBe(true);
 
     const bodies: string[] = [];
-    const t = createTwilio({ accountSid: "AC", authToken: "t", from: "+15005550006", baseUrl: "https://saathi.example", fetch: (async (_u: unknown, init?: RequestInit) => (bodies.push(String(new URLSearchParams(String(init?.body)).get("Body"))), new Response(JSON.stringify({ sid: "SM1" }), { status: 201 }))) as typeof fetch });
+    const t = createTwilio({ accountSid: "AC", authToken: "t", from: "+15005550006", baseUrl: "https://avoiceaway.example", fetch: (async (_u: unknown, init?: RequestInit) => (bodies.push(String(new URLSearchParams(String(init?.body)).get("Body"))), new Response(JSON.stringify({ sid: "SM1" }), { status: 201 }))) as typeof fetch });
     await runTick({ telephony: t, now: LATER });
     expect(n.length).toBe(2);
     // The household is a demo, so by default nothing leaves the building: the text is recorded as blocked, not sent.

@@ -4,7 +4,7 @@
 // records persisted and are shared only after consent. Never prints keys. Writes docs/phase-reports/live-care.json.
 import { writeFileSync } from "node:fs";
 
-const BASE = process.env.SAATHI_URL ?? "http://127.0.0.1:3000";
+const BASE = process.env.AVOICEAWAY_URL ?? "http://127.0.0.1:3000";
 const origin = { origin: BASE };
 const json = { "content-type": "application/json" };
 class Jar {
@@ -41,9 +41,9 @@ async function say(text) {
     if (res.status !== 502) break;
     await new Promise((r) => setTimeout(r, 20000));
   }
-  const row = { you: text, status: res.status, saathi: body.reply ?? body.error?.message, care: body.care?.kind ?? null, detail: body.care?.detail, mode: body.mode, ms: Math.round(performance.now() - t0) };
+  const row = { you: text, status: res.status, avoiceaway: body.reply ?? body.error?.message, care: body.care?.kind ?? null, detail: body.care?.detail, mode: body.mode, ms: Math.round(performance.now() - t0) };
   log.push(row);
-  console.log(`${String(n).padStart(2)} ${row.care ?? "-"} | ${text}\n   → ${row.saathi}`);
+  console.log(`${String(n).padStart(2)} ${row.care ?? "-"} | ${text}\n   → ${row.avoiceaway}`);
   return row;
 }
 

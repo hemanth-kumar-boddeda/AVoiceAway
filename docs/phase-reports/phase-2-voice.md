@@ -6,11 +6,11 @@ Date: 28 Nov 2026. Status: **built and tested; human listening still pending.** 
 | Area | Change |
 |---|---|
 | Voice | `src/server/providers/elevenlabs.ts`: one fixed voice (Alice, `Xb7hH8MSUJpSbSDYk0k2`), model `eleven_v3_conversational`, speed 0.9, streaming MP3. `TTS_PROVIDER` / `selectTts` chooses the engine explicitly; no run-time switching to another voice |
-| Credits | Estimated cost (0.5 credit per character) is reserved in Postgres before every call: daily (default 600) and 30-day (default 2,500) caps. At the cap nothing is sent; the elder sees the reply text and "Saathi's voice is resting". Actual cost was read from the `character-cost` header during evaluation |
+| Credits | Estimated cost (0.5 credit per character) is reserved in Postgres before every call: daily (default 600) and 30-day (default 2,500) caps. At the cap nothing is sent; the elder sees the reply text and "AVoiceAway's voice is resting". Actual cost was read from the `character-cost` header during evaluation |
 | Reply contract | The model returns `{mode, emotion, text}`. Code enforces: one question at most, none in a `listen` reply, none right after a question, no brackets, tags, markdown or stage directions. Mode and emotion are stored (migration `0001`) |
 | Speech renderer | `src/server/voice/speech.ts`: only tested tags (`[softly]`, `[laughs]`); laughter downgraded to soft near pain, loss or loneliness; tags exist only in what is sent to the voice engine; "112" is spoken as words |
-| Persona v2 | Listening rules (not a question every turn, let stories continue, never assume mood, gentle humour, calm for confusion and frustration, slow rhythm), and a rule that Saathi cannot see the person's screen |
-| Emergency | Same deterministic detector, no model call. Wording is warmer and still says Saathi cannot call anyone and the person must press the red button. The reply is labelled "Fixed safety guidance". Stored recordings play only if a person approved them (`manifest.json`) |
+| Persona v2 | Listening rules (not a question every turn, let stories continue, never assume mood, gentle humour, calm for confusion and frustration, slow rhythm), and a rule that AVoiceAway cannot see the person's screen |
+| Emergency | Same deterministic detector, no model call. Wording is warmer and still says AVoiceAway cannot call anyone and the person must press the red button. The reply is labelled "Fixed safety guidance". Stored recordings play only if a person approved them (`manifest.json`) |
 | Unchanged | Sarvam speech recognition, Gemini or Claude conversation, the static Call 112 button, household isolation, consent, keyless startup |
 
 ## Measured (live, this machine, synthetic people)

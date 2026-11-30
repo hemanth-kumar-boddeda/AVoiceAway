@@ -4,23 +4,23 @@ import * as schema from "./schema";
 
 export type Db = PostgresJsDatabase<typeof schema>;
 
-const globalForDb = globalThis as unknown as { saathiSql?: postgres.Sql; saathiDb?: Db };
+const globalForDb = globalThis as unknown as { avoiceawaySql?: postgres.Sql; avoiceawayDb?: Db };
 
 /** Lazily connects so builds and keyless startup never need a database. */
 export function getDb(): Db {
-  if (globalForDb.saathiDb) return globalForDb.saathiDb;
+  if (globalForDb.avoiceawayDb) return globalForDb.avoiceawayDb;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
   const client = postgres(url, { max: 5, onnotice: () => {} });
-  globalForDb.saathiSql = client;
-  globalForDb.saathiDb = drizzle(client, { schema });
-  return globalForDb.saathiDb;
+  globalForDb.avoiceawaySql = client;
+  globalForDb.avoiceawayDb = drizzle(client, { schema });
+  return globalForDb.avoiceawayDb;
 }
 
 export async function closeDb(): Promise<void> {
-  await globalForDb.saathiSql?.end({ timeout: 5 });
-  globalForDb.saathiSql = undefined;
-  globalForDb.saathiDb = undefined;
+  await globalForDb.avoiceawaySql?.end({ timeout: 5 });
+  globalForDb.avoiceawaySql = undefined;
+  globalForDb.avoiceawayDb = undefined;
 }
 
 export { schema };

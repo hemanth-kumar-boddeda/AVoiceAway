@@ -92,7 +92,7 @@ test("shots", async ({ browser }) => {
   // Light mode
   const l = await ctxWith(browser, el, { width: 390, height: 844 });
   const lp = await l.newPage();
-  await lp.addInitScript(() => localStorage.setItem("saathi-theme", "light"));
+  await lp.addInitScript(() => localStorage.setItem("avoiceaway-theme", "light"));
   await lp.goto(`${VOICE_UI_BASE_URL}/elder`);
   await lp.waitForTimeout(1500);
   await lp.screenshot({ path: `${out}/15-light-elder-home-telugu.png` });
@@ -119,7 +119,7 @@ test("shots", async ({ browser }) => {
   await cmp.screenshot({ path: `${out}/18-dark-caregiver-mobile-alert.png`, fullPage: true });
   const cl = await ctxWith(browser, cg, { width: 1280, height: 860 });
   const clp = await cl.newPage();
-  await clp.addInitScript(() => localStorage.setItem("saathi-theme", "light"));
+  await clp.addInitScript(() => localStorage.setItem("avoiceaway-theme", "light"));
   await clp.goto(`${BASE_URL}/caregiver`);
   await expect(clp.getByTestId("alert")).toBeVisible();
   await clp.waitForTimeout(800);

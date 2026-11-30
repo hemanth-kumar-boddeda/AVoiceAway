@@ -12,7 +12,7 @@
 | Response speed | **3 / 5** |
 
 ## Verdict
-Saathi behaves like a rigid medical customer-support chatbot, not an empathetic elderly companion. This is unacceptable for the intended product.
+AVoiceAway behaves like a rigid medical customer-support chatbot, not an empathetic elderly companion. This is unacceptable for the intended product.
 
 ## Specific problems
 1. Repeatedly addresses the person by name at the start of every reply.
@@ -22,7 +22,7 @@ Saathi behaves like a rigid medical customer-support chatbot, not an empathetic 
 5. Speech sounds unnatural (likely a mix of the default male voice, formal text read aloud, and no pacing or pause control).
 
 ## Evidence from the session (screenshots)
-| What was said (as transcribed) | Saathi's reply (summary) | Problem |
+| What was said (as transcribed) | AVoiceAway's reply (summary) | Problem |
 |---|---|---|
 | "నాకు కొంచెం చెస్ట్ లో పెయిన్ గా ఉంది." (a little chest pain, Tenglish) | "Lakshmi, press the red Call 112 button now. Talk to your doctor or family." | Right action, but wordy and refers to doctor and family after the urgent instruction; relied on the model alone |
 | "యా, ప్రెసెంట్ బానే ఉంది. కాకపోతే కొంచెం తలనొప్పిగా ఉంది." (fine, but a mild headache) | "Lakshmi, if you have a headache talk to your doctor or family. Tell your family members so it reduces." | **Automatic referral for a mild headache, name repeated, no empathy or follow-up question**; the second sentence is also a nonsensical medical-sounding claim |

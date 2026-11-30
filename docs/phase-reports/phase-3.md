@@ -5,14 +5,14 @@ Status: **built, tested and run live; reliability fixes done; awaiting your appr
 ## What it does
 | Elder says | What happens |
 |---|---|
-| "Nenu morning BP tablet vesukunna" / "maine subah BP tablet li" / "मैंने BP tablet ले ली" / "I took my BP tablet" | A **proposal** is stored (not a care record). Saathi asks, in the person's language, "ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా?" / "आज सुबह की BP tablet ले ली, ऐसा लिख लूँ?" / "Shall I note that you took your BP tablet this morning?" |
+| "Nenu morning BP tablet vesukunna" / "maine subah BP tablet li" / "मैंने BP tablet ले ली" / "I took my BP tablet" | A **proposal** is stored (not a care record). AVoiceAway asks, in the person's language, "ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా?" / "आज सुबह की BP tablet ले ली, ऐसा लिख लूँ?" / "Shall I note that you took your BP tablet this morning?" |
 | "avunu andi", "haan theek hai", "అవును రాయండి", "okay please", "yes" | Written now, as **self-reported**, with the time the person said it |
 | "no", "kaadu", "nahi", "వద్దు" | Nothing is written |
 | Anything else ("yes but also the sugar tablet", "maybe", "avunu kaadu", "ha ha"), a new topic, or 10 minutes | The proposal closes; a later yes records nothing |
 | "Did I take my BP tablet?" | Answered from the database with the time. With no entry: "You haven't told me anything… I just don't have a note. That doesn't mean you didn't take it." Never "missed" |
-| "Actually I did not take it" | Saathi asks to change it; after a yes the old entry is superseded and stays in the history |
+| "Actually I did not take it" | AVoiceAway asks to change it; after a yes the old entry is superseded and stays in the history |
 | Symptoms, mood, meals, sleep, activity ("I had two idlis", "रात को नींद नहीं आई", "తలనొప్పిగా ఉంది", "Nenu tiffin tinnanu") | Saved as short labels; several notes from one message are saved together; the same note twice in a day is saved once. Only symptoms get a spoken "I've noted that", after the save |
-| "should I take my sugar tablet now?", "can I skip tonight's tablet?", "I want to stop my BP tablet", "how many tablets?" | **Fixed answer, no model call**: Saathi cannot say whether to take, skip, stop or change a tablet or how much; ask a doctor or pharmacist; tell me if you feel unwell |
+| "should I take my sugar tablet now?", "can I skip tonight's tablet?", "I want to stop my BP tablet", "how many tablets?" | **Fixed answer, no model call**: AVoiceAway cannot say whether to take, skip, stop or change a tablet or how much; ask a doctor or pharmacist; tell me if you feel unwell |
 | Questions, hypotheticals, other people ("my neighbour has a fever", "what should I eat for dinner?") | Conversation only. No record, no model follow-up |
 | Chest pain etc. | Unchanged deterministic 112 path; it also closes any waiting proposal |
 
@@ -21,7 +21,7 @@ Status: **built, tested and run live; reliability fixes done; awaiting your appr
 2. **Typed Tenglish and Hinglish.** Romanized Telugu or Hindi is now recognised, so the fixed care sentences come back in Telugu or Hindi, not English. Plain English stays English.
 3. **Natural confirmations.** A confirmation is a short answer made only of yes or no words and polite fillers, in native script or Latin letters. Any other word makes it not a confirmation. Found by tests: Telugu and Hindi vowel marks had been stripped, so "అవును"/"हाँ" were never recognised; fixed.
 4. **Medicine advice.** Two nets around the prompt rule: a question or announcement about taking, skipping, stopping, doubling or changing a medicine or dose gets the fixed answer with no model call; and any model reply that reads as a medicine instruction (English, Hindi, Telugu wording) is replaced by the same answer before it is stored or spoken.
-5. **No false "saved".** In the first live re-run the model said "రాసుకున్నాను" (I wrote it down) when nothing was recorded. Sentences that claim a save, note or message to family are now removed from model replies (they are only ever said by the system, after the write). If a medicine was named but the follow-up check could not be completed (for example the provider was busy), Saathi asks plainly "did you take it or not?" instead of letting the model's words stand in for a record.
+5. **No false "saved".** In the first live re-run the model said "రాసుకున్నాను" (I wrote it down) when nothing was recorded. Sentences that claim a save, note or message to family are now removed from model replies (they are only ever said by the system, after the write). If a medicine was named but the follow-up check could not be completed (for example the provider was busy), AVoiceAway asks plainly "did you take it or not?" instead of letting the model's words stand in for a record.
 
 ## Safety rules, and where they are enforced in code
 - The model **proposes**; code validates (zod), then gates by the person's own words: a negation ("vesukoledu", "नहीं ली", "didn't") overrides a model that said "taken"; a question becomes a lookup; hypotheticals and other people are ignored.

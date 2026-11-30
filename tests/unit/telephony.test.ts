@@ -6,7 +6,7 @@ import { detectAmbiguousDistress, detectUrgent } from "@/server/voice/urgent";
 
 describe("Twilio request signature", () => {
   // Twilio's documented scheme: HMAC-SHA1 over the URL followed by each POST field name and value in sorted order, base64.
-  const url = "https://saathi.example/api/telephony/status?n=11111111-1111-4111-8111-111111111111";
+  const url = "https://avoiceaway.example/api/telephony/status?n=11111111-1111-4111-8111-111111111111";
   const params = { MessageStatus: "delivered", MessageSid: "SM1", To: "+919876543210" };
   it("accepts the right signature and refuses a changed field, URL, token, or a missing header", () => {
     const sig = twilioSignature("secret", url, params);

@@ -1,6 +1,6 @@
 // Real-hardware check, NOT a speech test: can the browser open this computer's physical microphone, and does it deliver audio?
 // It records 2 seconds of whatever the room sounds like and reports the device name and the signal level. It cannot prove that
-// Saathi understands a person, because no person speaks in this check. Nothing is uploaded or stored.
+// AVoiceAway understands a person, because no person speaks in this check. Nothing is uploaded or stored.
 //   node scripts/mic-device-check.mjs
 import { chromium } from "playwright";
 

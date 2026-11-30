@@ -8,7 +8,7 @@ import { parseCare, type CareIntent } from "./intent";
  * carried no care proposal. A narrow task is followed far more reliably than an optional field in a chatty reply.
  * The answer is still only a proposal: the same gates and the same "yes" apply.
  */
-export async function extractMedicationReport(chat: ChatProvider, transcript: string, meds: Med[], signal?: AbortSignal, lastSaathi?: string): Promise<CareIntent | null> {
+export async function extractMedicationReport(chat: ChatProvider, transcript: string, meds: Med[], signal?: AbortSignal, lastReply?: string): Promise<CareIntent | null> {
   const list = meds.map((m) => `"${displayName(m)}"`).join(", ");
   const raw = await chat.reply({
     system: [
@@ -29,7 +29,7 @@ export async function extractMedicationReport(chat: ChatProvider, transcript: st
       '"morning BP matra vesukunna" -> {"action":"report_medication","medication":"BP tablet","status":"taken","slot":"morning"}',
     ].join("\n"),
     // When AVoiceAway had just asked "which tablet did you take?", a bare medicine name is the answer: they already said they took one.
-    messages: lastSaathi && /\?\s*$/.test(lastSaathi.trim()) ? [{ role: "assistant", content: lastSaathi.slice(0, 300) }, { role: "user", content: transcript }] : [{ role: "user", content: transcript }],
+    messages: lastReply && /\?\s*$/.test(lastReply.trim()) ? [{ role: "assistant", content: lastReply.slice(0, 300) }, { role: "user", content: transcript }] : [{ role: "user", content: transcript }],
     signal,
   });
   const start = raw.indexOf("{");

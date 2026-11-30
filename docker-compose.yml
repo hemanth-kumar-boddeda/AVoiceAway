@@ -1,19 +1,19 @@
-name: saathi
+name: avoiceaway
 
 services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: saathi
+      POSTGRES_USER: avoiceaway
       # Local-only development credential; the port is bound to 127.0.0.1. Use managed Postgres in production.
-      POSTGRES_PASSWORD: saathi_local_dev
-      POSTGRES_DB: saathi
+      POSTGRES_PASSWORD: avoiceaway_local_dev
+      POSTGRES_DB: avoiceaway
     ports:
       - "127.0.0.1:${DB_PORT:-54329}:5432"
     volumes:
-      - saathi-db:/var/lib/postgresql/data
+      - avoiceaway-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U saathi -d saathi"]
+      test: ["CMD-SHELL", "pg_isready -U avoiceaway -d avoiceaway"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -24,7 +24,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://saathi:saathi_local_dev@db:5432/saathi
+      DATABASE_URL: postgres://avoiceaway:avoiceaway_local_dev@db:5432/avoiceaway
       # Empty by default: the app starts and reports "key not set".
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
@@ -71,7 +71,7 @@ services:
       # "url": trial accounts refuse inline TwiML, so calls carry a URL and Twilio fetches the words from /api/telephony/twiml.
       TWILIO_TWIML_MODE: ${TWILIO_TWIML_MODE:-}
       CRON_SECRET: ${CRON_SECRET:-}
-      SAATHI_SCHEDULER: ${SAATHI_SCHEDULER:-}
+      AVOICEAWAY_SCHEDULER: ${AVOICEAWAY_SCHEDULER:-}
       # Optional access gate for a temporary public tunnel (see docs/phase-reports/phone-test-runbook.md). Empty = off.
       ACCESS_GATE_TOKEN: ${ACCESS_GATE_TOKEN:-}
       PUBLIC_DEMO: ${PUBLIC_DEMO:-}
@@ -80,4 +80,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  saathi-db:
+  avoiceaway-db:

@@ -264,7 +264,7 @@ ${replyDirective(language)}` }],
       signal,
     });
     latency.llm = Math.round(performance.now() - t1);
-    const lastSaathi = [...history].reverse().find((m) => m.role === "assistant");
+    const lastReply = [...history].reverse().find((m) => m.role === "assistant");
     let parsed = parseStructuredReply(raw);
     if (language && (elder.onboardedAt || elder.voiceOnboarding) && !replyMatchesLanguage(parsed.text, language)) {
       // The model drifted into another language: ask once more, firmly. If it still drifts, a fixed sentence in the right language is spoken instead.
@@ -297,7 +297,7 @@ ${replyDirective(language)}` }],
       else if ((named || mentionsMedicineWord(transcript)) && statement) {
         // They named a medicine but the reply carried no proposal: one narrow follow-up question to the model. Failure just means no proposal.
         const t2 = performance.now();
-        const extra = await extractMedicationReport(providers.chat, transcript, meds, signal, lastSaathi?.content).catch(() => ((checkFailed = true), null));
+        const extra = await extractMedicationReport(providers.chat, transcript, meds, signal, lastReply?.content).catch(() => ((checkFailed = true), null));
         latency.llm = (latency.llm ?? 0) + Math.round(performance.now() - t2);
         gated = gateCare(transcript, extra);
       } else if (statement && looksLikeWellnessNote(transcript)) {
@@ -318,7 +318,7 @@ ${replyDirective(language)}` }],
         let medPlan: CarePlan | null = null;
         let wellPlan: CarePlan | null = null;
         if (carePlan.outcome.kind === "noted" && (named || mentionsMedicineWord(transcript))) {
-          const med = gateCare(transcript, await extractMedicationReport(providers.chat, transcript, meds, signal, lastSaathi?.content));
+          const med = gateCare(transcript, await extractMedicationReport(providers.chat, transcript, meds, signal, lastReply?.content));
           if (med.care) medPlan = await planCare(careCtx, med.care);
           wellPlan = carePlan;
         } else if (carePlan.outcome.kind === "confirmation_needed" && looksLikeWellnessNote(transcript)) {
@@ -346,7 +346,7 @@ ${replyDirective(language)}` }],
     if (carePlan?.reply) {
       ({ text: reply, mode, emotion } = carePlan.reply);
     } else {
-      ({ mode, emotion, text: reply } = shapeReply(parsed, endedWithQuestion(lastSaathi?.content)));
+      ({ mode, emotion, text: reply } = shapeReply(parsed, endedWithQuestion(lastReply?.content)));
       if (givesMedicationDirective(reply)) {
         // Whatever the model meant, a medicine instruction is never spoken.
         reply = noMedicineAdvice(careLanguage);

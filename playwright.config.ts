@@ -2,7 +2,7 @@ import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 export const E2E_DATABASE_URL =
-  process.env.E2E_DATABASE_URL ?? "postgres://saathi:saathi_local_dev@localhost:54329/saathi_e2e";
+  process.env.E2E_DATABASE_URL ?? "postgres://avoiceaway:avoiceaway_local_dev@localhost:54329/avoiceaway_e2e";
 const PORT = 3100;
 const VOICE_PORT = 3101;
 // E2E_BASE_URL targets an already-running server (e.g. the Docker stack) instead of starting servers.
@@ -14,12 +14,12 @@ export const BASE_URL = EXTERNAL ?? `http://localhost:${PORT}`;
 export const VOICE_UI_BASE_URL = `http://localhost:${VOICE_PORT}`;
 
 // next start reads the developer's .env, so every provider variable is set explicitly (blank = not set).
-const NO_PROVIDERS = { ANTHROPIC_API_KEY: "", SARVAM_API_KEY: "", GEMINI_API_KEY: "", LLM_PROVIDER: "", CLAUDE_MODEL: "", GEMINI_MODEL: "", SARVAM_TTS_SPEAKER: "", DAILY_VOICE_TURN_CAP: "", ELEVENLABS_API_KEY: "", TTS_PROVIDER: "", ELEVENLABS_VOICE_ID: "", ELEVENLABS_MODEL: "", ELEVENLABS_SPEED: "", ELEVENLABS_DAILY_CREDITS: "", ELEVENLABS_TOTAL_CREDITS: "", TWILIO_ACCOUNT_SID: "", TWILIO_AUTH_TOKEN: "", TWILIO_FROM_NUMBER: "", PUBLIC_BASE_URL: "", TELEPHONY_ALLOW_SYNTHETIC: "", CRON_SECRET: "e2e-cron-secret", SAATHI_SCHEDULER: "off" };
+const NO_PROVIDERS = { ANTHROPIC_API_KEY: "", SARVAM_API_KEY: "", GEMINI_API_KEY: "", LLM_PROVIDER: "", CLAUDE_MODEL: "", GEMINI_MODEL: "", SARVAM_TTS_SPEAKER: "", DAILY_VOICE_TURN_CAP: "", ELEVENLABS_API_KEY: "", TTS_PROVIDER: "", ELEVENLABS_VOICE_ID: "", ELEVENLABS_MODEL: "", ELEVENLABS_SPEED: "", ELEVENLABS_DAILY_CREDITS: "", ELEVENLABS_TOTAL_CREDITS: "", TWILIO_ACCOUNT_SID: "", TWILIO_AUTH_TOKEN: "", TWILIO_FROM_NUMBER: "", PUBLIC_BASE_URL: "", TELEPHONY_ALLOW_SYNTHETIC: "", CRON_SECRET: "e2e-cron-secret", AVOICEAWAY_SCHEDULER: "off" };
 const PLACEHOLDER_PROVIDERS = { ...NO_PROVIDERS, ANTHROPIC_API_KEY: "placeholder-not-a-real-key", SARVAM_API_KEY: "placeholder-not-a-real-key" };
 
 const serverCommand = (port: number) => `node scripts/create-db.mjs && node scripts/migrate.mjs && npx next start -p ${port}`;
 
-// Default: runs the production build (`npm run build` first) against a disposable saathi_e2e
+// Default: runs the production build (`npm run build` first) against a disposable avoiceaway_e2e
 // database, with AI keys forced empty so the keyless path is what gets tested.
 export default defineConfig({
   testDir: "tests/e2e",

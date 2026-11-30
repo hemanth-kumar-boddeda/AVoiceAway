@@ -1,4 +1,4 @@
-// Compares Saathi's v3 baseline voice (Ritu) with bulbul:v4-flash personas on the SAME companion-style lines.
+// Compares AVoiceAway's v3 baseline voice (Ritu) with bulbul:v4-flash personas on the SAME companion-style lines.
 //   node scripts/tts-compare.mjs
 // Measures, per voice and line: REST latency, HTTP-streaming time to first audio byte, speaking rate and pause
 // structure (from the WAV). Warmth and naturalness need human ears: it also writes voice-audition/compare/index.html.
@@ -134,14 +134,14 @@ const rows = CONFIGS.map((c) => {
   const cells = LINES.map((l) => results.some((r) => r.voice === c.id && r.line === l.id && !r.restError) ? `<td><audio controls preload="none" src="${c.id}/${l.id}.wav"></audio></td>` : "<td></td>").join("");
   return `<tr data-voice="${c.id}"><th scope="row"><b>${c.id}</b>${c.baseline ? " (BASELINE)" : ""}<br><small>${s.model}<br>REST median ${s.restMedianMs} ms · stream first byte ${s.streamTtfbMedianMs} ms<br>${s.lettersPerSecondMedian} letters/s · ${s.pausesPerLineMedian} pauses/line</small><br><label><input type="checkbox" class="short"> shortlist</label> <label>score <select class="score"><option value="">–</option>${[1, 2, 3, 4, 5].map((n) => `<option>${n}</option>`).join("")}</select></label></th>${cells}</tr>`;
 }).join("\n");
-writeFileSync(`${out}/index.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Saathi voice comparison: Ritu v3 vs v4-flash</title>
+writeFileSync(`${out}/index.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><title>AVoiceAway voice comparison: Ritu v3 vs v4-flash</title>
 <style>body{font:16px system-ui;margin:1rem;max-width:1700px}table{border-collapse:collapse}th,td{border:1px solid #bbb;padding:.5rem;vertical-align:top;text-align:left}thead th{background:#eee;position:sticky;top:0}audio{width:210px}small{color:#555}.l{font-weight:400;max-width:210px;font-size:.9rem}</style>
 <h1>Ritu (v3 baseline) vs bulbul:v4-flash personas</h1>
 <p>Same synthetic lines, same speaking style the new prompt produces. <b>Judge by ear</b>: warmth, natural pauses, prosody, pronunciation of the English words and of "112". The numbers under each voice are measured, not opinions. Ritu has no Telugu persona in v4-flash, so for Telugu the v3 Ritu is compared with Kavitha and Pooja.</p>
 <table><thead><tr><th>Voice</th>${LINES.map((l) => `<th><div class="l"><span lang="${l.lang}">${esc(l.text)}</span></div></th>`).join("")}</tr></thead><tbody>
 ${rows}
 </tbody></table>
-<script>const K="saathi-compare-v1",S=JSON.parse(localStorage.getItem(K)||"{}");document.querySelectorAll("tr[data-voice]").forEach(t=>{const v=t.dataset.voice,s=S[v]||{},c=t.querySelector(".short"),q=t.querySelector(".score");c.checked=!!s.short;q.value=s.score||"";c.onchange=q.onchange=()=>{S[v]={short:c.checked,score:q.value};localStorage.setItem(K,JSON.stringify(S))}})</script></html>`);
+<script>const K="avoiceaway-compare-v1",S=JSON.parse(localStorage.getItem(K)||"{}");document.querySelectorAll("tr[data-voice]").forEach(t=>{const v=t.dataset.voice,s=S[v]||{},c=t.querySelector(".short"),q=t.querySelector(".score");c.checked=!!s.short;q.value=s.score||"";c.onchange=q.onchange=()=>{S[v]={short:c.checked,score:q.value};localStorage.setItem(K,JSON.stringify(S))}})</script></html>`);
 
 console.table(summary.map((s) => ({ voice: s.voice, restMs: s.restMedianMs, firstByteMs: s.streamTtfbMedianMs, streamTotalMs: s.streamTotalMedianMs, lettersPerS: s.lettersPerSecondMedian, pauses: s.pausesPerLineMedian, failed: s.failed.length })));
 for (const s of summary) if (s.failed.length) console.log(`${s.voice} failures: ${s.failed.join("; ")}`);

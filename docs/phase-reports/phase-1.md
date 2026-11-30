@@ -16,7 +16,7 @@
 - **Pages (temporary UI):**
   - Landing: provider status, start demo, pairing form.
   - Caregiver: consent-gated medicine list, pairing codes, device list and revoke, sign-out.
-  - Elder: disabled Talk button with a "not available yet" message, consent controls, a `tel:112` link with a "Saathi does not contact emergency services" note, sign-out.
+  - Elder: disabled Talk button with a "not available yet" message, consent controls, a `tel:112` link with a "AVoiceAway does not contact emergency services" note, sign-out.
 - **Docker files:** `Dockerfile` (multi-stage, standalone output, non-root, migrations on start) and `docker-compose.yml` (db healthcheck, keys default to empty).
 
 ## Commands and observed results
@@ -28,20 +28,20 @@
 | `npm run typecheck` | No output, exit 0 |
 | `npm run build` | Compiled. 13 routes, all pages dynamic. |
 | `npm run test:unit` | 2 files, **7 passed** |
-| `npm run test:integration` | 3 files, **23 passed** (disposable `saathi_test` database) |
-| `PLAYWRIGHT_CHANNEL=msedge npm run test:e2e` | **4 passed** (disposable `saathi_e2e` database, production build, AI keys forced empty) |
+| `npm run test:integration` | 3 files, **23 passed** (disposable `avoiceaway_test` database) |
+| `PLAYWRIGHT_CHANNEL=msedge npm run test:e2e` | **4 passed** (disposable `avoiceaway_e2e` database, production build, AI keys forced empty) |
 | `docker compose config --quiet` | Valid |
-| DB restart persistence: `docker compose restart db`, then counts in `saathi_e2e` | Before: 1 household, 5 events. After: 1 household, 5 events. |
+| DB restart persistence: `docker compose restart db`, then counts in `avoiceaway_e2e` | Before: 1 household, 5 events. After: 1 household, 5 events. |
 | Secret scan (grep for `sk-ant-…` and hard-coded `api_key = "…"` in untracked files) | No matches |
 | `.claude/skills*` in untracked files | 0 (excluded via `.git/info/exclude`) |
 
 ### Docker verification
-All of this ran in a disposable Compose project, `-p saathi-verify` with `APP_PORT=3200` and `DB_PORT=54330`, with `ANTHROPIC_API_KEY` and `SARVAM_API_KEY` unset. The developer's `saathi` project and volume were not touched.
+All of this ran in a disposable Compose project, `-p avoiceaway-verify` with `APP_PORT=3200` and `DB_PORT=54330`, with `ANTHROPIC_API_KEY` and `SARVAM_API_KEY` unset. The developer's `avoiceaway` project and volume were not touched.
 
 | Check | Result |
 |---|---|
-| `docker compose -p saathi-verify build app` | Image built: `saathi-verify-app`, 348 MB, `node:24-alpine` |
-| `docker compose -p saathi-verify up -d` | db reached `healthy`, then app reached `healthy` |
+| `docker compose -p avoiceaway-verify build app` | Image built: `avoiceaway-verify-app`, 348 MB, `node:24-alpine` |
+| `docker compose -p avoiceaway-verify up -d` | db reached `healthy`, then app reached `healthy` |
 | App log on a fresh database | `[migrate] migrations up to date (223 ms)`, then `Next.js 15.5.29 … Ready in 233ms`. Migrations ran inside the production image. |
 | Database after the first start | 12 public tables. 1 row in `drizzle.__drizzle_migrations`. |
 | `curl /api/health` | `{"status":"ok","db":"ok","providers":{"sarvam":{"configured":false,"verified":false,"label":"key not set"},"anthropic":{…same…}}}` |
@@ -50,13 +50,13 @@ All of this ran in a disposable Compose project, `-p saathi-verify` with `APP_PO
 | `POST /api/demo`, then `GET /api/care/summary` | `201`, then `403 consent_required` |
 | Session cookie over HTTP | `HttpOnly; SameSite=lax`, no `Secure` |
 | Session cookie with `x-forwarded-proto: https` | `Secure; HttpOnly; SameSite=lax` |
-| `docker compose -p saathi-verify restart` (full stack) | App `healthy` again. Second migrate: `migrations up to date (71 ms)`, a no-op. The same cookie still opens `/caregiver` (Lakshmi (synthetic), consent pending). Households: 1. |
-| Playwright against the Docker stack: `E2E_BASE_URL=http://localhost:3200 E2E_DATABASE_URL=…:54330/saathi PLAYWRIGHT_CHANNEL=msedge npx playwright test` | **4 passed**. This exercises the production `node server.js` path. |
+| `docker compose -p avoiceaway-verify restart` (full stack) | App `healthy` again. Second migrate: `migrations up to date (71 ms)`, a no-op. The same cookie still opens `/caregiver` (Lakshmi (synthetic), consent pending). Households: 1. |
+| Playwright against the Docker stack: `E2E_BASE_URL=http://localhost:3200 E2E_DATABASE_URL=…:54330/avoiceaway PLAYWRIGHT_CHANNEL=msedge npx playwright test` | **4 passed**. This exercises the production `node server.js` path. |
 | Default e2e re-run after the config change | **4 passed** |
 | `npm run lint` / `npm run typecheck` after the change | exit 0 / exit 0 |
 
-The verification stack was **stopped, not removed**. Its containers, its volume `saathi-verify_saathi-db` (synthetic data only) and the image `saathi-verify-app` remain. Remove them only with your approval:
-`docker compose -p saathi-verify down -v --rmi local`.
+The verification stack was **stopped, not removed**. Its containers, its volume `avoiceaway-verify_avoiceaway-db` (synthetic data only) and the image `avoiceaway-verify-app` remain. Remove them only with your approval:
+`docker compose -p avoiceaway-verify down -v --rmi local`.
 
 ### What the tests prove
 - **Migrations:** re-running them is a no-op.

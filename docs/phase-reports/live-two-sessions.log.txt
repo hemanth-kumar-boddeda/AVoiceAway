@@ -3,14 +3,14 @@ A saw consent open the dashboard 1224 ms after the elder's tap
    [turn 200] upload 0 bytes, heard: "నేను ఈరోజు ఉదయం బీపీ టాబ్లెట్ వేసుకున్నాను.", language te-IN
 B (elder) report (spoken Telugu): reply after 1879 ms: ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా?
 B (elder) report (spoken Telugu): what speech recognition heard: 
-B (elder) report (spoken Telugu): speech note: Saathi could not speak this reply: Saathi's voice is resting for now, so you can read my reply instead. If this is an emergency, press the red Call 112 button.
+B (elder) report (spoken Telugu): speech note: AVoiceAway could not speak this reply: AVoiceAway's voice is resting for now, so you can read my reply instead. If this is an emergency, press the red Call 112 button.
 A: after the proposal, before any "yes", the BP tablet slot is 'no_report' (must still be no_report)
    [turn 200] upload 0 bytes, heard: "అవును.", language te-IN
 B (elder) confirmation (spoken 'avunu'): reply after 838 ms: సరే, రాసుకున్నాను.
 B (elder) confirmation (spoken 'avunu'): what speech recognition heard: 
-B (elder) confirmation (spoken 'avunu'): speech note: Saathi could not speak this reply: Saathi's voice is resting for now, so you can read my reply instead. If this is an emergency, press the red Call 112 button.
+B (elder) confirmation (spoken 'avunu'): speech note: AVoiceAway could not speak this reply: AVoiceAway's voice is resting for now, so you can read my reply instead. If this is an emergency, press the red Call 112 button.
 A: BP tablet shows 'reported taken' 2509 ms after the elder's confirmation reply (target <= 3000)
-A: summary: Lakshmi said they took it in the morning (3:36 am) for the BP tablet. | No report today for: sugar tablet (morning), sugar tablet (night). | This is only what Lakshmi told Saathi. It is not checked, and it cannot tell you whether they are safe or well.
+A: summary: Lakshmi said they took it in the morning (3:36 am) for the BP tablet. | No report today for: sugar tablet (morning), sugar tablet (night). | This is only what Lakshmi told AVoiceAway. It is not checked, and it cannot tell you whether they are safe or well.
 B (elder) correction asks: I had noted that you took your BP tablet this morning. Shall I change it to not taken?
 B (elder) correction confirms: సరే, మార్చాను.
 A: correction shows: Corrected: taken at 3:36 am, now not taken.

@@ -7,10 +7,10 @@ import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const BASE = process.env.SAATHI_URL ?? "http://127.0.0.1:3000";
+const BASE = process.env.AVOICEAWAY_URL ?? "http://127.0.0.1:3000";
 const origin = { origin: BASE };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const credits = () => Number(execSync(`docker compose exec -T db psql -U saathi -d saathi -tA -c "select coalesce(max(count),0) from rate_limits where key='tts:eleven:total'"`).toString().trim() || 0);
+const credits = () => Number(execSync(`docker compose exec -T db psql -U avoiceaway -d avoiceaway -tA -c "select coalesce(max(count),0) from rate_limits where key='tts:eleven:total'"`).toString().trim() || 0);
 
 const cases = [
   { voice: "female", style: "friend", say: "Good morning! I went for a nice walk today." },

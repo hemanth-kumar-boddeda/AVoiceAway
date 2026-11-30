@@ -17,7 +17,7 @@ withCleanDatabase();
 // Phase 7: trial Twilio accounts refuse inline TwiML, so the call carries a URL. That URL must serve the alert words only to
 // Twilio (signature), only for our own call notifications (scoped id), and never another household's data.
 const T0 = new Date("2026-11-28T04:00:00Z");
-const BASE = "https://saathi.example";
+const BASE = "https://avoiceaway.example";
 const TOKEN = "test-token";
 const saved = { t: process.env.TWILIO_AUTH_TOKEN, b: process.env.PUBLIC_BASE_URL };
 beforeEach(() => {

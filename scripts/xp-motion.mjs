@@ -1,10 +1,10 @@
 // MOTION CAPTURE FIXTURE ONLY (not real voice). Records a short video of /experience on the mock server while synthetic rows are inserted
-// into the disposable saathi_e2e database, so the orb, the scene-colour field and the panel pulses can be checked in motion.
+// into the disposable avoiceaway_e2e database, so the orb, the scene-colour field and the panel pulses can be checked in motion.
 import postgres from "postgres";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-const DB = process.env.E2E_DATABASE_URL ?? "postgres://saathi:saathi_local_dev@localhost:54329/saathi_e2e";
-if (!DB.endsWith("saathi_e2e")) throw new Error("refusing: not the e2e database");
+const DB = process.env.E2E_DATABASE_URL ?? "postgres://avoiceaway:avoiceaway_local_dev@localhost:54329/avoiceaway_e2e";
+if (!DB.endsWith("avoiceaway_e2e")) throw new Error("refusing: not the e2e database");
 const sql = postgres(DB);
 const OUT = "docs/phase-reports/screens-final/xp-motion";
 mkdirSync(OUT, { recursive: true });

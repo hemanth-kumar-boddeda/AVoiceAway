@@ -1,4 +1,4 @@
-# Saathi awaaz se
+# AVoiceAway
 
 ## Mission and constraints
 Build an original voice-first eldercare web prototype for Scaler × Wispr Flow India Runs on Voice, Everyday Access for All. Work inside the existing repository. Deadline: 30 Nov 2026, 11:59 PM IST; one submission. Public GitHub, docker-compose.yml, approximately 300+ lines of original code written during the event (exclude vendor skills/templates), main screen starts without API keys, public/unlisted YouTube demo <=3 minutes, text-readable PDF <=10 MB. Live URL optional; keep submission links available through Dec 2. Do not invent judging weights or results.
@@ -31,7 +31,7 @@ Inspect .claude/skills/*/SKILL.md and actual frontmatter names. Use available sk
 | Research/product planning | Trailblazers product/research only if installed and reviewed; otherwise manual source-backed research |
 | Temporary tunnel | Trailblazers ngrok only if installed/reviewed and explicitly approved; synthetic data only, shut down after use |
 | README, pitch narrative | doc-coauthoring; evidence-backed claims and clear judge setup |
-| Visual identity | brand-guidelines only as a process reference; use Saathi brand, not Anthropic colors |
+| Visual identity | brand-guidelines only as a process reference; use AVoiceAway brand, not Anthropic colors |
 | Pitch PDF | pptx/pdf skills as appropriate; inspect text extraction, render, file size and readability |
 | Additional workflows | Hackathon marketplace and Awesome index are reference-only; do not copy starter applications or activate duplicates |
 

@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { chromium } from "playwright";
 
 try { process.loadEnvFile(".env"); } catch { /* keys are checked below */ }
-const BASE = process.env.SAATHI_URL ?? "http://127.0.0.1:3000";
+const BASE = process.env.AVOICEAWAY_URL ?? "http://127.0.0.1:3000";
 const sarvamKey = process.env.SARVAM_API_KEY?.trim();
 if (!sarvamKey) { console.error("SARVAM_API_KEY is needed to make the spoken sentences."); process.exit(1); }
 const OUT = "docs/phase-reports/phase-4-screens";

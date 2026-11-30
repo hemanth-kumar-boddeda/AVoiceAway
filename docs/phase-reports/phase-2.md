@@ -16,7 +16,7 @@
 - **Routes:** `POST /api/voice/turn` (WAV upload or `{text}`), `GET /api/voice/tts?turn=`, `POST /api/providers/verify`.
 - **Provider status:** `verified` is true only after a real call succeeded since the server started. A key being present is only "configured — connectivity not verified". The caregiver page has a "Check Sarvam and Claude connection" button.
 - **Elder microphone client** (`src/app/elder/voice-panel.tsx`): record, convert to 16 kHz mono WAV in the browser, send, show transcript and reply, play the spoken reply, cancel, retry, typed fallback, clear errors for blocked or missing microphones.
-- **Safety:** this phase has **no tool that can write medicine, wellness or alert records.** The prompt tells Claude it cannot save anything, must not claim to, must not diagnose or advise doses, and must send urgent situations to the Call 112 button. The elder screen repeats that Saathi cannot save reports or contact family yet.
+- **Safety:** this phase has **no tool that can write medicine, wellness or alert records.** The prompt tells Claude it cannot save anything, must not claim to, must not diagnose or advise doses, and must send urgent situations to the Call 112 button. The elder screen repeats that AVoiceAway cannot save reports or contact family yet.
 
 ## Verified facts (read from official docs on 2026-11-27, not assumed)
 | Item | Value used | Source |
@@ -36,7 +36,7 @@
 | `npm run test:unit` | 8 files, **47 passed** |
 | `npm run test:integration` | 4 files, **37 passed** |
 | `PLAYWRIGHT_CHANNEL=msedge npm run test:e2e` | **11 passed** (4 from Phase 1 plus 7 new) |
-| Docker: `docker compose -p saathi-verify up -d --build`, keyless | app `healthy`, `migrations up to date (71 ms)`, `/api/health` shows both keys "key not set" |
+| Docker: `docker compose -p avoiceaway-verify up -d --build`, keyless | app `healthy`, `migrations up to date (71 ms)`, `/api/health` shows both keys "key not set" |
 | Docker keyless `POST /api/voice/turn` (elder, text) | `503 {"error":{"code":"provider_not_configured","message":"ANTHROPIC_API_KEY not set"}}`; 0 rows in `conversation_turns` |
 | Docker keyless `GET /api/voice/tts` | `503 … "SARVAM_API_KEY not set"` |
 | e2e against the Docker stack (`E2E_BASE_URL`) | 4 passed, 7 voice-UI tests skipped by design (they need a placeholder-key server) |

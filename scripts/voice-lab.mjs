@@ -23,7 +23,7 @@ const G = "https://generativelanguage.googleapis.com";
 const OUT = "voice-audition/lab";
 mkdirSync(OUT, { recursive: true });
 
-// Situations are synthetic. `text`/`gemini` are what Saathi says (the same words in every TTS engine; Gemini gets inline
+// Situations are synthetic. `text`/`gemini` are what AVoiceAway says (the same words in every TTS engine; Gemini gets inline
 // tags for pauses and laughter, which its docs support). `user` is what the elder says (used for Gemini Live only).
 const SITUATIONS = [
   { id: "te-headache", lang: "te", user: "ఈ రోజు కొంచెం తలనొప్పిగా ఉంది.", text: "అయ్యో, తలనొప్పిగా ఉందా? ఎప్పటి నుంచి అలా ఉంది?", gemini: "అయ్యో... <short pause> తలనొప్పిగా ఉందా? ఎప్పటి నుంచి అలా ఉంది?", style: "gentle, concerned, unhurried, like a caring younger friend" },
@@ -46,7 +46,7 @@ const SARVAM = {
 // Gemini voice names are from Google's list; the docs page does not label gender, so confirm by ear.
 const GEMINI_TTS = [["gemini-3.8-flash-tts", "Sulafat"], ["gemini-3.8-flash-tts", "Vindemiatrix"], ["gemini-3.8-flash-tts", "Achernar"], ["gemini-3.8-flash-lite-tts", "Sulafat"]];
 const LIVE_MODEL = "gemini-3.8-live";
-const PERSONA = "You are Saathi, a warm female AI companion for an elderly person in India. Reply in the language and script of their message, in relaxed everyday spoken language, never formal. One or two short sentences, and at most one question. Acknowledge their feeling first, then ask one gentle follow-up. Do not use their name. Never diagnose, never suggest causes, never advise medicine or doses, and do not send them to a doctor or family for ordinary mild discomfort. If they describe chest pain, trouble breathing or another emergency, tell them immediately to press the red Call 112 button. You cannot save anything, call anyone or set reminders, and you are an AI, not a human.";
+const PERSONA = "You are AVoiceAway, a warm female AI companion for an elderly person in India. Reply in the language and script of their message, in relaxed everyday spoken language, never formal. One or two short sentences, and at most one question. Acknowledge their feeling first, then ask one gentle follow-up. Do not use their name. Never diagnose, never suggest causes, never advise medicine or doses, and do not send them to a doctor or family for ordinary mild discomfort. If they describe chest pain, trouble breathing or another emergency, tell them immediately to press the red Call 112 button. You cannot save anything, call anyone or set reminders, and you are an AI, not a human.";
 
 const wavFromPcm = (pcm, rate = 24000) => {
   const h = Buffer.alloc(44);
@@ -203,7 +203,7 @@ for (const sit of want("tts") ? SITUATIONS : []) {
 }
 console.log();
 
-// 3. Gemini Live (end to end; emergency lines included only to SEE what it says: emergencies stay deterministic in Saathi)
+// 3. Gemini Live (end to end; emergency lines included only to SEE what it says: emergencies stay deterministic in AVoiceAway)
 n = 0;
 for (const sit of want("live") ? SITUATIONS : []) {
   await sleep(3500);
@@ -221,16 +221,16 @@ writeFileSync("docs/phase-reports/voice-lab-results.json", JSON.stringify({ ranA
 const systems = [...new Set(results.filter((r) => !r.error).map((r) => r.system))];
 const label = Object.fromEntries(results.map((r) => [r.system, r.label]));
 const data = { situations: SITUATIONS.map((s) => ({ id: s.id, text: s.text, emergency: !!s.emergency, samples: results.filter((r) => r.situation === s.id && !r.error).map((r) => ({ system: r.system, name: label[r.system], ms: r.ms, firstAudioMs: r.firstAudioMs ?? null, said: r.liveTranscript ?? null })) })), };
-writeFileSync(`${OUT}/index.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Saathi voice lab (blind A/B)</title>
+writeFileSync(`${OUT}/index.html`, `<!doctype html><html lang="en"><meta charset="utf-8"><title>AVoiceAway voice lab (blind A/B)</title>
 <style>body{font:16px system-ui;margin:1rem;max-width:1100px}section{border:1px solid #bbb;border-radius:8px;padding:.8rem;margin:1rem 0}.s{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.4rem 0}audio{width:260px}.n{font-weight:700;width:2rem}.real{display:none;color:#555;font-size:.85rem}body.reveal .real{display:inline}select{font-size:1rem}small{color:#555}</style>
-<h1>Saathi voice lab: blind listening</h1>
+<h1>AVoiceAway voice lab: blind listening</h1>
 <p>Same synthetic situations in every engine. <b>Listen on the device an elder would use</b> (phone speaker, normal volume). For each clip give 1 to 5 for <b>naturalness</b> and <b>warmth</b>, and tick <b>mispronounced</b> if a word or "112" sounded wrong. Names are hidden until you press Reveal. <b>Gemini Live</b> writes its own reply, so its words differ; judge its voice and manner. Emergency rows: only the voice may change, never the words.</p>
 <p><button id="reveal">Reveal engine names</button> <button id="copy">Copy my ratings</button> <output id="out"></output></p>
 <div id="root"></div>
 <script>
-const DATA=${JSON.stringify(data)},KEY="saathi-lab-v1",R=JSON.parse(localStorage.getItem(KEY)||"{}"),root=document.getElementById("root");
+const DATA=${JSON.stringify(data)},KEY="avoiceaway-lab-v1",R=JSON.parse(localStorage.getItem(KEY)||"{}"),root=document.getElementById("root");
 const seeded=(s)=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)/4294967296)}};
-for(const s of DATA.situations){const rnd=seeded(s.id+(localStorage.getItem("saathi-lab-seed")||(localStorage.setItem("saathi-lab-seed",String(Date.now())),localStorage.getItem("saathi-lab-seed"))));
+for(const s of DATA.situations){const rnd=seeded(s.id+(localStorage.getItem("avoiceaway-lab-seed")||(localStorage.setItem("avoiceaway-lab-seed",String(Date.now())),localStorage.getItem("avoiceaway-lab-seed"))));
  const order=[...s.samples].map(x=>[rnd(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
  const sec=document.createElement("section");sec.innerHTML="<h3>"+s.id+(s.emergency?" (emergency, fixed wording)":"")+"</h3><small lang='x'>"+s.text+"</small>";
  order.forEach((x,i)=>{const k=s.id+"|"+x.system,v=R[k]||{};const row=document.createElement("div");row.className="s";

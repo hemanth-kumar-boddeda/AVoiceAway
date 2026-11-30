@@ -17,5 +17,5 @@ export const GET = route(async (req) => {
     return new Response(audio as BodyInit, { headers: { "content-type": contentType, "cache-control": "no-store" } });
   }
   const { body, contentType, prerecorded } = await synthesizeTurnStream({ actor, tts, turnId, signal: req.signal });
-  return new Response(body, { headers: { "content-type": contentType, "cache-control": "no-store", "x-accel-buffering": "no", "x-saathi-audio": prerecorded ? "prerecorded" : "live" } });
+  return new Response(body, { headers: { "content-type": contentType, "cache-control": "no-store", "x-accel-buffering": "no", "x-avoiceaway-audio": prerecorded ? "prerecorded" : "live" } });
 });

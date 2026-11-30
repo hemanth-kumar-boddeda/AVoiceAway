@@ -5,7 +5,7 @@
 // Measures: model reply time, time to first audio byte, whole-clip time, audio length. Never prints keys.
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const BASE = process.env.SAATHI_URL ?? "http://127.0.0.1:3000";
+const BASE = process.env.AVOICEAWAY_URL ?? "http://127.0.0.1:3000";
 const OUT = "voice-audition/live";
 mkdirSync(OUT, { recursive: true });
 const origin = { origin: BASE };
@@ -54,7 +54,7 @@ for (const [id, title, turns] of SCENARIOS) {
     const turnMs = Math.round(performance.now() - t0);
     const body = await res.json();
     if (res.status !== 200 || body.status !== "ok") { items.push({ you: text, error: body.error?.message ?? `HTTP ${res.status}`, turnMs }); console.log(id, "ERROR", res.status, body.error?.message); break; }
-    const item = { you: text, saathi: body.reply, mode: body.mode, emotion: body.emotion, guidance: body.guidance, llmMs: body.latencyMs?.llm, turnMs };
+    const item = { you: text, avoiceaway: body.reply, mode: body.mode, emotion: body.emotion, guidance: body.guidance, llmMs: body.latencyMs?.llm, turnMs };
     if (speak) {
       const s0 = performance.now();
       const a = await elder.req(`/api/voice/tts?turn=${body.turnId}`);
@@ -65,22 +65,22 @@ for (const [id, title, turns] of SCENARIOS) {
         const audio = Buffer.concat(chunks);
         const file = `${id}-${n}.mp3`;
         writeFileSync(`${OUT}/${file}`, audio);
-        Object.assign(item, { audio: file, source: a.headers.get("x-saathi-audio"), ttsFirstByteMs: first, ttsTotalMs: Math.round(performance.now() - s0), audioKB: Math.round(audio.length / 1024) });
+        Object.assign(item, { audio: file, source: a.headers.get("x-avoiceaway-audio"), ttsFirstByteMs: first, ttsTotalMs: Math.round(performance.now() - s0), audioKB: Math.round(audio.length / 1024) });
       } else item.ttsError = (await a.json().catch(() => ({}))).error?.message ?? `HTTP ${a.status}`;
     }
     items.push(item);
-    console.log(id, n, `mode=${item.mode} emotion=${item.emotion} llm=${item.llmMs}ms ttsFirst=${item.ttsFirstByteMs ?? "-"}ms`, "|", item.saathi?.slice(0, 80));
+    console.log(id, n, `mode=${item.mode} emotion=${item.emotion} llm=${item.llmMs}ms ttsFirst=${item.ttsFirstByteMs ?? "-"}ms`, "|", item.avoiceaway?.slice(0, 80));
   }
   report.push({ id, title, items });
 }
 writeFileSync("docs/phase-reports/live-conversations.json", JSON.stringify({ ranAt: new Date().toISOString(), voice: "ElevenLabs Alice / eleven_v3_conversational", llm: "gemini", scenarios: report }, null, 2));
 
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-writeFileSync(`${OUT}/index.html`, `<!doctype html><meta charset=utf-8><title>Saathi live conversations</title>
+writeFileSync(`${OUT}/index.html`, `<!doctype html><meta charset=utf-8><title>AVoiceAway live conversations</title>
 <style>body{font:16px system-ui;max-width:820px;margin:2rem auto;padding:0 1rem}.t{border:1px solid #ccc;border-radius:8px;padding:.6rem .8rem;margin:.6rem 0}.you{color:#555}select{font:inherit;margin:.15rem}</style>
-<h1>Saathi live conversations</h1><p>Real replies and the real voice. Rate each spoken reply, then Copy.</p><div id=g></div><button onclick="cp()">Copy my ratings</button><pre id=o></pre>
+<h1>AVoiceAway live conversations</h1><p>Real replies and the real voice. Rate each spoken reply, then Copy.</p><div id=g></div><button onclick="cp()">Copy my ratings</button><pre id=o></pre>
 <script>const R=${JSON.stringify(report)};const S=(n,o)=>'<select data-n="'+n+'"><option value="">'+n+'</option>'+o.map(x=>'<option>'+x+'</option>').join('')+'</select>';
 const e=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
-document.getElementById('g').innerHTML=R.map(s=>'<h2>'+s.title+'</h2>'+s.items.map((t,i)=>'<div class=t data-k="'+s.id+'-'+(i+1)+'"><div class=you>You: '+e(t.you)+'</div><div><b>Saathi:</b> '+e(t.saathi||t.error)+' <small>('+e(t.mode)+'/'+e(t.emotion)+')</small></div>'+(t.audio?'<audio controls preload=none src="'+t.audio+'"></audio><br>'+S('naturalness',[1,2,3,4,5])+S('warmth',[1,2,3,4,5])+S('right feeling',['yes','no'])+S('pronunciation',['good','odd','wrong'])+S('tag spoken aloud',['no','yes']):'')+'</div>').join('')).join('');
+document.getElementById('g').innerHTML=R.map(s=>'<h2>'+s.title+'</h2>'+s.items.map((t,i)=>'<div class=t data-k="'+s.id+'-'+(i+1)+'"><div class=you>You: '+e(t.you)+'</div><div><b>AVoiceAway:</b> '+e(t.avoiceaway||t.error)+' <small>('+e(t.mode)+'/'+e(t.emotion)+')</small></div>'+(t.audio?'<audio controls preload=none src="'+t.audio+'"></audio><br>'+S('naturalness',[1,2,3,4,5])+S('warmth',[1,2,3,4,5])+S('right feeling',['yes','no'])+S('pronunciation',['good','odd','wrong'])+S('tag spoken aloud',['no','yes']):'')+'</div>').join('')).join('');
 function cp(){const t=[...document.querySelectorAll('.t[data-k]')].filter(d=>d.querySelector('select')).map(d=>d.dataset.k+': '+[...d.querySelectorAll('select')].map(s=>s.dataset.n+'='+(s.value||'-')).join(', ')).join('\\n');navigator.clipboard.writeText(t);document.getElementById('o').textContent=t}</script>`);
 console.log("page:", `${OUT}/index.html`);

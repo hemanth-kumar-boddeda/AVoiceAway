@@ -1,10 +1,10 @@
 // Test helper: creates the database named in DATABASE_URL if missing.
-// Used only for disposable test databases (saathi_test, saathi_e2e), never for production.
+// Used only for disposable test databases (avoiceaway_test, avoiceaway_e2e), never for production.
 import postgres from "postgres";
 
 const url = new URL(process.env.DATABASE_URL ?? "");
 const name = url.pathname.slice(1);
-if (!/^saathi_(test|e2e)$/.test(name)) {
+if (!/^avoiceaway_(test|e2e)$/.test(name)) {
   console.error(`[create-db] refusing to create non-test database "${name}"`);
   process.exit(1);
 }

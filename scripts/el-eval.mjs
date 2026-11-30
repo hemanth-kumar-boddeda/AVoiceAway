@@ -80,9 +80,9 @@ ref("Reference: Voice E", "Sarvam bulbul:v3 Ritu", "sarvam-v3-ritu", refItems);
 results.creditsSpentTotal = ledger.spent;
 writeFileSync("docs/phase-reports/elevenlabs-results.json", JSON.stringify(results, null, 2));
 
-writeFileSync(`${OUT}/index.html`, `<!doctype html><meta charset=utf-8><title>Saathi voice listening test 2</title>
+writeFileSync(`${OUT}/index.html`, `<!doctype html><meta charset=utf-8><title>AVoiceAway voice listening test 2</title>
 <style>body{font:16px system-ui;max-width:820px;margin:2rem auto;padding:0 1rem}h2{margin-top:2rem}.c{border:1px solid #ccc;border-radius:8px;padding:.6rem .8rem;margin:.6rem 0}select,button{font:inherit;margin:.15rem}.real{color:#06c}</style>
-<h1>Saathi voice test 2</h1>
+<h1>AVoiceAway voice test 2</h1>
 <p>Listen group by group. Voices are lettered; names appear after Reveal. For each clip rate it. At the end of each group say whether all its clips sound like <b>one person</b>. In Part 2, "tag read aloud" means you heard words like "sighs" spoken.</p>
 <div id=g></div><p><button onclick="rev()">Reveal</button> <button onclick="cp()">Copy my ratings</button></p><pre id=o></pre>
 <script>const G=${JSON.stringify(groups)};const S=(n,o)=>'<select data-n="'+n+'"><option value="">'+n+'</option>'+o.map(x=>'<option>'+x+'</option>').join('')+'</select>';

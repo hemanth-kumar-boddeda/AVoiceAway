@@ -17,7 +17,7 @@ Branch `phase-4-family` (continued). Status: **built and tested; awaiting your v
 | Scheduler | `runTick()`: create due prompts, settle answered or unanswered ones, escalate, send. Runs in-process every 15 s and from `POST /api/internal/tick` (Bearer `CRON_SECRET`; closed without it). Every step is idempotent (unique keys, leased rows with `FOR UPDATE SKIP LOCKED`), so a repeat or a second instance sends nothing twice. Caregivers see when it last ran |
 | Medicine reminders | One per scheduled time of day, created at the earliest scheduled time of that part of the day, naming the medicines the family scheduled. Skipped if the elder already reported them today; not backfilled more than 2 h late. Stored as an assistant turn, so it can be spoken ("Hear it") and the elder's answer continues the normal confirmation flow |
 | Wellness check-in | Once a day at 10:00 household time (3 h window), time-of-day greeting, the elder's form of address |
-| Elder control | A switch to turn Saathi's own initiative off and on (`proactive_off` consent row) |
+| Elder control | A switch to turn AVoiceAway's own initiative off and on (`proactive_off` consent row) |
 | "No response" notices | If nothing is said within 45 min (medicine) or 90 min (check-in), caregivers get an in-app notice and, with a number, a text: "has not responded ... this does not mean a dose was missed". Respects the sharing consent and the elder's hide-medicine / hide-wellness choices |
 | Emergency detection | Existing fixed detector, plus explicit requests with no symptom (ambulance, call 112, "I need emergency help", save me, Telugu/Hindi equivalents). A bare "help me" is asked about once ("Do you need urgent help right now?"); an alert is raised only on a plain yes |
 | SOS button | Elder page, two taps so a stray touch cannot alert the family; same alert as speech |
@@ -46,7 +46,7 @@ A state never moves backwards; a late "failed" does not undo a delivery. `escala
 | Browser | 21 | **26** (+5: tick endpoint closed without secret and phone endpoints refuse unsigned requests; SOS to acknowledgement across two browsers; typed emergency with no providers and household isolation; caregiver number format; reminder shown on the elder's screen) |
 | **Total** | **625** | **717 pass.** All 625 earlier tests kept and pass. Typecheck clean, lint 0 errors, production build, keyless Docker |
 
-Keyless Docker (`-p saathi-verify`, ports 3200 and 54600 because Windows reserves 54242 to 54341; all provider keys blank): built, migration 0006 applied, demo, pairing and consent worked, an emergency answered with fixed guidance and an alert, the tick endpoint refused a missing secret (401) and accepted the right one (200), the scheduler had run. The stack was stopped, not removed.
+Keyless Docker (`-p avoiceaway-verify`, ports 3200 and 54600 because Windows reserves 54242 to 54341; all provider keys blank): built, migration 0006 applied, demo, pairing and consent worked, an emergency answered with fixed guidance and an alert, the tick endpoint refused a missing secret (401) and accepted the right one (200), the scheduler had run. The stack was stopped, not removed.
 
 ## Provider requirements (to make real texts and calls work)
 - **Twilio** account SID, auth token and a Twilio phone number: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`.

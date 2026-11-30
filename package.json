@@ -1,8 +1,8 @@
 {
-  "name": "saathi-voice-care",
+  "name": "avoiceaway",
   "version": "0.1.0",
   "private": true,
-  "description": "Saathi awaaz se. Voice-first eldercare prototype.",
+  "description": "AVoiceAway. Voice-first eldercare prototype.",
   "engines": {
     "node": ">=22.12.0"
   },

@@ -1,7 +1,7 @@
 // SCREENSHOT FIXTURE ONLY: injects a long Telugu caption into the elder iframe on the mock server to check layout. Not real voice.
 import postgres from "postgres";
 import { chromium } from "@playwright/test";
-const sql = postgres("postgres://saathi:saathi_local_dev@localhost:54329/saathi_e2e");
+const sql = postgres("postgres://avoiceaway:avoiceaway_local_dev@localhost:54329/avoiceaway_e2e");
 const b = await chromium.launch({ channel: "msedge" });
 const p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 await p.goto("http://localhost:3101/experience");

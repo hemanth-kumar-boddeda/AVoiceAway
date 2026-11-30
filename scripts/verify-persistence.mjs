@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const BASE = process.env.SAATHI_URL ?? "http://127.0.0.1:3000";
+const BASE = process.env.AVOICEAWAY_URL ?? "http://127.0.0.1:3000";
 const origin = { origin: BASE };
 const json = { "content-type": "application/json" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

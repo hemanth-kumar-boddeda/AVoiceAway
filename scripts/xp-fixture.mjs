@@ -1,11 +1,11 @@
-// SCREENSHOT FIXTURE ONLY. Inserts synthetic rows into the disposable saathi_e2e database (mock server on :3101, placeholder provider keys)
+// SCREENSHOT FIXTURE ONLY. Inserts synthetic rows into the disposable avoiceaway_e2e database (mock server on :3101, placeholder provider keys)
 // so the three-panel layout can be photographed in its filled states. It is not a recording of real voice and is labelled as such in the docs.
 import postgres from "postgres";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-const DB = process.env.E2E_DATABASE_URL ?? "postgres://saathi:saathi_local_dev@localhost:54329/saathi_e2e";
+const DB = process.env.E2E_DATABASE_URL ?? "postgres://avoiceaway:avoiceaway_local_dev@localhost:54329/avoiceaway_e2e";
 const url = DB;
-if (!url.endsWith("saathi_e2e")) throw new Error("refusing: not the e2e database");
+if (!url.endsWith("avoiceaway_e2e")) throw new Error("refusing: not the e2e database");
 const sql = postgres(url);
 const OUT = "docs/phase-reports/screens-final/xp";
 mkdirSync(OUT, { recursive: true });

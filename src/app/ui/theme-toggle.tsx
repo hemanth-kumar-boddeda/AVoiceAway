@@ -10,7 +10,7 @@ export function ThemeToggle({ label = "Colours", dark = "Dark", light = "Light" 
     setTheme(t);
     document.documentElement.dataset.theme = t;
     try {
-      localStorage.setItem("saathi-theme", t);
+      localStorage.setItem("avoiceaway-theme", t);
     } catch {
       /* private mode: the choice just lasts for this visit */
     }

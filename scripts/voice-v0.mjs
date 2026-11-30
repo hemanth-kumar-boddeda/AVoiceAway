@@ -1,4 +1,4 @@
-// V0 feasibility: can Gemini Flash-Lite TTS (Sulafat) be Saathi's one voice? At most 6 Gemini requests, no retries.
+// V0 feasibility: can Gemini Flash-Lite TTS (Sulafat) be AVoiceAway's one voice? At most 6 Gemini requests, no retries.
 //   node scripts/voice-v0.mjs
 // Measures short-reply latency and streaming time-to-first-audio, makes 5 new clips (en, mr, bn, ta, or) with the same
 // meaning and style, reuses 5 existing Sulafat clips (te x3, hi, tenglish), and writes a listening page.
@@ -106,7 +106,7 @@ const clips = [...NEW.map((c) => ({ file: `${c.id}.wav`, label: c.lang })), { fi
 for (const [id, label] of REUSED) { try { copyFileSync(`voice-audition/lab/g-3.8-flash-lite-tts-Sulafat/${id}.wav`, `${OUT}/${id}.wav`); clips.push({ file: `${id}.wav`, label }); } catch { /* missing clip is skipped */ } }
 const present = clips.filter((c) => { try { copyFileSync(`${OUT}/${c.file}`, `${OUT}/${c.file}`); return true; } catch { return false; } });
 const order = present.map((c, i) => ({ c, k: (i * 7 + 3) % 11 })).sort((a, b) => a.k - b.k).map((x) => x.c);
-writeFileSync(`${OUT}/index.html`, `<!doctype html><meta charset=utf-8><title>Saathi voice identity test</title>
+writeFileSync(`${OUT}/index.html`, `<!doctype html><meta charset=utf-8><title>AVoiceAway voice identity test</title>
 <style>body{font:16px system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}.c{border:1px solid #ccc;border-radius:8px;padding:.8rem;margin:.8rem 0}select,button{font:inherit;margin:.2rem}</style>
 <h1>Is this the same person?</h1><p>One voice, ten clips, different languages and moods. For each clip answer three things. Names stay hidden until Reveal.</p>
 <div id=l></div><button onclick="rev()">Reveal languages</button> <button onclick="cp()">Copy my ratings</button><pre id=o></pre>

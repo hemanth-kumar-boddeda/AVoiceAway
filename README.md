@@ -16,7 +16,7 @@ A voice-first care companion prototype for elderly Indians living independently,
 
 ## Quick start (Docker, three commands)
 ```bash
-git clone <this repository> && cd saathi-voice-care
+git clone <this repository> && cd avoiceaway
 docker compose up --build
 # then open http://localhost:3000
 ```
@@ -81,15 +81,15 @@ npm run dev
 |---|---|
 | `npm run lint` and `npm run typecheck` | Static checks |
 | `npm run test:unit` | Provider status and verification, tokens, cookie flags, WAV encoding, Sarvam and Claude request shapes (stubbed `fetch`), language fallback, prompt safety rules |
-| `npm run test:integration` | Real Postgres, disposable `saathi_test` database: constraints, household isolation, invites, sessions, consent, rate limits. Needs `docker compose up -d db`. |
+| `npm run test:integration` | Real Postgres, disposable `avoiceaway_test` database: constraints, household isolation, invites, sessions, consent, rate limits. Needs `docker compose up -d db`. |
 | `npm run test:live` | **Live** check with the keys in `.env`: real Sarvam and Gemini/Claude calls on synthetic speech, with latency. Spends a little quota; not part of the other suites. Writes `docs/phase-reports/live-results.json`. |
-| `npm run build` then `npm run test:e2e` | Playwright against the production build and a disposable `saathi_e2e` database. The main server has AI keys forced empty; a second server with **placeholder** keys renders the microphone UI, which is tested with Chromium's fake microphone and mocked `/api/voice/*` responses (no real provider is contacted). |
+| `npm run build` then `npm run test:e2e` | Playwright against the production build and a disposable `avoiceaway_e2e` database. The main server has AI keys forced empty; a second server with **placeholder** keys renders the microphone UI, which is tested with Chromium's fake microphone and mocked `/api/voice/*` responses (no real provider is contacted). |
 
 If Playwright's own Chromium isn't installed, add `PLAYWRIGHT_CHANNEL=msedge` (or `chrome`) to use an installed browser.
 
 To run the e2e suite against an already-running stack, such as Docker, set `E2E_BASE_URL`. Also set `E2E_DATABASE_URL`, which must point at a disposable database because the suite truncates it:
 ```bash
-E2E_BASE_URL=http://localhost:3200 E2E_DATABASE_URL=postgres://saathi:saathi_local_dev@localhost:54330/saathi npx playwright test
+E2E_BASE_URL=http://localhost:3200 E2E_DATABASE_URL=postgres://avoiceaway:avoiceaway_local_dev@localhost:54330/avoiceaway npx playwright test
 ```
 
 ## Docs

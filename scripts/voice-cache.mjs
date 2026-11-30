@@ -1,4 +1,4 @@
-// Emergency guidance audio, in Saathi's one voice (ElevenLabs Alice, eleven_v3_conversational).
+// Emergency guidance audio, in AVoiceAway's one voice (ElevenLabs Alice, eleven_v3_conversational).
 //   node scripts/voice-cache.mjs candidates            make pronunciation variants of "112" to listen to (about 380 credits)
 //   node scripts/voice-cache.mjs approve te=words hi=words en=words
 //                                                      after listening: store the chosen variants as approved recordings

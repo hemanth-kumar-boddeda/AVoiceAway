@@ -34,7 +34,7 @@ The 5 new browser tests found and fixed two real problems: the typed-message box
 ## Not verified
 - **WebGL on real phones**, especially older Android: tested only in headless Edge. The fallback exists for this.
 - The male and female **voice samples were not played**: no voice service key here. The path is tested only for honest failure.
-- Telugu and Hindi interface text: the interface chrome is English; only Saathi's spoken and alert lines are Telugu or Hindi. Not localized this phase.
+- Telugu and Hindi interface text: the interface chrome is English; only AVoiceAway's spoken and alert lines are Telugu or Hindi. Not localized this phase.
 - No real elder tried it. Orb colours and sizes are a design judgement.
 - Contrast was set by tokens, not measured with a tool.
 
@@ -45,7 +45,7 @@ Real Twilio calls; real SMS delivery; acknowledgement receipts from a real call 
 
 # Phase 6, round 2: dark-mode redesign, localization, skill-driven critique
 
-Reference used: https://saathiapp.space/prototype/onboarding/ (language step: native-script names with English sub-label, a hello sample, a radio dot, a Preview control, a progress bar). Used for onboarding structure and accessibility, not cloned.
+Reference used: https://avoiceawayapp.space/prototype/onboarding/ (language step: native-script names with English sub-label, a hello sample, a radio dot, a Preview control, a progress bar). Used for onboarding structure and accessibility, not cloned.
 
 ## Skills invoked (and what each did)
 | Skill | Use |
@@ -65,7 +65,7 @@ Not run as separate commands: impeccable `typeset`, `animate`, `audit`, `polish`
 | P1 onboarding off-reference | Native-script rows with English name and hello, preview control inside the row, progress bar on every step, larger step label, whole screen rewritten in the chosen language |
 | P2 caregiver generic | Violet gradient removed (also the detector's only finding), small text raised, admin cards grouped under "Devices and services" |
 | P2 English-only strings | Voice-unavailable, speech-failure and emergency-read-aloud notes localized |
-| Not done | "Settings behind a route", Saathi reading each onboarding question aloud, and a collapsible caregiver admin area. Each would break existing tests or cost voice credits; left for your decision |
+| Not done | "Settings behind a route", AVoiceAway reading each onboarding question aloud, and a collapsible caregiver admin area. Each would break existing tests or cost voice credits; left for your decision |
 
 ## Localization
 Telugu, Hindi and English for all essential elder controls (talk, status, errors, Call 112, alert, reminders, sharing, voice and manner, onboarding, sign out). Chosen in onboarding or by the always-visible language buttons; stored in `users.ui_language` (migration 0008), English until chosen. Server messages from the API (rate limits, some errors) are still English. **The Telugu and Hindi wording is a first draft and needs native-speaker review.**

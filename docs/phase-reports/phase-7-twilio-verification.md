@@ -58,17 +58,17 @@ Setup observed: account Trial, active; ngrok free tunnel reached the app; forged
 |---|---|
 | SMS | **Rejected by Twilio**, HTTP 400, code 572006: "Trial accounts can only use predefined SMS templates." |
 | Call with inline `Twiml` | **Rejected by Twilio**, HTTP 400, code 0: "trial accounts have limited parameter access." |
-| Saathi's recording | `failed / provider_rejected / not_sent` for both. Nothing was claimed as sent. Escalation to level 1 fired at ~2 min. |
+| AVoiceAway's recording | `failed / provider_rejected / not_sent` for both. Nothing was claimed as sent. Escalation to level 1 fired at ~2 min. |
 
 ### Fix (approved): `TWILIO_TWIML_MODE=url`
 The call carries `Url=PUBLIC_BASE_URL/api/telephony/twiml?n=<notification id>&t=<token>`. Twilio fetches the spoken words when the call is answered. The words are rebuilt from the database (same text source as SMS); nothing in the request changes what is said. Default mode (inline `Twiml`) is unchanged for accounts that allow it.
 
 **Security finding, real:** the first Url-mode attempt returned **403**, because Twilio's TwiML fetch on this trial account arrived with **no `X-Twilio-Signature` header** (user agent `TwilioProxy/1.1`). A route that demanded a signature could therefore never work here. Fix: the URL carries a per-call token, `HMAC-SHA256(auth token, "twiml:" + notification id)`, valid for exactly one notification. Rule on `/twiml` and `/gather`: a signature that is present must be correct; a missing signature is accepted only with a valid token; no token and no signature is refused. The status callbacks on this account **were** signed and are still verified by signature only.
 
-### Round 2: Saathi-triggered call in Url mode
+### Round 2: AVoiceAway-triggered call in Url mode
 | Check | Result |
 |---|---|
-| Saathi's alert created, SMS | SMS again rejected by Twilio (trial), recorded `failed / not_sent`. Truthful. |
+| AVoiceAway's alert created, SMS | SMS again rejected by Twilio (trial), recorded `failed / not_sent`. Truthful. |
 | Call at escalation | Level-1 call created at ~115 s, accepted by Twilio (`provider_accepted`), answered ~5 s later: `delivered` with evidence "provider receipt: call answered (could be voicemail)". |
 | TwiML fetch | `POST /api/telephony/twiml` HTTP 200, no signature, valid token. |
 | Press 1 | `POST /api/telephony/gather` HTTP 200 (token). Alert became `acknowledged` by the caregiver; evidence `keypress: pressed 1 during the call`; in-app and call rows both `acknowledged`. Elapsed ~25 s after the call was answered. |

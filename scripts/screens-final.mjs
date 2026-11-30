@@ -9,7 +9,7 @@ import { chromium } from "@playwright/test";
 import postgres from "postgres";
 
 const BASE = process.env.SCREENS_BASE ?? "http://localhost:3101";
-const DB = process.env.E2E_DATABASE_URL ?? "postgres://saathi:saathi_local_dev@localhost:54329/saathi_e2e";
+const DB = process.env.E2E_DATABASE_URL ?? "postgres://avoiceaway:avoiceaway_local_dev@localhost:54329/avoiceaway_e2e";
 const OUT = process.argv[2] ?? "docs/phase-reports/screens-final";
 mkdirSync(OUT, { recursive: true });
 const sql = postgres(DB, { max: 1, onnotice: () => {} });

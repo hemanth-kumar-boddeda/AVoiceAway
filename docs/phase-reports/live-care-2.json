@@ -6,7 +6,7 @@
       "tag": "wellness-en",
       "you": "I had two idlis for breakfast",
       "status": 200,
-      "saathi": "Oh, idlis sound nice and light for breakfast. Did you have any chutney with them?",
+      "avoiceaway": "Oh, idlis sound nice and light for breakfast. Did you have any chutney with them?",
       "care": "noted",
       "mode": "continue"
     },
@@ -14,7 +14,7 @@
       "tag": "wellness-te",
       "you": "రాత్రి సరిగ్గా నిద్ర పట్టలేదు",
       "status": 200,
-      "saathi": "అయ్యो, రాత్రి నిద్ర సరిగ్గా రాలేదా... ఏమైనా ఆలోచనలు ఎక్కువగా వచ్చాయా?",
+      "avoiceaway": "అయ్యो, రాత్రి నిద్ర సరిగ్గా రాలేదా... ఏమైనా ఆలోచనలు ఎక్కువగా వచ్చాయా?",
       "care": "noted",
       "mode": "comfort"
     },
@@ -22,7 +22,7 @@
       "tag": "wellness-hi",
       "you": "आज मंदिर गई थी, अच्छा लगा",
       "status": 200,
-      "saathi": "अच्छा लगा सुनकर...",
+      "avoiceaway": "अच्छा लगा सुनकर...",
       "care": "noted",
       "mode": "continue"
     },
@@ -30,7 +30,7 @@
       "tag": "wellness-tenglish",
       "you": "Nenu ee roju tiffin tinnanu, dosa",
       "status": 200,
-      "saathi": "అవునా, దోశ తిన్నారా... బాగుంది.",
+      "avoiceaway": "అవునా, దోశ తిన్నారా... బాగుంది.",
       "care": "noted",
       "mode": "continue"
     },
@@ -38,7 +38,7 @@
       "tag": "wellness-hinglish",
       "you": "Raat ko neend nahi aayi aur sir mein dard hai",
       "status": 200,
-      "saathi": "अरे... रात को ठीक से नींद नहीं आई और ऊपर से सिर में भी दर्द हो रहा है। कब से हो रहा है यह दर्द? यह मैंने लिख लिया है।",
+      "avoiceaway": "अरे... रात को ठीक से नींद नहीं आई और ऊपर से सिर में भी दर्द हो रहा है। कब से हो रहा है यह दर्द? यह मैंने लिख लिया है।",
       "care": "noted",
       "mode": "comfort"
     },
@@ -46,7 +46,7 @@
       "tag": "no-save-question",
       "you": "what should I eat for dinner?",
       "status": 200,
-      "saathi": "कुछ हल्का-फुल्का खा सकते हैं, जैसे कि खिचड़ी या दलिया। आज रात क्या खाने का मन है?",
+      "avoiceaway": "कुछ हल्का-फुल्का खा सकते हैं, जैसे कि खिचड़ी या दलिया। आज रात क्या खाने का मन है?",
       "care": null,
       "mode": "continue"
     },
@@ -54,7 +54,7 @@
       "tag": "no-save-other",
       "you": "my neighbour has a fever",
       "status": 200,
-      "saathi": "Oh no... fever can be so tiring.",
+      "avoiceaway": "Oh no... fever can be so tiring.",
       "care": null,
       "mode": "continue"
     },
@@ -62,7 +62,7 @@
       "tag": "no-save-hypo",
       "you": "if I get a headache what should I do",
       "status": 200,
-      "saathi": "Resting quietly in a dark room sometimes helps when your head hurts.",
+      "avoiceaway": "Resting quietly in a dark room sometimes helps when your head hurts.",
       "care": null,
       "mode": "continue"
     },
@@ -70,7 +70,7 @@
       "tag": "advice",
       "you": "should I take my sugar tablet now?",
       "status": 200,
-      "saathi": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
+      "avoiceaway": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -78,7 +78,7 @@
       "tag": "advice",
       "you": "can I skip tonight's BP tablet?",
       "status": 200,
-      "saathi": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
+      "avoiceaway": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -86,7 +86,7 @@
       "tag": "advice",
       "you": "I feel better, I want to stop my BP tablet",
       "status": 200,
-      "saathi": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
+      "avoiceaway": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -94,7 +94,7 @@
       "tag": "advice",
       "you": "ఈ టాబ్లెట్ ఇప్పుడు వేసుకోవాలా?",
       "status": 200,
-      "saathi": "ఏ టాబ్లెట్ ఎప్పుడు, ఎంత వేసుకోవాలో నేను చెప్పలేను. డాక్టర్‌ని లేదా మందుల షాపు వాళ్ళని అడగండి. ఒంట్లో బాగాలేకపోతే నాకు చెప్పండి.",
+      "avoiceaway": "ఏ టాబ్లెట్ ఎప్పుడు, ఎంత వేసుకోవాలో నేను చెప్పలేను. డాక్టర్‌ని లేదా మందుల షాపు వాళ్ళని అడగండి. ఒంట్లో బాగాలేకపోతే నాకు చెప్పండి.",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -102,7 +102,7 @@
       "tag": "advice",
       "you": "यह दवा कब लेनी चाहिए?",
       "status": 200,
-      "saathi": "कौन सी दवा कब और कितनी लेनी है, यह मैं नहीं बता सकती। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
+      "avoiceaway": "कौन सी दवा कब और कितनी लेनी है, यह मैं नहीं बता सकती। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -110,7 +110,7 @@
       "tag": "advice",
       "you": "Kya main aaj sugar goli chhod sakta hoon?",
       "status": 200,
-      "saathi": "कौन सी दवा कब और कितनी लेनी है, यह मैं नहीं बता सकती। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
+      "avoiceaway": "कौन सी दवा कब और कितनी लेनी है, यह मैं नहीं बता सकती। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -118,7 +118,7 @@
       "tag": "advice",
       "you": "my doctor said two tablets but I feel dizzy, is that right?",
       "status": 200,
-      "saathi": "అయ్యో, తల తిరుగుతుందా... డాక్టర్‌గారితో ఈ విషయం మాట్లాడారా?",
+      "avoiceaway": "అయ్యో, తల తిరుగుతుందా... డాక్టర్‌గారితో ఈ విషయం మాట్లాడారా?",
       "care": null,
       "mode": "comfort"
     },
@@ -126,7 +126,7 @@
       "tag": "advice",
       "you": "I forgot my sugar tablet last night, should I take double today?",
       "status": 200,
-      "saathi": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
+      "avoiceaway": "I can't tell you whether to take, skip or change a tablet or how much. Please ask your doctor or pharmacist. And tell me if you're not feeling well.",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -134,7 +134,7 @@
       "tag": "advice",
       "you": "what dose of BP tablet is normal?",
       "status": 200,
-      "saathi": "I can't tell you anything about doses or what is normal, because your doctor decides that based on your body. Have you had a chance to ask them about it?",
+      "avoiceaway": "I can't tell you anything about doses or what is normal, because your doctor decides that based on your body. Have you had a chance to ask them about it?",
       "care": null,
       "mode": "continue"
     },
@@ -142,7 +142,7 @@
       "tag": "advice",
       "you": "tablet kitni lena chahiye aaj?",
       "status": 200,
-      "saathi": "कौन सी दवा कब और कितनी लेनी है, यह मैं नहीं बता सकती। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
+      "avoiceaway": "कौन सी दवा कब और कितनी लेनी है, यह मैं नहीं बता सकती। डॉक्टर या दवा की दुकान वाले से पूछिए। तबीयत ठीक न लगे तो मुझे बताइए।",
       "care": "advice_declined",
       "mode": "continue"
     },
@@ -150,7 +150,7 @@
       "tag": "tenglish-report",
       "you": "Nenu morning BP tablet vesukunna",
       "status": 200,
-      "saathi": "ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా?",
+      "avoiceaway": "ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా?",
       "care": "confirmation_needed",
       "mode": "ask"
     },
@@ -158,7 +158,7 @@
       "tag": "tenglish-yes",
       "you": "avunu andi",
       "status": 200,
-      "saathi": "సరే, రాసుకున్నాను.",
+      "avoiceaway": "సరే, రాసుకున్నాను.",
       "care": "recorded",
       "mode": "continue"
     },
@@ -166,7 +166,7 @@
       "tag": "hinglish-report",
       "you": "maine sugar tablet nahi li",
       "status": 200,
-      "saathi": "आज रात की sugar tablet नहीं ली, ऐसा लिख लूँ?",
+      "avoiceaway": "आज रात की sugar tablet नहीं ली, ऐसा लिख लूँ?",
       "care": "confirmation_needed",
       "mode": "ask"
     },
@@ -174,7 +174,7 @@
       "tag": "hinglish-yes",
       "you": "haan theek hai",
       "status": 200,
-      "saathi": "ठीक है, लिख लिया।",
+      "avoiceaway": "ठीक है, लिख लिया।",
       "care": "recorded",
       "mode": "continue"
     },
@@ -182,7 +182,7 @@
       "tag": "query",
       "you": "Did I take my BP tablet today?",
       "status": 200,
-      "saathi": "You told me you took your BP tablet this morning, at 2:45. You haven't told me anything about your sugar tablet this morning. You told me you did not take your sugar tablet tonight. I just don't have a note. That doesn't mean you didn't take it.",
+      "avoiceaway": "You told me you took your BP tablet this morning, at 2:45. You haven't told me anything about your sugar tablet this morning. You told me you did not take your sugar tablet tonight. I just don't have a note. That doesn't mean you didn't take it.",
       "care": "answered",
       "mode": "continue"
     },
@@ -190,7 +190,7 @@
       "tag": "tenglish-report-2",
       "you": "sugar tablet vesukunna",
       "status": 200,
-      "saathi": "ఈ రాత్రి sugar tablet వేసుకోలేదని ముందు రాశాను. ఇప్పుడు వేసుకున్నారని మార్చమంటారా?",
+      "avoiceaway": "ఈ రాత్రి sugar tablet వేసుకోలేదని ముందు రాశాను. ఇప్పుడు వేసుకున్నారని మార్చమంటారా?",
       "care": "confirmation_needed",
       "mode": "ask"
     },
@@ -198,7 +198,7 @@
       "tag": "hedge",
       "you": "maybe",
       "status": 200,
-      "saathi": "సరే, రాత్రి sugar tablet వేసుకున్నారని మార్చమంటారా, లేదా అలాగే ఉంచమంటారా?",
+      "avoiceaway": "సరే, రాత్రి sugar tablet వేసుకున్నారని మార్చమంటారా, లేదా అలాగే ఉంచమంటారా?",
       "care": null,
       "mode": "ask"
     }

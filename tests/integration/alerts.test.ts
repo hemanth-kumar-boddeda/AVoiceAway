@@ -44,7 +44,7 @@ function twilioDouble(respond: (n: number) => Response) {
     accountSid: "ACtest",
     authToken: "tok",
     from: "+15005550006",
-    baseUrl: "https://saathi.example",
+    baseUrl: "https://avoiceaway.example",
     fetch: (async (url: string | URL | Request, init?: RequestInit) => {
       sent.push({ url: String(url), form: new URLSearchParams(String(init?.body)) });
       return respond(sent.length);
@@ -208,7 +208,7 @@ describe("nothing is sent that was not really sent", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].url).toContain("/Messages.json");
     expect(sent[0].form.get("To")).toBe("+919876500001");
-    expect(sent[0].form.get("StatusCallback")).toMatch(/^https:\/\/saathi\.example\/api\/telephony\/status\?n=/);
+    expect(sent[0].form.get("StatusCallback")).toMatch(/^https:\/\/avoiceaway\.example\/api\/telephony\/status\?n=/);
     expect(sent[0].form.get("Body")).not.toMatch(/chest|pain|breath/i); // the category stays in the app
     const sms = (await rows()).find((x) => x.channel === "sms")!;
     expect(sms).toMatchObject({ state: "provider_accepted", providerRef: "SMabc", attempts: 1 });

@@ -91,7 +91,7 @@ test("rendered text meets WCAG contrast in dark and light, on the elder and care
   for (const { ctx, url, name } of targets) {
     for (const theme of ["dark", "light"] as const) {
       const page = await ctx.newPage();
-      await page.addInitScript((t) => localStorage.setItem("saathi-theme", t), theme);
+      await page.addInitScript((t) => localStorage.setItem("avoiceaway-theme", t), theme);
       await page.goto(url);
       if (name === "elder") await page.getByTestId("ob-start").click();
       await page.waitForTimeout(600);
@@ -192,7 +192,7 @@ test("rendered text meets WCAG contrast on every elder screen, in ivory and dark
   for (const route of ["/elder", "/elder/more", "/elder/day", "/elder/memory", "/elder/voice", "/elder/sharing", "/elder/settings"]) {
     for (const theme of ["light", "dark"] as const) {
       const page = await el.newPage();
-      await page.addInitScript((t) => localStorage.setItem("saathi-theme", t), theme);
+      await page.addInitScript((t) => localStorage.setItem("avoiceaway-theme", t), theme);
       await page.goto(`${VOICE_UI_BASE_URL}${route}`);
       await page.waitForTimeout(400);
       const rows = await measure(page);

@@ -3,7 +3,7 @@ import { telephonyFromEnv, type Telephony } from "@/server/alerts/telephony";
 import { materializePrompts, settlePrompts } from "./scheduler";
 
 type State = { lastTickAt: string | null; lastError: string | null; running: boolean };
-const state: State = ((globalThis as unknown as { saathiScheduler?: State }).saathiScheduler ??= { lastTickAt: null, lastError: null, running: false });
+const state: State = ((globalThis as unknown as { avoiceawayScheduler?: State }).avoiceawayScheduler ??= { lastTickAt: null, lastError: null, running: false });
 
 /** What the scheduler has really done in this server process; shown to caregivers so a stopped scheduler is visible. */
 export const schedulerStatus = () => ({ ...state });

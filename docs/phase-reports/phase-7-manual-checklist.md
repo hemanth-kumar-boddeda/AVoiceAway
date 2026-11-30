@@ -8,7 +8,7 @@ Open https://localhost:3000 on the laptop (microphone works on `localhost` or HT
 
 | # | Do this | Pass looks like | Result |
 |---|---|---|---|
-| A1 | Allow the browser's microphone prompt, say "I took my BP tablet" | Orb reacts to your voice level, transcript shown, Saathi asks to confirm | |
+| A1 | Allow the browser's microphone prompt, say "I took my BP tablet" | Orb reacts to your voice level, transcript shown, AVoiceAway asks to confirm | |
 | A2 | Say "yes" | Reply says it was noted; caregiver page shows "reported taken" | |
 | A3 | Block the microphone in browser settings, tap Talk | Plain message, typed box still works | |
 | A4 | Unplug or disable the mic, tap Talk | "No microphone was found", typed box works | |

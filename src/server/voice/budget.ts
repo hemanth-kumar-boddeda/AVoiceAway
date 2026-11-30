@@ -39,7 +39,7 @@ export function wavSeconds(wav: Uint8Array): number {
   return Math.max(1, Math.ceil(Math.max(0, wav.length - 44) / 32_000));
 }
 
-const RESTING = "Voice is resting to save credit; replies are shown as text. Call 112 is always available.";
+const RESTING = "Voice is resting to save credit; please type instead, and replies are shown as text. Call 112 is always available.";
 const exhausted = () => new AppError(429, "speech_budget", RESTING);
 
 /** Charges the daily and the 30-day budget together, all or nothing: a refused call spends neither. */

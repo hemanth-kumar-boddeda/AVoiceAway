@@ -26,7 +26,7 @@ if (gate !== tel) line("WARN", "gate and telephony differ: expected both on whil
 // 3. speech budget against its caps
 const cap = (k, d) => Number(get(k) || d);
 const caps = { "speech:stt:day": cap("STT_SECONDS_PER_DAY", 900), "speech:stt:total": cap("STT_SECONDS_TOTAL", 3600), "speech:tts:day": cap("TTS_CHARS_PER_DAY", 3000), "speech:tts:total": cap("TTS_CHARS_TOTAL", 6000) };
-const rows = sh(`docker compose exec -T db psql -U saathi -d saathi -At -F "|" -c "select key, count from rate_limits where key like 'speech:%'"`);
+const rows = sh(`docker compose exec -T db psql -U avoiceaway -d avoiceaway -At -F "|" -c "select key, count from rate_limits where key like 'speech:%'"`);
 if (rows === null) line("FAIL", "cannot read the speech counters");
 else {
   const used = Object.fromEntries(rows.split("\n").filter(Boolean).map((r) => r.split("|")).map(([k, v]) => [k, Number(v)]));
