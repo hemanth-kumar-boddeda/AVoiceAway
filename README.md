@@ -51,7 +51,7 @@ Frames from the recorded live demo (synthetic household).
 | **Family acknowledged the alert (not proof help has arrived)** | **Same app in Hindi** |
 | ![Alert acknowledged](docs/screenshots/alert-acknowledged.jpg) | ![Hindi](docs/screenshots/hindi-setup.jpg) |
 
-**Demo video (≤ 2:59):** _YouTube link to be added at submission_
+**Demo video (2:58):** [youtu.be/2vrjKS6P-3w](https://youtu.be/2vrjKS6P-3w): live Telugu, Tenglish and Hindi voice, consent, medicine report, and a real family call with press-1 acknowledgement.
 
 ## Architecture
 
@@ -161,7 +161,7 @@ public/             illustrations (Fluent Emoji, MIT), branding
 - [x] `.env.example` with placeholder values only
 - [x] Starts with no `.env` and no API keys (fresh-clone verified)
 - [x] Honest "key not set" states. No mock speech or calls presented as real.
-- [ ] Demo video (≤ 2:59) link
+- [x] Demo video (2:58, ≤ 2:59): https://youtu.be/2vrjKS6P-3w
 - [x] PDF pitch deck: [docs/submission/AVoiceAway-pitch-deck.pdf](docs/submission/AVoiceAway-pitch-deck.pdf) (8 pages, text-selectable; source in `docs/submission/deck/`)
 
 ## Licence

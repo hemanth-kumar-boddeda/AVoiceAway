@@ -63,6 +63,29 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="day" id="walkthrough" aria-labelledby="walk-title">
+        <div className="day-in">
+          <details>
+            <summary className="cursor-pointer text-lg font-semibold" id="walk-title">Watch the 3-minute walkthrough</summary>
+            {/* Closed by default; the lazy frame loads only when opened. No autoplay, and the frame is never given the microphone. */}
+            <div className="mt-4" style={{ position: "relative", width: "100%", maxWidth: 960, aspectRatio: "16 / 9" }}>
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/2vrjKS6P-3w?rel=0"
+                title="AVoiceAway walkthrough"
+                loading="lazy"
+                allow="encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, borderRadius: 16 }}
+              />
+            </div>
+            <p className="mt-2 muted">
+              Or open it on <a className="underline" href="https://youtu.be/2vrjKS6P-3w" target="_blank" rel="noreferrer">YouTube</a>.
+            </p>
+          </details>
+        </div>
+      </section>
+
       <section className="day" id="day" aria-labelledby="day-title">
         <div className="day-in">
           <h2 id="day-title">One ordinary day, told by her voice.</h2>
