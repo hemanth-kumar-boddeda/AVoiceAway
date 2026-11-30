@@ -40,7 +40,7 @@ A fresh clone without keys was verified on 30 Nov 2026: both containers healthy,
 
 ## 💜 Why AVoiceAway exists
 
-A mother lives in Hyderabad. Her son works in Bengaluru. Their daily check-in depends on a phone call that may not happen. Small screens, unfamiliar English interfaces and typing make ordinary digital tasks harder for many older adults.
+A mother lives in Vizag. Her son works in Hyderabad. Their daily check-in depends on a phone call that may not happen. Small screens, unfamiliar English interfaces and typing make ordinary digital tasks harder for many older adults.
 
 India had approximately **149 million people aged 60+ in 2022** (UNFPA & IIPS, *India Ageing Report 2023*). This is the broader population, not a claim that all are potential customers.
 
