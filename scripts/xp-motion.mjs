@@ -1,0 +1,31 @@
+// MOTION CAPTURE FIXTURE ONLY (not real voice). Records a short video of /experience on the mock server while synthetic rows are inserted
+// into the disposable saathi_e2e database, so the orb, the scene-colour field and the panel pulses can be checked in motion.
+import postgres from "postgres";
+import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+const DB = process.env.E2E_DATABASE_URL ?? "postgres://saathi:saathi_local_dev@localhost:54329/saathi_e2e";
+if (!DB.endsWith("saathi_e2e")) throw new Error("refusing: not the e2e database");
+const sql = postgres(DB);
+const OUT = "docs/phase-reports/screens-final/xp-motion";
+mkdirSync(OUT, { recursive: true });
+const ev = (h, type, payload) => sql`insert into care_events (household_id, type, payload) values (${h}, ${type}, ${sql.json(payload)})`;
+const b = await chromium.launch({ channel: "msedge" });
+const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, recordVideo: { dir: OUT, size: { width: 1366, height: 768 } } });
+const p = await ctx.newPage();
+const errors = [];
+p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+await p.goto("http://localhost:3101/experience");
+await p.getByTestId("xp-start").click();
+await p.waitForTimeout(2500);
+const [el] = await sql`select u.id, u.household_id from users u where u.role='elder' order by u.created_at desc limit 1`;
+const H = el.household_id;
+await sql`update users set preferred_name='Rajinikanth', age_years=72, preferred_language='te-IN', voice_onboarding=${sql.json({ step: "name" })} where id=${el.id}`;
+await ev(H, "voice.turn", { language: "te-IN", step: "language", next: "name", what: "onboarding" });
+await p.waitForTimeout(3000);
+await sql`insert into consents (household_id, elder_id, kind, text_version) values (${H}, ${el.id}, 'share_care_records_with_caregivers', '2026-11-29.v2')`;
+await p.waitForTimeout(3500);
+const gl = await p.frameLocator('iframe[data-testid="frame-elder"]').locator('[data-testid="orb"]').first().getAttribute("data-renderer").catch(() => "n/a");
+console.log("orb renderer:", gl, "| console errors:", errors.length, errors.slice(0, 3));
+await ctx.close();
+await b.close();
+await sql.end();

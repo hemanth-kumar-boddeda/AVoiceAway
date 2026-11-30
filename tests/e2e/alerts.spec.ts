@@ -107,7 +107,10 @@ test("a due medicine reminder is created by the scheduler tick with no page open
   const [{ hour }] = await sql`select extract(hour from (now() at time zone 'Asia/Kolkata'))::int as hour`;
   test.skip(hour < 1, "too close to midnight for a time two minutes ago to fall on the same day");
   const tick = await request.post(`${BASE_URL}/api/internal/tick`, { headers: { authorization: "Bearer e2e-cron-secret" } });
-  expect((await tick.json()).prompts.created).toBeGreaterThanOrEqual(1);
+  const tickBody = await tick.json();
+  // If this ever fails in a full run, the message carries the evidence: the tick's own answer, the slots as stored, and both clocks.
+  const why = async () => JSON.stringify({ tickBody, slots: await sql`select slot, due_time from medication_slots order by slot`, prompts: await sql`select kind, slot, state, local_date from proactive_prompts`, households: await sql`select timezone, expires_at from households`, dbNow: (await sql`select now() as n`)[0].n, nodeNow: new Date().toISOString() });
+  expect(tickBody.prompts.created, tickBody.prompts.created >= 1 ? "" : await why()).toBeGreaterThanOrEqual(1);
   // Always the morning prompt this test made due: an unordered [0] could pick a different slot's prompt on a day that has several overdue.
   expect((await sql`select state, shown_at from proactive_prompts where kind = 'medicine_reminder' and slot = 'morning'`)[0]).toMatchObject({ state: "scheduled", shown_at: null });
 

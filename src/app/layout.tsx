@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBF5EA", colorScheme: "light dark" };
 
 // Runs before first paint so a saved "dark" choice never flashes ivory. Ivory (light) is the default; dark is an optional night mode.
-const THEME_SCRIPT = `try{if(localStorage.getItem("saathi-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
+const THEME_SCRIPT = `try{if(localStorage.getItem("saathi-theme")==="dark"&&!/[?&]stage=1/.test(location.search))document.documentElement.dataset.theme="dark"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

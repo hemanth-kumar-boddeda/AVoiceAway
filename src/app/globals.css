@@ -1414,3 +1414,30 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .page-wide[data-stage="1"] .vc-card .field{min-height:44px;padding:6px 14px}
 .page-wide[data-stage="1"] .vc-card fieldset{gap:6px 12px}
 .page-wide[data-stage="1"] .vc-card .btn-primary{min-height:50px}
+
+/* ===== Stage v3: edge-to-edge balance, oversized headline, no primary-stage scrolling, scene-colour field ===== */
+.xp-stage{margin-right:262px;margin-left:16px;justify-content:space-between;padding:0 28px}
+.xp-link{flex:1 1 0;max-width:120px;width:auto;margin-top:-30px}
+.xp-head h1{font-family:var(--serif);font-size:clamp(2.1rem,3.7vw,4.2rem);line-height:1;letter-spacing:-.025em;margin:0}
+.xp-head p{font-size:clamp(.85rem,1.05vw,1.1rem);margin:6px 0 0}
+.xp{background:radial-gradient(120% 80% at 50% 0%,var(--xp-a,#efe6fb) 0%,transparent 60%),radial-gradient(90% 70% at 100% 100%,var(--xp-b,#fbe5d3) 0%,transparent 55%),#fbf5ea;transition:--xp-a .8s}
+.xp[data-field="understand"]{--xp-a:#e6dcfa;--xp-b:#f6e6cf}
+.xp[data-field="confirm"]{--xp-a:#f7ecc2;--xp-b:#f7e0d2}
+.xp[data-field="record"]{--xp-a:#d9e8d3;--xp-b:#efe6fb}
+.xp[data-field="connect"]{--xp-a:#d9e8d3;--xp-b:#f9dccb}
+.xp[data-field="alert"]{--xp-a:#f6c9c2;--xp-b:#fbe9dc}
+/* The elder's captions get the space they need: nothing in the stage view scrolls or is cut. */
+.app[data-stage="1"] .center{overflow:visible}
+.app[data-stage="1"] .exchange{max-height:none;overflow:visible}
+.app[data-stage="1"] [data-testid="prompt"] .muted,.app[data-stage="1"] [data-testid="prompt-hear"]{display:none}
+.xp-screen,.xp-screen iframe{overflow:hidden}
+@media (max-width:900px){.xp-stage{margin:0;padding:0}.xp-link{max-width:none}}
+/* Six stages as a right-hand rail above the presenter camera: the phones keep the full height of the canvas. */
+@media (min-width:901px){
+  .xp-loop{position:absolute;right:16px;top:124px;width:232px;padding:0}
+  .xp-loop ol{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:16px}
+  .xp-loop li{opacity:.42}
+  .xp-loop b{font-size:1rem}
+  .xp-loop small{font-size:.8rem}
+  .xp-loop>p{text-align:left;margin-top:18px;font-size:.78rem;line-height:1.4}
+}

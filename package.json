@@ -23,10 +23,12 @@
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
+    "gsap": "3.15.1",
     "next": "15.5.29",
     "postgres": "4.1.1",
     "react": "19.1.10",
     "react-dom": "19.1.10",
+    "three": "0.187.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -36,6 +38,7 @@
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "15.5.29",

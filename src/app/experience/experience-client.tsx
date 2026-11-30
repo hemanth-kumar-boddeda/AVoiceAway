@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import { CarePanel, type Feed } from "./care-panel";
 import type { FeedItem, Stage } from "@/server/experience";
 
@@ -12,6 +13,15 @@ const STAGES: { id: Stage; label: string; hint: string }[] = [
   { id: "connect", label: "Connect", hint: "Family and alerts" },
   { id: "respond", label: "Respond", hint: "Spoken back" },
 ];
+// Pairing a device or adding a contact is setup. Connect lights only for a family action after onboarding with the elder's sharing consent
+// (or a raised alert, which is guidance the family must see), never for setup.
+const realFamilyAction = (d: Feed, it: FeedItem) =>
+  !it.title.startsWith("A device") && !it.title.startsWith("Family contact") && d.profile.onboarded && (d.sharing || it.title.startsWith("Alert"));
+// Scene-colour field behind the stage: [top-left glow, bottom-right glow] per real state.
+const FIELD: Record<string, [string, string]> = {
+  idle: ["#efe6fb", "#fbe5d3"], understand: ["#e6dcfa", "#f6e6cf"], listen: ["#e6dcfa", "#f6e6cf"], confirm: ["#f7ecc2", "#f7e0d2"],
+  record: ["#d9e8d3", "#efe6fb"], connect: ["#d9e8d3", "#f9dccb"], respond: ["#e9e1f7", "#fbe5d3"], alert: ["#f6c9c2", "#fbe9dc"],
+};
 const ZERO: Record<Stage, number> = { listen: 0, understand: 0, confirm: 0, record: 0, connect: 0, respond: 0 };
 
 const PHONE_W = 430;
@@ -20,12 +30,16 @@ const BEZEL = 4;
 const FULL_W = PHONE_W + BEZEL * 2;
 const FULL_H = PHONE_H + BEZEL * 2;
 
-function Phone({ label, tag, children }: { label: string; tag: string; children: React.ReactNode }) {
+const WIDE_W = Math.round(PHONE_W * 1.25); // the Care Intelligence panel is wider than a phone so the three screens fill the canvas
+
+function Phone({ label, tag, children, wide = false }: { label: string; tag: string; children: React.ReactNode; wide?: boolean }) {
+  const w = wide ? WIDE_W : PHONE_W;
+  const fw = w + BEZEL * 2;
   return (
     <section className="xp-phone-col" aria-label={label}>
-      <div className="xp-phone" style={{ width: `calc(${FULL_W}px * var(--xp-s))`, height: `calc(${FULL_H}px * var(--xp-s))` }}>
-        <div className="xp-bezel" style={{ width: FULL_W, height: FULL_H, transform: "scale(var(--xp-s))" }}>
-          <div className="xp-screen" style={{ width: PHONE_W, height: PHONE_H }}>{children}</div>
+      <div className="xp-phone" style={{ width: `calc(${fw}px * var(--xp-s))`, height: `calc(${FULL_H}px * var(--xp-s))` }}>
+        <div className="xp-bezel" style={{ width: fw, height: FULL_H, transform: "scale(var(--xp-s))" }}>
+          <div className="xp-screen" style={{ width: w, height: PHONE_H }}>{children}</div>
         </div>
       </div>
       <p className="xp-caption"><strong>{label}</strong><span>{tag}</span></p>
@@ -70,8 +84,9 @@ export function ExperienceClient() {
   // Phones scale to fit the window; below the minimum scale the page scrolls instead of shrinking text further.
   useLayoutEffect(() => {
     const fit = () => {
-      const h = window.innerHeight - (top.current?.offsetHeight ?? 90) - (bottom.current?.offsetHeight ?? 110) - 30;
-      const wFit = (window.innerWidth - 32 - 2 * 30 - 230) / (3 * FULL_W);
+      // On a wide canvas the six stages sit in a right-hand rail above the presenter camera, so they take no height from the phones.
+      const h = window.innerHeight - (top.current?.offsetHeight ?? 90) - (window.innerWidth > 900 ? 0 : (bottom.current?.offsetHeight ?? 110)) - 30;
+      const wFit = (window.innerWidth - 48 - 262 - 2 * 44) / (2 * FULL_W + WIDE_W + 2 * BEZEL);
       const s = Math.max(0.5, Math.min(1.3, h / (FULL_H + 34), wFit));
       document.documentElement.style.setProperty("--xp-s", s.toFixed(3));
     };
@@ -108,11 +123,11 @@ export function ExperienceClient() {
       setItems((cur) => [...cur, ...data.items].slice(-80));
       setCounts((cur) => {
         const next = { ...cur };
-        for (const it of data.items) next[it.stage] += 1;
+        for (const it of data.items) if (it.stage !== "connect" || realFamilyAction(data, it)) next[it.stage] += 1;
         return next;
       });
       if (initial) return;
-      const toFamily = data.items.some((i) => i.stage === "connect");
+      const toFamily = data.items.some((i) => i.stage === "connect" && realFamilyAction(data, i));
       setPulse((p) => ({ left: p.left + 1, right: toFamily ? p.right + 1 : p.right }));
       // A short chime only when a real alert has just been raised for the family.
       if (data.items.some((i) => i.title.startsWith("Alert requested"))) chime();
@@ -153,6 +168,32 @@ export function ExperienceClient() {
       clearInterval(t);
     };
   }, [started, absorb]);
+
+  // Choreography. Every motion below is triggered by real backend state (a new event, a raised or acknowledged alert, consent), never by a timer.
+  const alertOpen = Boolean(feed?.alert && !feed.alert.acknowledged && feed.alert.state === "open");
+  const alertAcked = Boolean(feed?.alert?.acknowledged);
+  const newest = [...items].reverse().find((i) => !i.title.startsWith("A device") && !i.title.startsWith("Family contact") && i.title !== "Speech received" && i.title !== "Reply prepared");
+  const field = alertOpen ? "alert" : newest && feed?.profile.onboarded ? newest.stage : newest?.stage === "understand" ? "understand" : "idle";
+  const calm = useRef(false);
+  useEffect(() => {
+    calm.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+  useEffect(() => {
+    const [a, b] = FIELD[field] ?? FIELD.idle;
+    gsap.to(".xp", { "--xp-a": a, "--xp-b": b, duration: calm.current ? 0 : 1.4, ease: "power2.out", overwrite: true });
+  }, [field]);
+  useEffect(() => {
+    if (calm.current) return;
+    gsap.fromTo(".xp-head h1", { yPercent: 18, opacity: 0, letterSpacing: "0.02em" }, { yPercent: 0, opacity: 1, letterSpacing: "-0.025em", duration: 1.1, ease: "expo.out" });
+  }, []);
+  useEffect(() => {
+    if (calm.current || pulse.right === 0) return;
+    gsap.fromTo('[aria-label="The Family"] .xp-phone', { boxShadow: "0 0 0 0 rgba(120,160,110,.0)" }, { boxShadow: "0 0 0 14px rgba(120,160,110,.28)", duration: 0.7, yoyo: true, repeat: 1, ease: "sine.inOut" });
+  }, [pulse.right]);
+  useEffect(() => {
+    if (calm.current || !alertAcked) return;
+    gsap.fromTo('[aria-label="The Elder"] .xp-phone', { boxShadow: "0 0 0 0 rgba(120,160,110,.0)" }, { boxShadow: "0 0 0 16px rgba(120,160,110,.35)", duration: 0.9, yoyo: true, repeat: 1, ease: "sine.inOut" });
+  }, [alertAcked]);
 
   async function start() {
     setBusy(true);
@@ -213,7 +254,7 @@ export function ExperienceClient() {
             <iframe key={`e${epoch}`} title="Elder phone" src="/elder?stage=1" allow="microphone; autoplay" width={PHONE_W} height={PHONE_H} data-testid="frame-elder" />
           </Phone>
           <Link lit={items.length > 0} pulse={pulse.left} />
-          <Phone label="Care Intelligence" tag="What the system really did">
+          <Phone label="Care Intelligence" tag="What the system really did" wide>
             <CarePanel feed={feed} items={items} />
           </Phone>
           <Link lit={Boolean(feed?.sharing)} pulse={pulse.right} />
