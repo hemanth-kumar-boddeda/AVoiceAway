@@ -7,6 +7,23 @@
 <p align="center"><strong>Miles apart. Still together.</strong><br/>A voice-first care companion for older Indians who live away from their families.</p>
 <p align="center">Scaler × Wispr Flow hackathon · Round 2 · Theme: <strong>Everyday Access for All</strong></p>
 
+<p align="center">
+  <a href="https://avoiceaway.onrender.com"><strong>Live product</strong></a> ·
+  <a href="https://avoiceaway.onrender.com/experience"><strong>Interactive demo</strong></a> ·
+  <a href="https://youtu.be/2vrjKS6P-3w"><strong>Demo video (2:58)</strong></a> ·
+  <a href="docs/submission/AVoiceAway-pitch-deck.pdf"><strong>Pitch deck (PDF)</strong></a>
+</p>
+
+<p align="center">
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-2b1030" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-2b1030" />
+  <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-2b1030" />
+  <img alt="Sarvam AI" src="https://img.shields.io/badge/Voice-Sarvam_AI-6b5fb5" />
+  <img alt="Docker" src="https://img.shields.io/badge/docker_compose-no_keys_needed-1f5a3f" />
+</p>
+
+> The live site runs on Render's free plan: the first visit after a quiet period can take about a minute to wake up. Every visitor gets a private synthetic household; please do not enter real health details.
+
 ---
 
 ## Overview
@@ -55,20 +72,21 @@ Frames from the recorded live demo (synthetic household).
 
 ## Architecture
 
-```
- Elder phone (browser, mic)          Family phone (browser)
-        │  audio (16 kHz WAV)                 ▲  polling, about 2 s
-        ▼                                     │
- ┌──────────────── Next.js 15 (App Router, TypeScript) ───────────────┐
- │  /api/voice/turn → Sarvam STT → safety rules → Gemini / Claude     │
- │        → zod-validated intent → deterministic care rules → write   │
- │  /api/voice/tts  → ElevenLabs (optional) → Sarvam TTS fallback     │
- │  alerts service → in-app → SMS → Twilio voice call (press 1)       │
- └───────────────────────────────┬────────────────────────────────────┘
-                                 ▼
-                       PostgreSQL 17 (Drizzle)
-   households · users · consents · conversation_turns · medications
-   medication_reports · wellness_events · alerts · notifications · care_events
+```mermaid
+flowchart LR
+  E["Elder phone<br/>(browser mic, one tap)"] -->|16 kHz audio| T["/api/voice/turn"]
+  T --> STT["Sarvam speech-to-text"]
+  STT --> S["Safety rules<br/>(emergency words first)"]
+  S --> LLM["Gemini or Claude<br/>(proposes intent + reply)"]
+  LLM --> V["zod-validated intent"]
+  V --> R["Deterministic care rules<br/>(confirm, never guess)"]
+  R --> DB[("PostgreSQL 17")]
+  T --> TTS["Speech: Sarvam bulbul<br/>(ElevenLabs optional)"] --> E
+  DB --> F["Family dashboard<br/>(updates in about 2 s)"]
+  DB --> CI["Care Intelligence<br/>(event-only trace)"]
+  S -->|help requested| AL["Alert service"]
+  AL --> F
+  AL -->|after a short wait| TW["Twilio call to an authorized family number<br/>press 1 = acknowledged"]
 ```
 
 - **Deterministic rules authorise every write.** The model proposes; validated rules decide. Ambiguous medicine, date or time leads to a question, not a guess.
@@ -137,6 +155,38 @@ docs/               architecture, phase reports with measurements, product notes
 public/             illustrations (Fluent Emoji, MIT), branding
 ```
 
+## From Saathi to AVoiceAway: Round 1 to Round 2
+
+AVoiceAway is the built and renamed version of our Round 1 project, **Saathi: Always a voice away**. The problem is unchanged: older parents who cannot comfortably type or read small screens are cut off from apps, and their families learn about their day only through a phone call that often does not happen.
+
+| Round 1 promise | Round 2 status |
+|---|---|
+| Natural multilingual voice (Telugu, Hindi, English, Tenglish, Hinglish) | **Implemented**: Sarvam speech in and out, replies in her language |
+| Medicine reporting and history questions answered from records | **Implemented**: confirmed self-reports; "did I take it?" answered from the database |
+| Consent-based family updates | **Implemented**: nothing is shared until she says yes; withdrawal hides everything |
+| Emergency alerts with acknowledgement | **Implemented**: in-app alert and a Twilio call to an authorized family number; press 1 = acknowledged. SMS fails on our trial account. |
+| Proactive daily check-ins | **Partially implemented**: scheduled check-in prompts and retries exist in the app; they need the browser open (no background service) |
+| Native Android app with background listening | **Future work** |
+| Offline emergency word recognition on the phone | **Future work** |
+| Cellular SMS fallback when data is down | **Future work** |
+
+**Wispr Flow.** AVoiceAway does not integrate Wispr Flow. The owner used Wispr Flow to dictate while building (owner's Wispr Flow screenshot on 30 Nov 2026: 8,815 words, 81 words per minute, 3-day streak). We do not claim more than that. See [docs/submission/wispr-flow-evidence.md](docs/submission/wispr-flow-evidence.md).
+
+## Impact validation plan (Round 1 targets, unchanged)
+
+A 30-day pilot with **30 elders and their consenting caregivers**. These are **targets, not results**:
+
+| Target | Measure |
+|---|---|
+| ≥ 90% independent voice task completion | observed first-week tasks, nobody touching the screen |
+| ≥ 90% intent accuracy | staff-labelled real utterances, per language |
+| 30% fewer missed medication *reports* | reported events per week, week 1 vs weeks 3–4 (absence is not a missed dose) |
+| ≥ 85% scheduled wellness check-in completion | answered ÷ sent |
+| ≥ 95% controlled emergency alert delivery | test alerts, "delivered" only with provider evidence |
+| ≥ 80% improved confidence and caregiver reassurance | short survey |
+
+**Measured so far (synthetic data only, not a pilot):** intent correct on 30 of 35 labelled utterances (85.7%); server time per voice turn median 1.43 s; record-to-family-screen median 1.23 s; one real family call acknowledged by pressing 1. Details: [docs/gitbook/evidence.md](docs/gitbook/evidence.md).
+
 ## Known limitations
 
 - Tested on **synthetic households only**. No real elder, no clinical setting.
@@ -162,6 +212,7 @@ public/             illustrations (Fluent Emoji, MIT), branding
 - [x] Starts with no `.env` and no API keys (fresh-clone verified)
 - [x] Honest "key not set" states. No mock speech or calls presented as real.
 - [x] Demo video (2:58, ≤ 2:59): https://youtu.be/2vrjKS6P-3w
+- [x] Live product (optional): https://avoiceaway.onrender.com, verified 30 Nov 2026: real Sarvam voice in Telugu, Tenglish and Hindi, pairing and consent; care APIs refuse visitors without a session (401)
 - [x] PDF pitch deck: [docs/submission/AVoiceAway-pitch-deck.pdf](docs/submission/AVoiceAway-pitch-deck.pdf) (8 pages, text-selectable; source in `docs/submission/deck/`)
 
 ## Licence
