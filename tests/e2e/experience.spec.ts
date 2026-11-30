@@ -8,7 +8,7 @@ test("experience: three synchronized panels from an empty synthetic household", 
   await page.route("**/api/voice/tts**", (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: Buffer.alloc(44) }));
   await page.goto("/experience");
   await expect(page.getByTestId("synthetic-label")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "One voice. A connected family." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Miles apart. Still together." })).toBeVisible();
   await page.getByTestId("xp-start").click();
 
   const elder = page.frameLocator('[data-testid="frame-elder"]');

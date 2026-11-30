@@ -66,6 +66,13 @@ function Link({ lit, pulse }: { lit: boolean; pulse: number }) {
 export function ExperienceClient() {
   const [started, setStarted] = useState<boolean | null>(null);
   const [epoch, setEpoch] = useState(0);
+  const [look, setLook] = useState(""); // ?look=spark on /experience shows the spark look on the elder screen
+  const [intro, setIntro] = useState(true); // opening title, about 2.5 s, never blocks clicks
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("look") === "spark") setLook("&look=spark");
+    const t = setTimeout(() => setIntro(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 2600);
+    return () => clearTimeout(t);
+  }, []);
   const [feed, setFeed] = useState<Feed | null>(null);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [counts, setCounts] = useState<Record<Stage, number>>(ZERO);
@@ -217,14 +224,20 @@ export function ExperienceClient() {
 
   return (
     <main className="xp" data-testid="experience" data-clean={clean}>
+      {intro && (
+        <div className="xp-intro" aria-hidden="true" data-testid="xp-intro">
+          <span>AVoiceAway</span>
+          <svg viewBox="0 0 240 30" width="240" height="30"><path d="M0 15 Q15 0 30 15 T60 15 T90 15 T120 15 T150 15 T180 15 T210 15 T240 15" /></svg>
+        </div>
+      )}
       <header ref={top} className="xp-top">
         <div className="xp-brand">
           <span className="xp-word">AVoiceAway</span>
           <span className="xp-synth" data-testid="synthetic-label">Synthetic demonstration · fictional details only</span>
         </div>
         <div className="xp-head">
-          <h1>One voice. A connected family.</h1>
-          <p>They talk. We understand. Families stay connected.</p>
+          <h1>Miles apart. Still together.</h1>
+          <p>One voice. A connected family.</p>
         </div>
         {!clean && (
           <div className="xp-controls" role="group" aria-label="Presenter controls">
@@ -247,7 +260,7 @@ export function ExperienceClient() {
       ) : (
         <div className="xp-stage">
           <Phone label="The Elder" tag="Hands-free voice. One tap to begin.">
-            <iframe key={`e${epoch}`} title="Elder phone" src="/elder?stage=1" allow="microphone; autoplay" width={PHONE_W} height={PHONE_H} data-testid="frame-elder" />
+            <iframe key={`e${epoch}`} title="Elder phone" src={`/elder?stage=1${look}`} allow="microphone; autoplay" width={PHONE_W} height={PHONE_H} data-testid="frame-elder" />
           </Phone>
           <Link lit={items.length > 0} pulse={pulse.left} />
           <Phone label="Care Intelligence" tag="What the system really did" wide>

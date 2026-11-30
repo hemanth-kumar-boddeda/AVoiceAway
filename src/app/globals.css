@@ -1447,7 +1447,7 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .app[data-stage="1"] .persona-name:lang(te),.app[data-stage="1"] .persona-name:lang(hi){letter-spacing:0;line-height:1.5}
 .app[data-stage="1"] .center{overflow:hidden;justify-content:flex-start;padding-bottom:.4rem}
 .app[data-stage="1"] .center:has([data-testid="reply"]) .orb-stage{width:7rem}
-.app[data-stage="1"] .center:has([data-testid="reply"]) .wavebars,.app[data-stage="1"] .center:has([data-testid="reply"]) .ex-said{display:none}
+.app[data-stage="1"] .center:has([data-testid="reply"]) .ex-said{display:none}
 .app[data-stage="1"] .exchange [data-testid="reply"]{font-family:var(--sans),var(--font-telugu),var(--font-devanagari),"Nirmala UI",sans-serif;font-weight:650;font-size:1.2rem;line-height:1.5;letter-spacing:0}
 .app[data-stage="1"] .center:has([data-testid="reply"]) .exchange [data-testid="reply"]{font-size:clamp(1.1rem,4.6vw,1.35rem);line-height:1.55}
 .app[data-stage="1"] .talkwrap{position:relative;z-index:1;background:inherit}
@@ -1472,7 +1472,22 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .fam-preview b{display:block;font:700 1.05rem/1.2 var(--serif);margin-bottom:.15rem}
 
 /* Stage: the orb stays large while she is answered; the reply size follows its length so nothing is clipped. */
-.app[data-stage="1"] .center:has([data-testid="reply"]) .orb-stage { width: 8.5rem; }
+.app[data-stage="1"] .center:has([data-testid="reply"]) .orb-stage { width: 11.5rem; }
 .app[data-stage="1"] [data-testid="reply"][data-len="s"] { font-size: 1.75rem; line-height: 1.3; }
 .app[data-stage="1"] [data-testid="reply"][data-len="m"] { font-size: 1.45rem; line-height: 1.35; }
 .app[data-stage="1"] [data-testid="reply"][data-len="l"] { font-size: 1.15rem; line-height: 1.4; }
+
+/* Stage v4: bigger brand, opening title, voice line under the orb. */
+.xp-word{font:800 clamp(1.5rem,2.1vw,2.2rem) var(--serif);letter-spacing:-.01em}
+.xp-head h1{font-size:clamp(2.1rem,3.4vw,3.9rem)}
+.xp-head p{font-size:clamp(1rem,1.3vw,1.35rem);color:#4d3556}
+.xp-intro{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:14px;background:#2a1238;color:#fff;pointer-events:none;animation:xp-intro-out .5s ease 2.05s forwards}
+.xp-intro span{font:800 clamp(2.4rem,6vw,5rem) var(--serif);letter-spacing:-.01em;opacity:0;animation:xp-intro-in .8s ease .15s forwards}
+.xp-intro path{fill:none;stroke:#f9a8d4;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420;animation:xp-intro-line 1.3s ease .6s forwards}
+@keyframes xp-intro-in{to{opacity:1}}
+@keyframes xp-intro-line{to{stroke-dashoffset:0}}
+@keyframes xp-intro-out{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.xp-intro,.xp-intro span,.xp-intro path{animation:none}.xp-intro span{opacity:1}.xp-intro path{stroke-dashoffset:0}}
+/* the voice line stays under the orb on the stage, even while a reply is shown */
+.app[data-stage="1"] .center:has([data-testid="reply"]) .wavebars{display:flex;height:2.2rem;gap:5px}
+.app[data-stage="1"] .wavebars span{width:6px}

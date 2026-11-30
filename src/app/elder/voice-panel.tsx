@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BAR_COUNT, emptyLevels, MicSession, type AudioLevels } from "@/lib/mic-session";
 import { Orb, type OrbState } from "../ui/orb";
+import { Spark } from "../ui/spark";
 import { words, type Lang, type Words } from "./i18n";
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
@@ -82,6 +83,8 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
   }, [exchange, phase]);
   const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [look, setLook] = useState("orb"); // ?look=spark shows the alternative spark instead of the pearl orb
+  useEffect(() => { setLook(new URLSearchParams(location.search).get("look") === "spark" ? "spark" : "orb"); }, []);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -468,7 +471,7 @@ export function VoicePanel({ micAvailable, textAvailable, missing, lang = "en-IN
         {/* The orb is the picture of what is really happening: it moves with the measured sound of the microphone and of the reply. */}
         <div className="orb-row">
           <div className="orb-stage" data-disabled={!micAvailable} aria-hidden="true" onClick={() => micAvailable && onTalk()}>
-            <Orb state={orbState} levelRef={level} levelsRef={levels} />
+            {look === "spark" ? <Spark state={orbState} levelRef={level} levelsRef={levels} /> : <Orb state={orbState} levelRef={level} levelsRef={levels} />}
           </div>
         </div>
         <WaveBars levels={levels} live={active && (phase === "listening" || phase === "speaking")} reduced={reduced} />
