@@ -12,6 +12,9 @@
     <a href="docs/submission/AVoiceAway-pitch-deck.pdf"><img src="https://img.shields.io/badge/Pitch%20deck-426655?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Read the PDF pitch deck" /></a>
   </p>
   <p>
+    <a href="https://youtu.be/2vrjKS6P-3w"><img src="docs/readme/video-thumbnail.jpg" width="900" alt="Watch the 2:58 AVoiceAway demo on YouTube" /></a>
+  </p>
+  <p>
     <img src="docs/readme/voice-to-care.gif" width="900" alt="Conceptual animation: Listen, Understand, Record, Connect. Validated voice interactions become consented care records and family actions." />
   </p>
   <p><a href="#-try-it-in-60-seconds">Quick start</a> · <a href="#-how-it-works">How it works</a> · <a href="#-architecture">Architecture</a> · <a href="#-evidence-and-testing">Evidence</a> · <a href="#-limitations-and-safety">Safety</a></p>
