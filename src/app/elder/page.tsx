@@ -2,8 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CARE_SHARING_CONSENT } from "@/server/consent";
 import { UNSET_ELDER_NAME } from "@/server/demo";
-import { providerStatus } from "@/server/env";
-import { selectLlm } from "@/server/providers";
 import { getHouseholdOverview } from "@/server/household";
 import { currentUser } from "@/server/http";
 import { getPersona, getSetup, getUiLanguage } from "@/server/voice/persona";
@@ -13,8 +11,9 @@ import { EmergencyBar } from "./emergency-bar";
 import { Onboarding } from "./onboarding";
 import { LangSwitch } from "./lang-switch";
 import { greeting, words } from "./i18n";
-import { voiceTuning } from "@/lib/vad";
 import { VoicePanel } from "./voice-panel";
+import { VoiceStrip } from "./voice-session";
+import { ElderNav } from "./elder-nav";
 import { SceneShell } from "./scene-art";
 import { initialScene } from "@/lib/scene";
 import { DocLang } from "./doc-lang";
@@ -46,10 +45,6 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
   const next = day.slots.find((s) => s.state === "not_told_yet");
   const scene = initialScene({ onboarded: setup.onboarded, step: null });
   const w = words(lang);
-  const providers = providerStatus();
-  const llm = selectLlm();
-  // Which settings are missing is shown to the caregiver (Service status), never on the elder's screen (finale U2).
-  const voiceReady = providers.sarvam.configured && Boolean(llm.provider);
 
   return (
     <div className="elder-stage" lang={lang}>
@@ -65,6 +60,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
 
         {form ? (
           <div className="sub-body">
+            <VoiceStrip />
             <Onboarding language={setup.language} lang={lang} name={setup.name ?? (user.displayName === UNSET_ELDER_NAME ? "" : user.displayName)} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} consentVersion={CARE_SHARING_CONSENT.textVersion} />
           </div>
         ) : (
@@ -74,11 +70,6 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
               <p className="greet-sub">{setup.onboarded ? w.howToday : w.setupHint}</p>
             </header>
             <VoicePanel
-              micAvailable={voiceReady}
-              textAvailable={Boolean(llm.provider) && setup.onboarded}
-              lang={lang}
-              onboarding={!setup.onboarded}
-              tuning={voiceTuning(process.env)}
               glance={setup.onboarded && !stage ? (
                 <nav className="glance" aria-label={w.dayHeading} data-testid="care-glance">
                   {next && (
@@ -110,6 +101,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
 
         <EmergencyBar lang={lang} />
         <p className="demo-note">{w.demoNote}</p>
+        {setup.onboarded && !form && !stage && <ElderNav lang={lang} />}
       </SceneShell>
     </div>
   );

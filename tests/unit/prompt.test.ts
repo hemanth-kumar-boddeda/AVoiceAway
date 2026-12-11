@@ -39,17 +39,32 @@ describe("buildSystemPrompt", () => {
       expect(prompt).toMatch(/keep those words as they said them, in English letters/i);
     });
 
-    it("is short and spoken: one to two short sentences, at most one question, no lists or emoji", () => {
-      expect(prompt).toMatch(/one to two short sentences/i);
+    it("is spoken and varies in length: usually one or two short sentences, at most one question, no lists or emoji", () => {
+      expect(prompt).toMatch(/length follow the moment/i);
+      expect(prompt).toMatch(/one or two short sentences/i);
       expect(prompt).toMatch(/at most one question/i);
       expect(prompt).toMatch(/No lists, markdown, emoji/);
     });
 
-    it("acknowledges first, does not question every turn, remembers earlier turns and varies wording", () => {
-      expect(prompt).toMatch(/respond to what they actually said first/i);
+    it("answers first, has no automatic opener, does not question every turn, remembers earlier turns and varies wording", () => {
+      expect(prompt).toMatch(/ANSWER FIRST/);
+      expect(prompt).toMatch(/No automatic opener/i);
+      expect(prompt).toMatch(/never end two replies in a row with a question/i);
       expect(prompt).toMatch(/do not ask a question in every reply/i);
       expect(prompt).toMatch(/remember what they said earlier/i);
-      expect(prompt).toMatch(/do not repeat the same phrase/i);
+    });
+
+    it("treats informal address as friendliness, handles loss and unknowable facts honestly, and never claims to be human", () => {
+      expect(prompt).toMatch(/Informal address from them.*friendliness, not rudeness/i);
+      expect(prompt).toMatch(/Loss and grief/);
+      expect(prompt).toMatch(/serial or TV schedule/);
+      expect(prompt).toMatch(/Claim to be human/);
+    });
+
+    it("tells the model which tics and openers this conversation already used", () => {
+      const p = buildSystemPrompt({ elderName: "x", language: "te-IN", overused: ["అయ్యో", "కదా"], lastAsked: true });
+      expect(p).toMatch(/already leaned on these words or openers: అయ్యో, కదా/);
+      expect(p).toMatch(/must not end with a question/);
     });
   });
 

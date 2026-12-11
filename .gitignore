@@ -56,3 +56,8 @@ _private/
 scratch/
 tmp/
 .vercel/
+tools/voice-compare/out/
+tools/voice-compare/choice.json
+tools/voice-compare/ref/
+audit/timings/cq.jsonl
+audit/cq-allowance.json

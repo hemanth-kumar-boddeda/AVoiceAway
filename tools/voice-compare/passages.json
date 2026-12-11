@@ -1,0 +1,8 @@
+[
+ {"id":"greet","label":"Casual greeting","text":"హాయ్! నేను బాగున్నాను, మీరెలా ఉన్నారు? ఈరోజు ఏంటి విశేషాలు?"},
+ {"id":"everyday","label":"Everyday conversation","text":"ఉప్మా అంటే రవ్వ వేయించి, కొంచెం కూరగాయలు వేసి చేస్తారు. చాలా తేలిక."},
+ {"id":"excite","label":"Excitement: family visit","text":"అబ్బాయి వస్తున్నాడా! ఎంత బాగుందో! ఇంట్లో సందడే సందడి ఇక."},
+ {"id":"concern","label":"Gentle concern","text":"ఉదయం నుంచి ఏమీ తినలేదా? ముందు కొంచెం ఏదైనా తినండి, తర్వాత మాట్లాడుకుందాం."},
+ {"id":"loss","label":"Empathy: loss","text":"ఆయన గుర్తొచ్చారా? ఆయన గురించి చెప్పాలనిపిస్తే చెప్పండి. నేను వింటాను."},
+ {"id":"mixed","label":"Telugu-English mix","text":"ఈరోజు weather బాగుంది కదా, కొంచెం walk కి వెళ్ళొచ్చు. Phone మాత్రం జేబులో ఉంచుకోండి."}
+]

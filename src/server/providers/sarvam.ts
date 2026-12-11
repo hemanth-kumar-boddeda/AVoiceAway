@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { spokenNumbers } from "@/server/voice/speech";
 import type { VoiceLanguage } from "@/server/voice/language";
 import { providerFetch } from "./http";
@@ -47,21 +48,36 @@ export function parseTtsProfiles(raw: string | undefined): Record<string, TtsPro
   return out;
 }
 
+/** Local listening-test hook: when VOICE_CHOICE_FILE names a JSON file {model,speaker,temperature?,pace?}, it picks the Telugu woman's voice on every reply (read per call, so the choice takes effect at once). */
+function voiceChoice(): { model: string; speaker: string; temperature?: number; pace?: number } | null {
+  const f = process.env.VOICE_CHOICE_FILE;
+  if (!f) return null;
+  try {
+    const c = JSON.parse(fs.readFileSync(f, "utf8"));
+    return typeof c.model === "string" && typeof c.speaker === "string" ? c : null;
+  } catch {
+    return null;
+  }
+}
+
 type TtsOptions = Options & { /** Model and speaker per language and voice ("te-IN:male"); wins over model/speaker/speakers/maleSpeakers. */ profiles?: Record<string, TtsProfile>; model?: string; speaker?: string; speakers?: Record<string, string>; /** Speakers used when the elder chose the man's voice, per language. A language without one uses the default speaker. */ maleSpeakers?: Record<string, string>; pace?: number; temperature?: number };
 
 export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, model = DEFAULT_TTS_MODEL, speaker = DEFAULT_TTS_SPEAKER, speakers = {}, maleSpeakers = {}, profiles = {}, pace, temperature }: TtsOptions): TtsProvider {
   // enable_preprocessing: Sarvam normalises numbers and English words before speaking (its guidance for "112" and Tenglish).
-  const common = (text: string, languageCode: string, voice?: "female" | "male", paceFactor?: number) => ({
+  const common = (text: string, languageCode: string, voice?: "female" | "male", paceFactor?: number) => {
+    const pick = languageCode === "te-IN" && voice !== "male" ? voiceChoice() : null;
+    return {
     // "112" as words: the digits were mispronounced in a listening test, and preprocessing is not relied on for it.
     text: spokenNumbers(text, languageCode as VoiceLanguage),
     language_code: languageCode,
-    ...(profiles[`${languageCode}:${voice === "male" ? "male" : "female"}`] ?? {
+    ...(pick ? { model: pick.model, speaker: pick.speaker } : profiles[`${languageCode}:${voice === "male" ? "male" : "female"}`] ?? {
     model,
     speaker: (voice === "male" ? (maleSpeakers[languageCode] ?? (model === DEFAULT_TTS_MODEL ? DEFAULT_MALE_TTS_SPEAKER : undefined)) : undefined) ?? speakers[languageCode] ?? speaker,
     }),
-    ...(typeof pace === "number" || typeof paceFactor === "number" ? { pace: Math.min(1.5, Math.max(0.5, (pace ?? 1) * (paceFactor ?? 1))) } : {}),
-    ...(typeof temperature === "number" ? { temperature } : {}),
-  });
+    ...(typeof pace === "number" || typeof paceFactor === "number" || pick?.pace ? { pace: Math.min(1.5, Math.max(0.5, (pace ?? 1) * (paceFactor ?? 1) * (pick?.pace ?? 1))) } : {}),
+    ...(typeof (pick?.temperature ?? temperature) === "number" ? { temperature: pick?.temperature ?? temperature } : {}),
+    };
+  };
   return {
     async stream(text, languageCode, opts) {
       if (text.length > TTS_STREAM_MAX_CHARS) throw new ProviderError("sarvam", "rejected", `Reply is longer than ${TTS_STREAM_MAX_CHARS} characters.`);

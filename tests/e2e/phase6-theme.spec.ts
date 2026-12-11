@@ -107,23 +107,31 @@ test("rendered text meets WCAG contrast in dark and light, on the elder and care
   console.log(results.join("\n"));
 });
 
-test("the elder screen starts on the night-indigo voice surface; Dark and Light switch and are remembered", async ({ browser }) => {
+test("the elder screen follows the device theme by default (System); Dark, Light and System switch and are remembered", async ({ browser }) => {
   const { el } = await pair(browser);
   const page = await el.newPage();
-  await page.goto(`${BASE_URL}/elder/settings`);
   const surface = () => page.evaluate(() => getComputedStyle(document.querySelector(".elder-stage")!).backgroundColor);
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+  // System, device dark: the night-indigo voice surface.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(`${BASE_URL}/elder/settings`);
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
   expect(await surface()).toBe("rgb(15, 21, 53)");
-  await expect(page.getByTestId("theme-dark")).toHaveAttribute("aria-pressed", "true");
-  await page.getByTestId("theme-light").click();
+  await expect(page.getByTestId("theme-system")).toHaveAttribute("aria-pressed", "true");
+  // System, device light: daylight.
+  await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.elder)).toBe("day");
   expect(await surface()).toBe("rgb(244, 245, 249)");
+  // A chosen theme beats the device and is remembered.
   await page.getByTestId("theme-dark").click();
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(15, 21, 53)");
   expect(await surface()).toBe("rgb(15, 21, 53)");
+  await page.getByTestId("theme-system").click();
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem("avoiceaway-theme"))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.dataset.elder)).toBe("day");
 });
 
 test("essential controls switch to Telugu, Hindi and English, and the emergency controls stay in view", async ({ browser }) => {

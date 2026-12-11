@@ -1,0 +1,9 @@
+[
+ {"id":"v4-kavitha","model":"bulbul:v4-flash","speaker":"kavitha_te_conversation","note":"current default (v4 Flash)"},
+ {"id":"v4-kavitha-expr","model":"bulbul:v4-flash","speaker":"kavitha_te_conversation","temperature":0.85,"pace":0.95,"note":"same persona, more expressive, slightly slower"},
+ {"id":"v4-pooja","model":"bulbul:v4-flash","speaker":"pooja_te_conversation"},
+ {"id":"v4-kavitha-narr","model":"bulbul:v4-flash","speaker":"kavitha_te_narration"},
+ {"id":"v3-ritu","model":"bulbul:v3","speaker":"ritu","note":"previous owner-chosen voice"},
+ {"id":"v3-kavitha","model":"bulbul:v3","speaker":"kavitha"},
+ {"id":"v3-roopa","model":"bulbul:v3","speaker":"roopa"}
+]

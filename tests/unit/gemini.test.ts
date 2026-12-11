@@ -145,3 +145,35 @@ describe("one bounded retry of a transient 429 / 503", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+describe("hedged request (tail latency)", () => {
+  const slowThenFast = () => {
+    let n = 0;
+    const f = ((_u: unknown, init?: RequestInit) => {
+      const me = ++n;
+      return new Promise<Response>((resolve, reject) => {
+        const t = setTimeout(() => resolve(json(reply(me === 1 ? "slow" : "fast"))), me === 1 ? 400 : 20);
+        init?.signal?.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("aborted", "AbortError")); });
+      });
+    }) as unknown as typeof fetch;
+    return { f, count: () => n };
+  };
+  it("sends a second request when the first is slow, and the faster answer wins", async () => {
+    const { f, count } = slowThenFast();
+    const t0 = Date.now();
+    const text = await createGeminiChat({ apiKey: "k", fetch: f, hedgeAfterMs: 50 }).reply(input);
+    expect(text).toBe("fast");
+    expect(count()).toBe(2);
+    expect(Date.now() - t0).toBeLessThan(300);
+  });
+  it("sends only one request when the first answers in time", async () => {
+    const { f, calls } = fakeFetch(() => json(reply("quick")));
+    expect(await createGeminiChat({ apiKey: "k", fetch: f, hedgeAfterMs: 200 }).reply(input)).toBe("quick");
+    expect(calls).toHaveLength(1);
+  });
+  it("is off by default", async () => {
+    const { f, count } = slowThenFast();
+    expect(await createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).toBe("slow");
+    expect(count()).toBe(1);
+  });
+});

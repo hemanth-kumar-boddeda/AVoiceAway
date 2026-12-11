@@ -37,4 +37,4 @@ export function middleware(req: NextRequest) {
   return new NextResponse("Access restricted", { status: 401, headers: { "cache-control": "no-store" } });
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|offline.html|icons/).*)"] };

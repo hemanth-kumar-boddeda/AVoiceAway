@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // Microphone is allowed for this site only. No CSP yet: Next's inline scripts need nonces (add before a public launch).
   async headers() {
     return [
+      // The service worker must never be served from a stale cache, or an update could not reach the phone.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
       {
         source: "/:path*",
         headers: [

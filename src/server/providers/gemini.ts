@@ -8,14 +8,27 @@ import { ProviderError, type ChatProvider } from "./types";
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export type ThinkingLevel = "MINIMAL" | "LOW" | "MEDIUM" | "HIGH";
-type Options = { apiKey: string; fetch?: typeof fetch; model?: string; timeoutMs?: number; baseUrl?: string; thinkingLevel?: ThinkingLevel };
+type Options = { apiKey: string; fetch?: typeof fetch; model?: string; timeoutMs?: number; baseUrl?: string; thinkingLevel?: ThinkingLevel; /** A second identical request is sent if the first has not answered by then; the first answer wins. 0 = off. */ hedgeAfterMs?: number };
 
 type Part = { text?: string; thought?: boolean };
 type Candidate = { content?: { parts?: Part[] }; finishReason?: string };
 
-export function createGeminiChat({ apiKey, fetch: f = fetch, model = DEFAULT_GEMINI_MODEL, timeoutMs = 20_000, baseUrl = "https://generativelanguage.googleapis.com", thinkingLevel = "MINIMAL" }: Options): ChatProvider {
-  return {
-    async reply({ system, messages, signal }) {
+export function createGeminiChat({ apiKey, fetch: rawFetch = fetch, model = DEFAULT_GEMINI_MODEL, timeoutMs = 20_000, baseUrl = "https://generativelanguage.googleapis.com", thinkingLevel = "MINIMAL", hedgeAfterMs = 0 }: Options): ChatProvider {
+  // Optional call log (GEMINI_CALL_LOG=path): one JSON line per request with its status and duration, so a stalled or refused call is visible.
+  const logFile = process.env.GEMINI_CALL_LOG;
+  const f: typeof fetch = !logFile ? rawFetch : (async (url, init) => {
+    const t0 = Date.now();
+    const note = (o: object) => void import("node:fs").then((fs) => fs.appendFileSync(logFile, JSON.stringify({ t: t0, ms: Date.now() - t0, ...o }) + "\n")).catch(() => {});
+    try {
+      const res = await rawFetch(url, init);
+      note({ status: res.status, retryAfter: res.headers.get("retry-after") });
+      return res;
+    } catch (e) {
+      note({ error: (e as Error).name });
+      throw e;
+    }
+  }) as typeof fetch;
+  const once: ChatProvider["reply"] = async ({ system, messages, signal }) => {
       const res = await providerFetch(
         "gemini",
         f,
@@ -49,6 +62,27 @@ export function createGeminiChat({ apiKey, fetch: f = fetch, model = DEFAULT_GEM
         throw new ProviderError("gemini", "rejected", `Gemini declined to answer (${candidate.finishReason}).`);
       }
       throw new ProviderError("gemini", "unavailable", "Gemini returned no text.");
+  };
+  if (!(hedgeAfterMs > 0)) return { reply: once };
+  return {
+    // Tail latency, not the average, is what an older person waits through: in the 2026-12-11 session 1 call in 5 took 5 to 9 s against a 1.5 s median.
+    // Calls are independent, so a second request started after hedgeAfterMs usually beats a slow first one. The loser is cancelled.
+    async reply(args) {
+      const stop = [new AbortController(), new AbortController()];
+      const run = (i: number) => once({ ...args, signal: args.signal ? AbortSignal.any([args.signal, stop[i].signal]) : stop[i].signal });
+      const first = run(0);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<"late">((r) => (timer = setTimeout(() => r("late"), hedgeAfterMs)));
+      const early = await Promise.race([first.then(() => "done" as const, () => "done" as const), late]);
+      clearTimeout(timer);
+      if (early === "done") return first;
+      const second = run(1);
+      const wins = (p: Promise<string>, other: number) => p.then((v) => (stop[other].abort(), v));
+      try {
+        return await Promise.any([wins(first, 1), wins(second, 0)]);
+      } catch (e) {
+        throw (e as AggregateError).errors?.[0] ?? e;
+      }
     },
   };
 }

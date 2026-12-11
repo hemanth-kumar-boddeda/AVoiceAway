@@ -52,9 +52,10 @@ describe("buildSystemPrompt: forms of address", () => {
       expect(p).toMatch(/not a relative/i);
     }
   });
-  it("carries the founder's example sentences as style references, not as fixed replies", () => {
+  it("carries rhythm references only, without the stock reactions the human acceptance session rejected", () => {
     const p = buildSystemPrompt(base);
-    expect(p).toContain("అయ్యో అమ్మా! ఒంటరిగా అనిపిస్తోందా అండి?");
-    expect(p).toMatch(/not lines to copy/);
+    expect(p).toContain("ఆయన గుర్తొచ్చారా? ఆయన గురించి చెప్పాలనిపిస్తే చెప్పండి. నేను వింటాను.");
+    expect(p).toMatch(/never copy these descriptions or examples word for word/);
+    expect(p).not.toContain("అయ్యో అమ్మా! ఒంటరిగా అనిపిస్తోందా అండి?");
   });
 });

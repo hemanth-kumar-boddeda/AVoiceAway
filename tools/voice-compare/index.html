@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AVoiceAway voice listening station</title>
+<style>
+body{font:16px/1.45 system-ui,sans-serif;margin:0;background:#f7f5ef;color:#1d1b2e}main{max-width:980px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#555;margin-bottom:14px}.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 18px;padding:10px 12px;background:#fff;border:1px solid #ddd;border-radius:10px}
+section{background:#fff;border:1px solid #ddd;border-radius:12px;padding:14px 16px;margin:14px 0}h2{font-size:17px;margin:0}.tel{font-size:21px;margin:6px 0 10px;line-height:1.5}
+.row{display:grid;grid-template-columns:90px 1fr 190px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #eee}.lab{font-weight:700}.name{font-size:12px;color:#7a5a00}
+audio{width:100%;height:36px}.stars button{border:1px solid #bbb;background:#fff;border-radius:6px;width:30px;height:30px;cursor:pointer;margin-right:3px}.stars button.on{background:#e0a100;color:#fff;border-color:#e0a100}
+.pick{margin-top:8px}button.big{padding:8px 14px;border-radius:8px;border:1px solid #3a3592;background:#3a3592;color:#fff;cursor:pointer;font-size:15px}.ref{background:#fff8e1;border-color:#e0a100}
+.hint{font-size:13px;color:#666}.tag{font-size:12px;background:#eee;border-radius:5px;padding:1px 6px;margin-left:6px}
+</style><main>
+<h1>Voice listening station</h1><div class="sub">Same six Telugu / Tenglish lines, every candidate voice. Labels are shuffled (blind) until you reveal. Rate 1–5: natural rhythm, pitch, pauses, feeling, pronunciation, sentence endings.</div>
+<div class="bar"><label><input type="checkbox" id="reveal"> Reveal voice names</label><span id="ledger" class="hint"></span><span style="flex:1"></span><span id="saved" class="hint"></span></div>
+<div id="ref"></div><div id="list"></div>
+<section><h2>Your overall choice</h2><div class="hint">Pick the voice you want for the live conversation. The candidate app uses it from the next reply.</div><div id="overall" class="pick"></div><div id="current" class="hint" style="margin-top:8px"></div></section>
+</main>
+<script>
+let D, S = {ratings:{}, passagePick:{}, overall:null, notes:{}}, order = {};
+const seed = () => Math.random();
+const $ = (s) => document.querySelector(s);
+async function init(){
+  D = await (await fetch('/api/data')).json(); S = Object.assign(S, D.choices || {});
+  D.passages.forEach(p => { order[p.id] = D.voices.map(v => v.id).sort(() => seed() - .5); });
+  const L = D.ledger; $('#ledger').textContent = L.chars ? `clips: ${Object.keys(L.clips).length} · ${L.chars} chars · est. INR ${L.inr_estimate}` : '';
+  if (D.ref.length) $('#ref').innerHTML = '<section class="ref"><h2>Reference (Outpero Telugu sample)</h2>' + D.ref.map(f => `<div class="row"><b>${f}</b><audio controls preload="none" src="/ref/${encodeURIComponent(f)}"></audio><span></span></div>`).join('') + '</section>';
+  else $('#ref').innerHTML = '<section class="ref"><h2>Reference</h2><div class="hint">Put the Outpero Telugu sample in tools/voice-compare/ref/ (mp3, wav or m4a) and reload: it appears here as the acoustic yardstick.</div></section>';
+  render(); $('#reveal').onchange = render;
+}
+const label = (pid, vid) => String.fromCharCode(65 + order[pid].indexOf(vid));
+function render(){
+  const show = $('#reveal').checked; $('#list').innerHTML = '';
+  D.passages.forEach(p => {
+    const s = document.createElement('section');
+    s.innerHTML = `<h2>${p.label}</h2><div class="tel">${p.text}</div>` + order[p.id].map(vid => {
+      const v = D.voices.find(x => x.id === vid), r = (S.ratings[vid + '__' + p.id] || 0);
+      return `<div class="row"><div><span class="lab">${label(p.id, vid)}</span>${show ? `<div class="name">${v.id}</div>` : ''}</div><audio controls preload="none" src="/out/${vid}__${p.id}.mp3"></audio><div class="stars" data-k="${vid}__${p.id}">${[1,2,3,4,5].map(n => `<button class="${r >= n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div></div>`;
+    }).join('') + `<div class="pick hint">Best for this line: ${order[p.id].map(vid => `<label><input type="radio" name="pick-${p.id}" value="${vid}" ${S.passagePick[p.id] === vid ? 'checked' : ''}> ${label(p.id, vid)}</label>`).join(' &nbsp; ')}</div>`;
+    $('#list').appendChild(s);
+  });
+  document.querySelectorAll('.stars button').forEach(b => b.onclick = () => { S.ratings[b.parentElement.dataset.k] = +b.dataset.n; save(); render(); });
+  document.querySelectorAll('input[type=radio][name^=pick-]').forEach(i => i.onchange = () => { S.passagePick[i.name.slice(5)] = i.value; save(); });
+  $('#overall').innerHTML = D.voices.map(v => `<label style="display:block;margin:4px 0"><input type="radio" name="overall" value="${v.id}" ${S.overall === v.id ? 'checked' : ''}> ${show ? `<b>${v.id}</b> <span class="hint">${v.model} / ${v.speaker}${v.temperature ? ' / temp ' + v.temperature : ''}${v.pace ? ' / pace ' + v.pace : ''}${v.note ? ' — ' + v.note : ''}</span>` : 'Reveal names to choose, or choose by average rating below'} <span class="tag">avg ${avg(v.id)}</span></label>`).join('') + '<button class="big" id="use">Use this voice for the live conversation</button>';
+  document.querySelectorAll('input[name=overall]').forEach(i => i.onchange = () => { S.overall = i.value; save(); });
+  $('#use').onclick = async () => { if (!S.overall) return alert('Choose a voice first (reveal names).'); await fetch('/api/use', {method:'POST', body: JSON.stringify({id: S.overall})}); $('#current').textContent = 'Live conversation now uses: ' + S.overall; };
+  $('#current').textContent = D.choice ? 'Live conversation currently uses: ' + D.choice.id : 'Live conversation uses the app default until you choose.';
+}
+function avg(vid){ const k = Object.keys(S.ratings).filter(x => x.startsWith(vid + '__')); return k.length ? (k.reduce((a, x) => a + S.ratings[x], 0) / k.length).toFixed(1) : '–'; }
+async function save(){ await fetch('/api/save', {method:'POST', body: JSON.stringify(S)}); $('#saved').textContent = 'saved ' + new Date().toLocaleTimeString(); }
+init();
+</script></html>

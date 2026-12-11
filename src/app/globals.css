@@ -1201,7 +1201,7 @@ summary {
 
 /* ---- Very small phones (320 px wide or 640 px tall): the orb and illustrations must stay on screen with the reply ---- */
 @media (max-width: 340px) {
-  .app-top .seg { flex-wrap: nowrap; }
+  .app-top .seg { flex-wrap: wrap; }
   .app-top .seg button { padding: 0 0.4rem; font-size: 0.9rem; }
   .app-top .menu-btn { padding: 0 0.55rem; min-height: 2.6rem; font-size: 0.95rem; }
 }
@@ -1626,3 +1626,64 @@ main [aria-label="Choose a day"].seg button { white-space: nowrap; padding: 0 0.
 h1, h2 { overflow-wrap: anywhere; }
 .chip { max-width: 100%; white-space: normal; }
 a { overflow-wrap: anywhere; }
+
+/* ---- Elder bottom navigation (Talk / My Day / More) and the live-voice strip on other screens --------------------------- */
+.elder-nav {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 0.2rem 0.5rem calc(0.2rem + env(safe-area-inset-bottom));
+}
+.elder-nav-item {
+  display: flex;
+  min-height: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  border-radius: 0.9rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+}
+.elder-nav-item[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 -3px 0 var(--accent); }
+.elder-nav-item:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* The nav owns the bottom safe area when it follows the emergency row. */
+.emergency-bar:has(~ .elder-nav) { padding-bottom: 0.5rem; }
+@media (max-height: 620px) { .elder-nav-item { min-height: 2.9rem; font-size: 0.8rem; } .elder-nav-item svg { display: none; } }
+.voice-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 1.1rem 0;
+  padding: 0.3rem 0.4rem 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+.voice-strip-dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--accent); animation: strip-pulse 1.4s ease-in-out infinite; }
+.voice-strip[data-phase="speaking"] .voice-strip-dot { background: var(--ink); }
+@keyframes strip-pulse { 50% { transform: scale(1.5); opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .voice-strip-dot { animation: none; } }
+.voice-strip-label { flex: 1; }
+.voice-strip-stop {
+  min-height: 2.75rem;
+  min-width: 4.5rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 0 1rem;
+  font-weight: 700;
+}
+.voice-strip-stop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Large text: the two emergency buttons stack instead of squeezing a word into one letter per line or running off the screen. */
+.emergency-bar .flex.gap-2 { flex-wrap: wrap; }
+.emergency-bar .sos-btn, .emergency-bar .call-btn { flex: 1 1 8rem; min-width: 0; overflow-wrap: break-word; }

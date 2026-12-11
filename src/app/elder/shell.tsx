@@ -5,6 +5,8 @@ import { getUiLanguage } from "@/server/voice/persona";
 import { EmergencyBar } from "./emergency-bar";
 import { words, type Lang } from "./i18n";
 import { DocLang } from "./doc-lang";
+import { ElderNav } from "./elder-nav";
+import { VoiceStrip } from "./voice-session";
 
 /** The signed-in elder and the language their screens are written in. Anyone else is sent away, exactly as the home screen does. */
 export async function loadElder() {
@@ -29,11 +31,13 @@ export function SubScreen({ lang, title, back = "/elder", backLabel, children }:
             <span aria-hidden>←</span> {backLabel}
           </Link>
         </div>
+        <VoiceStrip />
         <div className="sub-body">
           <h1 className="sub-title">{title}</h1>
           {children}
         </div>
         <EmergencyBar lang={lang} />
+        <ElderNav lang={lang} />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseWavInfo } from "@/lib/wav";
 import { requireRole } from "@/server/auth/sessions";
 import { AppError } from "@/server/errors";
+import { log } from "@/server/log";
 import { route, sessionFromRequest } from "@/server/http";
 import { getProviders, requireConfigured } from "@/server/providers";
 import { spokenNumbers, stripDirections } from "@/server/voice/speech";
@@ -49,8 +50,10 @@ export const POST = route(async (req) => {
   const limit = "wav" in input || input.spoken ? AbortSignal.timeout(Number(process.env.SPOKEN_MODEL_TIMEOUT_MS) || 8000) : null;
   const signal = limit ? AbortSignal.any([req.signal, limit]) : req.signal;
 
-  const result = await runVoiceTurn({ actor, providers: getProviders(), input, idempotencyKey, signal, unheard: req.headers.get("x-reply-unheard") === "1" }).catch((err) => {
+  const progress: { stage?: string } = {};
+  const result = await runVoiceTurn({ progress, actor, providers: getProviders(), input, idempotencyKey, signal, unheard: req.headers.get("x-reply-unheard") === "1" }).catch((err) => {
     // Our limit, not the person cancelling: say so, so the client reports a failure rather than a cancellation.
+    if (limit?.aborted && !req.signal.aborted) log.warn("api.model_timeout", { ms: Math.round(performance.now() - began), stage: progress.stage ?? "?" });
     if (limit?.aborted && !req.signal.aborted) throw new AppError(504, "model_timeout", "The reply took too long.");
     throw err;
   });

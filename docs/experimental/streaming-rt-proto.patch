@@ -1,0 +1,944 @@
+diff --git a/src/app/api/voice/turn-stream/route.ts b/src/app/api/voice/turn-stream/route.ts
+new file mode 100644
+index 0000000..af5369c
+--- /dev/null
++++ b/src/app/api/voice/turn-stream/route.ts
+@@ -0,0 +1,86 @@
++import { z } from "zod";
++import { requireRole } from "@/server/auth/sessions";
++import { AppError } from "@/server/errors";
++import { route, sessionFromRequest } from "@/server/http";
++import { getProviders, requireConfigured } from "@/server/providers";
++import { enabled, geminiQuota } from "@/server/voice/prepared";
++import { matchesStored } from "@/server/voice/stream-text";
++import { runVoiceTurn, synthesizeTextStream } from "@/server/voice/turn";
++import { detectSuspectedUrgent, detectUrgent } from "@/server/voice/urgent";
++
++export const dynamic = "force-dynamic";
++const KEY = /^[A-Za-z0-9_-]{8,64}$/;
++const Body = z.object({ text: z.string().trim().min(1).max(1000), spoken: z.boolean().optional() });
++
++/**
++ * VOICE_STREAMING prototype (default off: 404). One response of newline-delimited JSON events for an ORDINARY spoken turn:
++ *   {e:"early", text}      the first sentence, once it passed every reply check (only for plain conversation; see turn.ts)
++ *   {e:"audio", seq, b64}  its MP3 bytes as they are made (and later the rest of the reply's)
++ *   {e:"result", ...}      the finished, validated and STORED turn: exactly what /api/voice/turn returns
++ *   {e:"rest", mismatch}   whether what was spoken early is the start of what was stored
++ * Medication, emergencies, consent, memory and every care action never produce an "early" event: they are answered only by "result".
++ * Query ?rest=0 skips speaking the remainder and ?audio=0 skips all speech (used by measurements to save speech credits).
++ */
++export const POST = route(async (req) => {
++  if (!enabled()) throw new AppError(404, "not_found", "Not found.");
++  const actor = requireRole(await sessionFromRequest(req), "elder");
++  const idempotencyKey = req.headers.get("idempotency-key") ?? "";
++  if (!KEY.test(idempotencyKey)) throw new AppError(400, "bad_request", "Missing or invalid Idempotency-Key header.");
++  const { text, spoken } = Body.parse(await req.json());
++  if (!detectUrgent(text).urgent && !(spoken && detectSuspectedUrgent(text).suspected)) requireConfigured(["llm"]);
++  const speakAudio = req.nextUrl.searchParams.get("audio") !== "0";
++  const speakRest = speakAudio && req.nextUrl.searchParams.get("rest") !== "0";
++  const providers = getProviders();
++  const counted = { ...providers, chat: { ...providers.chat, reply: (a: Parameters<typeof providers.chat.reply>[0]) => (geminiQuota.note(), providers.chat.reply(a)), ...(providers.chat.replyStream ? { replyStream: (a: Parameters<NonNullable<typeof providers.chat.replyStream>>[0]) => (geminiQuota.note(), providers.chat.replyStream!(a)) } : {}) } };
++  const limit = AbortSignal.timeout(Number(process.env.SPOKEN_MODEL_TIMEOUT_MS) || 8000);
++  const signal = AbortSignal.any([req.signal, limit]);
++  const began = performance.now();
++  const enc = new TextEncoder();
++  let seq = 0;
++
++  return new Response(
++    new ReadableStream<Uint8Array>({
++      async start(c) {
++        const send = (o: object) => { try { c.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* the listener went away */ } };
++        const pump = async (words: string, language: Parameters<typeof synthesizeTextStream>[0]["language"], emotion: Parameters<typeof synthesizeTextStream>[0]["emotion"]) => {
++          try {
++            const live = await synthesizeTextStream({ actor, tts: providers.tts, text: words, language, emotion, signal: req.signal });
++            for (const r = live.body.getReader(); ; ) {
++              const { done, value } = await r.read();
++              if (done) break;
++              send({ e: "audio", seq: seq++, ms: Math.round(performance.now() - began), b64: Buffer.from(value).toString("base64") });
++            }
++          } catch { /* speech failed: the result still carries the words and the ordinary /tts path can speak them */ }
++        };
++        let early: { text: string; audio: Promise<void> } | null = null;
++        try {
++          const result = await runVoiceTurn({
++            actor, providers: counted, input: { text, spoken: spoken ?? true }, idempotencyKey, signal,
++            onEarlySentence: (sentence, info) => {
++              send({ e: "early", text: sentence, ms: Math.round(performance.now() - began) });
++              early = { text: sentence, audio: speakAudio ? pump(sentence, info.language, info.emotion) : Promise.resolve() };
++            },
++          });
++          send({ e: "result", ...result, latencyMs: result.status === "ok" ? { ...result.latencyMs, handlerMs: Math.round(performance.now() - began) } : undefined });
++          const spokenEarly = early as { text: string; audio: Promise<void> } | null;
++          if (result.status === "ok") {
++            // The checked reply is what is stored. If the early sentence is not its start, the rest is NOT spoken (the screen shows the stored words).
++            const mismatch = spokenEarly ? !matchesStored(spokenEarly.text, result.reply) : false;
++            send({ e: "rest", mismatch });
++            if (spokenEarly && !mismatch && speakRest) {
++              await spokenEarly.audio;
++              const rest = result.reply.trimStart().slice(spokenEarly.text.length).trim();
++              if (rest) await pump(rest, result.replyLanguage, result.emotion);
++            }
++          }
++        } catch (err) {
++          send({ e: "error", code: (err as { code?: string }).code ?? "error" });
++        } finally {
++          await (early as { audio: Promise<void> } | null)?.audio; // the early sentence's audio must finish before the stream closes
++          try { c.close(); } catch { /* already closed */ }
++        }
++      },
++    }),
++    { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store", "x-accel-buffering": "no" } },
++  );
++});
+diff --git a/src/app/api/voice/turn/route.ts b/src/app/api/voice/turn/route.ts
+index 104a72b..a03db7f 100644
+--- a/src/app/api/voice/turn/route.ts
++++ b/src/app/api/voice/turn/route.ts
+@@ -8,6 +8,7 @@ import { route, sessionFromRequest } from "@/server/http";
+ import { getProviders, requireConfigured } from "@/server/providers";
+ import { spokenNumbers, stripDirections } from "@/server/voice/speech";
+ import { runVoiceTurn } from "@/server/voice/turn";
++import { enabled as streamingOn, find as findPrepared, geminiQuota, prepare } from "@/server/voice/prepared";
+ import { detectSuspectedUrgent, detectUrgent } from "@/server/voice/urgent";
+ 
+ export const dynamic = "force-dynamic";
+@@ -17,11 +18,15 @@ const MAX_SECONDS = 30; // Sarvam's REST endpoint is meant for audio under 30 s
+ const KEY = /^[A-Za-z0-9_-]{8,64}$/;
+ const TextBody = z.object({ text: z.string().trim().min(1).max(1000), spoken: z.boolean().optional() });
+ 
++/** Counts every model call against the free tier's requests-per-minute, so speculation never crowds out a confirmed turn. */
++const counted = (p: ReturnType<typeof getProviders>): ReturnType<typeof getProviders> => ({ ...p, chat: { reply: (a) => (geminiQuota.note(), p.chat.reply(a)) } });
++
+ export const POST = route(async (req) => {
+   const began = performance.now();
+   const actor = requireRole(await sessionFromRequest(req), "elder");
+   const idempotencyKey = req.headers.get("idempotency-key") ?? "";
+   if (!KEY.test(idempotencyKey)) throw new AppError(400, "bad_request", "Missing or invalid Idempotency-Key header.");
++  if (streamingOn() && req.headers.get("x-voice-cancel") === "1") return (findPrepared(idempotencyKey, actor.userId)?.cancel(), new NextResponse(null, { status: 204 }));
+   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw new AppError(413, "too_large", "Recording is too large.");
+ 
+   let input: { wav: Uint8Array } | { text: string; spoken?: boolean };
+@@ -44,6 +49,31 @@ export const POST = route(async (req) => {
+     input = { text, spoken };
+   }
+ 
++  // VOICE_STREAMING (default off): "prepare" starts the turn early and holds the commit; "commit" confirms it. Anything else is the ordinary path.
++  const mode = streamingOn() && "wav" in input ? req.headers.get("x-voice-prepare") === "1" ? "prepare" : req.headers.get("x-voice-commit") === "1" ? "commit" : null : null;
++  const prepared = mode === "commit" ? findPrepared(idempotencyKey, actor.userId) : null;
++  // The prepared audio must be the same utterance: a recording longer by more than the closing-silence slack means speech resumed.
++  const sameUtterance = prepared && "wav" in input && Math.abs(input.wav.length - prepared.bytes) <= 19_200;
++  if (mode === "prepare" && "wav" in input) {
++    if (!geminiQuota.speculationAllowed()) return new NextResponse(null, { status: 204, headers: { "x-voice-prepared": "skipped-quota" } });
++    const wav = input.wav;
++    prepare(idempotencyKey, actor.userId, wav.length, (gate, stop) => {
++      const providers = counted(getProviders());
++      const limit = AbortSignal.any([stop, AbortSignal.timeout(Number(process.env.SPOKEN_MODEL_TIMEOUT_MS) || 8000)]);
++      return runVoiceTurn({ actor, providers, input: { wav }, idempotencyKey, signal: limit, beforeCommit: gate });
++    });
++    return new NextResponse(null, { status: 202, headers: { "cache-control": "no-store", "x-voice-prepared": "started" } });
++  }
++  if (mode === "commit" && prepared && sameUtterance) {
++    prepared.commit();
++    const result = (await prepared.result.catch(() => null)) as Awaited<ReturnType<typeof runVoiceTurn>> | null;
++    if (result) {
++      const timed = result.status === "ok" ? { latencyMs: { ...result.latencyMs, handlerMs: Math.round(performance.now() - began) } } : {};
++      return NextResponse.json({ ...result, ...timed, prepared: true }, { headers: { "cache-control": "no-store" } });
++    }
++    // The preparation failed or was cancelled: nothing was written, so the ordinary path below simply runs the turn.
++  } else if (mode === "commit" && prepared) prepared.cancel(); // not the same utterance (speech resumed): start over
++
+   // Silence is worse than an honest failure on a live conversation: all model calls of a spoken turn share one limit.
+   // A turn that runs out is not stored, so nothing is written and a retry with the same key is safe.
+   // The microphone path sends a recording ("wav"), so it is a spoken turn too: it was the one path this limit did not cover.
+@@ -51,7 +81,7 @@ export const POST = route(async (req) => {
+   const signal = limit ? AbortSignal.any([req.signal, limit]) : req.signal;
+ 
+   const progress: { stage?: string } = {};
+-  const result = await runVoiceTurn({ progress, actor, providers: getProviders(), input, idempotencyKey, signal, unheard: req.headers.get("x-reply-unheard") === "1" }).catch((err) => {
++  const result = await runVoiceTurn({ progress, actor, providers: streamingOn() ? counted(getProviders()) : getProviders(), input, idempotencyKey, signal, unheard: req.headers.get("x-reply-unheard") === "1" }).catch((err) => {
+     // Our limit, not the person cancelling: say so, so the client reports a failure rather than a cancellation.
+     if (limit?.aborted && !req.signal.aborted) log.warn("api.model_timeout", { ms: Math.round(performance.now() - began), stage: progress.stage ?? "?" });
+     if (limit?.aborted && !req.signal.aborted) throw new AppError(504, "model_timeout", "The reply took too long.");
+diff --git a/src/app/elder/voice-panel.tsx b/src/app/elder/voice-panel.tsx
+index d752365..9b39d0a 100644
+--- a/src/app/elder/voice-panel.tsx
++++ b/src/app/elder/voice-panel.tsx
+@@ -21,6 +21,7 @@ type Exchange = { transcript: string; reply: string; language: string; replyLang
+ type Pending = { key: string; body: BodyInit; headers?: Record<string, string>; speechEndAt?: number };
+ 
+ const START_TIMEOUT_MS = 10_000; // no sound this long after asking: treat the stream as failed and fetch the whole clip
++const TENTATIVE_MS = 600; // VOICE_STREAMING: silence after which the turn is prepared early (the end of speech is still tuning.endSilenceMs)
+ const RESUME_DELAY_MS = 600; // after a reply ends, wait for the room to settle before listening again, so the tail of the reply is never heard as speech
+ const MAX_TURNS_PER_SESSION = 100; // a long chat pauses itself; nothing keeps listening or spending without limit
+ const MAX_QUIET_IN_A_ROW = 3; // three "nothing clear heard" answers in a row end the session instead of looping
+@@ -160,6 +161,7 @@ export function VoicePanel({ micAvailable, textAvailable, lang = "en-IN", onboar
+   const activeRef = useRef(false);
+   const phaseRef = useRef<Phase>("idle");
+   const abort = useRef<AbortController | null>(null);
++  const prepared = useRef<string | null>(null); // key of the turn being prepared early (VOICE_STREAMING)
+   const player = useRef<HTMLAudioElement | null>(null);
+   const lastTurn = useRef<string | null>(null);
+   const seq = useRef(0); // a reply whose number is no longer current is stale and never played
+@@ -526,11 +528,28 @@ export function VoicePanel({ micAvailable, textAvailable, lang = "en-IN", onboar
+       const s = await MicSession.open({
+         onSpeechStart: () => setHeard(true),
+         onDiscard: () => setHeard(false),
++        // VOICE_STREAMING (?stream=1, and the server flag): after a short silence the turn is prepared early; the commit below only confirms it.
++        onTentative: (wav) => {
++          const key = crypto.randomUUID();
++          prepared.current = key;
++          const form = new FormData();
++          form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
++          void fetch("/api/voice/turn", { method: "POST", body: form, headers: { "idempotency-key": key, "x-voice-prepare": "1" } }).catch(() => { prepared.current = null; });
++        },
++        onResume: () => {
++          // They carried on: the preparation is dropped (nothing was stored) and the full utterance is sent as usual.
++          const key = prepared.current;
++          prepared.current = null;
++          if (key) void fetch("/api/voice/turn", { method: "POST", headers: { "idempotency-key": key, "x-voice-cancel": "1" } }).catch(() => undefined);
++        },
+         onUtterance: (wav, speechEndAt) => {
+           setHeard(false);
+           const form = new FormData();
+           form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
+-          void sendRef.current({ key: crypto.randomUUID(), body: form, speechEndAt });
++          const key = prepared.current;
++          prepared.current = null;
++          // The full recording always travels too: if the server no longer holds the preparation, the turn simply runs the ordinary way.
++          void sendRef.current({ key: key ?? crypto.randomUUID(), body: form, speechEndAt, ...(key ? { headers: { "x-voice-commit": "1" } } : {}) });
+         },
+         onBargeIn: (onsetAt) => {
+           // The person started talking over the reply: stop it at once and treat the interruption as their turn.
+@@ -559,7 +578,7 @@ export function VoicePanel({ micAvailable, textAvailable, lang = "en-IN", onboar
+             void askSetupQuestion("/api/voice/onboarding?quiet=1");
+           }
+         },
+-      }, tuning);
++      }, { ...tuning, ...(new URLSearchParams(location.search).get("stream") === "1" ? { tentativeMs: TENTATIVE_MS } : {}) });
+       session.current = s;
+       activeRef.current = true;
+       setActive(true);
+diff --git a/src/lib/mic-session.ts b/src/lib/mic-session.ts
+index 6af66ee..5384568 100644
+--- a/src/lib/mic-session.ts
++++ b/src/lib/mic-session.ts
+@@ -65,11 +65,14 @@ export type MicHandlers = {
+   /** `speechEndAt` is the performance.now() time at which the voice stopped, before the wait that confirmed it. */
+   onUtterance(wav: Uint8Array, speechEndAt: number): void;
+   onDiscard(): void;
++  /** VOICE_STREAMING: the utterance may be over (short silence). The real end, `onUtterance`, still needs the full silence; `onResume` says the person carried on. */
++  onTentative?(wav: Uint8Array, speechEndAt: number): void;
++  onResume?(): void;
+   /** `onsetAt` is the performance.now() time at which the interrupting voice began. */
+   onBargeIn(onsetAt: number): void;
+   onIdle(): void;
+ };
+-export type MicOptions = { idleMs?: number; bargeHoldMs?: number; endSilenceMs?: number; fast?: boolean };
++export type MicOptions = { idleMs?: number; bargeHoldMs?: number; endSilenceMs?: number; fast?: boolean; /** VOICE_STREAMING: silence after which onTentative fires. */ tentativeMs?: number };
+ 
+ const METER_GAIN = 3; // AudioLevels.rms is the waveform loudness times this, for the pictures
+ export const QUIET_MS = 20_000; // this long with nobody speaking is "quiet"
+@@ -93,12 +96,12 @@ export class MicSession {
+   private playLevel = 0;
+   private closed = false;
+ 
+-  private constructor(ctx: AudioContext, stream: MediaStream, private h: MicHandlers, private opts: Required<MicOptions>) {
++  private constructor(ctx: AudioContext, stream: MediaStream, private h: MicHandlers, private opts: Required<Omit<MicOptions, "tentativeMs">> & { tentativeMs?: number }) {
+     this.ctx = ctx;
+     this.stream = stream;
+     // A short endpoint (fast mode) turns patient for a speaker who pauses mid-sentence.
+     const patient = opts.fast && opts.endSilenceMs < DEFAULT_VAD.endSilenceMs ? { afterPauseMs: 500, endSilenceMs: DEFAULT_VAD.endSilenceMs } : undefined;
+-    this.vad = createVad({ endSilenceMs: opts.endSilenceMs, patient });
++    this.vad = createVad({ endSilenceMs: opts.endSilenceMs, patient, tentativeMs: opts.tentativeMs });
+     this.barge = createBargeDetector(opts.bargeHoldMs);
+     const src = ctx.createMediaStreamSource(stream);
+     this.mic = new Meter(ctx);
+@@ -120,7 +123,7 @@ export class MicSession {
+     await ctx.resume().catch(() => undefined);
+     try {
+       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+-      return new MicSession(ctx, stream, h, { idleMs: opts.idleMs ?? QUIET_MS, bargeHoldMs: opts.bargeHoldMs ?? DEFAULT_TUNING.bargeHoldMs, endSilenceMs: opts.endSilenceMs ?? DEFAULT_VAD.endSilenceMs, fast: opts.fast ?? false });
++      return new MicSession(ctx, stream, h, { idleMs: opts.idleMs ?? QUIET_MS, bargeHoldMs: opts.bargeHoldMs ?? DEFAULT_TUNING.bargeHoldMs, endSilenceMs: opts.endSilenceMs ?? DEFAULT_VAD.endSilenceMs, fast: opts.fast ?? false, tentativeMs: opts.tentativeMs });
+     } catch (e) {
+       void ctx.close().catch(() => undefined);
+       throw e;
+@@ -196,6 +199,10 @@ export class MicSession {
+       this.ring = [];
+       this.idleFor = 0;
+       this.h.onSpeechStart();
++    } else if (ev === "tentative") {
++      this.h.onTentative?.(this.wavOf(this.utter, this.opts.tentativeMs ?? 0), performance.now() - (this.opts.tentativeMs ?? 0));
++    } else if (ev === "resume") {
++      this.h.onResume?.();
+     } else if (ev === "speech_end") {
+       this.finish();
+     } else if (ev === "discard") {
+@@ -216,13 +223,9 @@ export class MicSession {
+     while (this.ring.length > 1 && (this.ring.length - 1) * chunkMs >= PREROLL_MS) this.ring.shift();
+   }
+ 
+-  private finish() {
+-    const silence = this.vad.endSilence;
+-    const speechEndAt = performance.now() - silence;
+-    const chunks = this.utter;
+-    this.utter = [];
++  /** The utterance as a WAV with most of the closing `silence` dropped (it is the wait for the end of speech, not part of what was said). */
++  private wavOf(chunks: Float32Array[], silence: number): Uint8Array {
+     const chunkMs = chunks.length ? (chunks[0].length / this.ctx.sampleRate) * 1000 : 0;
+-    // Drop most of the closing silence: it is the wait for the end of speech, not part of what was said.
+     let drop = Math.floor(Math.max(0, silence - KEEP_TAIL_MS) / (chunkMs || 1));
+     drop = Math.min(drop, Math.max(0, chunks.length - 1));
+     const kept = chunks.slice(0, chunks.length - drop);
+@@ -233,7 +236,15 @@ export class MicSession {
+       all.set(c, at);
+       at += c.length;
+     }
+-    this.h.onUtterance(encodeWav16kMono(all, this.ctx.sampleRate), speechEndAt);
++    return encodeWav16kMono(all, this.ctx.sampleRate);
++  }
++
++  private finish() {
++    const silence = this.vad.endSilence;
++    const speechEndAt = performance.now() - silence;
++    const chunks = this.utter;
++    this.utter = [];
++    this.h.onUtterance(this.wavOf(chunks, silence), speechEndAt);
+   }
+ 
+   close() {
+diff --git a/src/lib/vad.ts b/src/lib/vad.ts
+index 8d9e75d..e305779 100644
+--- a/src/lib/vad.ts
++++ b/src/lib/vad.ts
+@@ -18,11 +18,13 @@ export type VadConfig = {
+   maxUtteranceMs: number;
+   /** For a short endpoint only: once the speaker has paused this long and carried on, the rest of that utterance gets the longer silence. */
+   patient?: { afterPauseMs: number; endSilenceMs: number };
++  /** VOICE_STREAMING only: after this much silence a "tentative" event says the utterance MAY be over (the real end is still endSilenceMs). Unset = never. */
++  tentativeMs?: number;
+ };
+ 
+ export const DEFAULT_VAD: VadConfig = { minThreshold: 0.015, noiseMultiple: 3, onsetMs: 120, endSilenceMs: 1600, minVoicedMs: 350, maxUtteranceMs: 25_000 };
+ 
+-export type VadEvent = "speech_start" | "speech_end" | "discard" | null;
++export type VadEvent = "speech_start" | "speech_end" | "discard" | "tentative" | "resume" | null;
+ 
+ export type Vad = {
+   /** Feed one measurement: the loudness of the last `dtMs` of audio. */
+@@ -47,8 +49,10 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
+   let elapsed = 0;
+   let endAfter = cfg.endSilenceMs;
+   let lastSilence = 0;
++  let tentative = false;
+ 
+   const begin = () => {
++    tentative = false;
+     speaking = true;
+     endAfter = cfg.endSilenceMs;
+     silence = 0;
+@@ -74,7 +78,9 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
+         return null;
+       }
+       elapsed += dtMs;
++      let resumed = false;
+       if (loud) {
++        if (tentative) ((tentative = false), (resumed = true));
+         if (cfg.patient && silence >= cfg.patient.afterPauseMs) endAfter = Math.max(endAfter, cfg.patient.endSilenceMs);
+         silence = 0;
+         voiced += dtMs;
+@@ -86,7 +92,11 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
+         onset = silence = voiced = elapsed = 0;
+         return enough ? "speech_end" : "discard";
+       }
+-      return null;
++      if (cfg.tentativeMs && !tentative && silence >= cfg.tentativeMs && voiced >= cfg.minVoicedMs) {
++        tentative = true;
++        return "tentative";
++      }
++      return resumed ? "resume" : null;
+     },
+     forceSpeech(voicedMs = cfg.onsetMs) {
+       onset = voicedMs;
+diff --git a/src/server/providers/gemini.ts b/src/server/providers/gemini.ts
+index 27ccb96..486ed9a 100644
+--- a/src/server/providers/gemini.ts
++++ b/src/server/providers/gemini.ts
+@@ -63,8 +63,53 @@ export function createGeminiChat({ apiKey, fetch: rawFetch = fetch, model = DEFA
+       }
+       throw new ProviderError("gemini", "unavailable", "Gemini returned no text.");
+   };
+-  if (!(hedgeAfterMs > 0)) return { reply: once };
++  // streamGenerateContent (SSE): same request body, the text arrives in pieces. No hedge and no retry: a failure here is handled by the caller falling back to `reply`.
++  const replyStream: NonNullable<ChatProvider["replyStream"]> = async ({ system, messages, signal, onText }) => {
++    const res = await providerFetch(
++      "gemini",
++      f,
++      `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
++      {
++        method: "POST",
++        headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
++        body: JSON.stringify({
++          systemInstruction: { parts: [{ text: system }] },
++          contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
++          generationConfig: { maxOutputTokens: 512, thinkingConfig: { thinkingLevel } },
++        }),
++      },
++      { signal, timeoutMs },
++    );
++    if (!res.body) throw new ProviderError("gemini", "unavailable", "Gemini returned no stream.");
++    let all = "";
++    let buffer = "";
++    const decoder = new TextDecoder();
++    try {
++      for (const reader = res.body.getReader(); ; ) {
++        const { done, value } = await reader.read();
++        if (done) break;
++        buffer += decoder.decode(value, { stream: true });
++        for (let nl = buffer.indexOf("\n"); nl >= 0; nl = buffer.indexOf("\n")) {
++          const line = buffer.slice(0, nl).trim();
++          buffer = buffer.slice(nl + 1);
++          if (!line.startsWith("data:")) continue;
++          const body = JSON.parse(line.slice(5)) as { candidates?: Candidate[]; promptFeedback?: { blockReason?: string } };
++          if (body.promptFeedback?.blockReason) throw new ProviderError("gemini", "rejected", `Gemini blocked this request (${body.promptFeedback.blockReason}).`);
++          const piece = (body.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text!).join("");
++          if (piece) { all += piece; onText(all); }
++        }
++      }
++    } catch (e) {
++      if (e instanceof ProviderError) throw e;
++      if (signal?.aborted) throw new ProviderError("gemini", "aborted", "Request cancelled.");
++      throw new ProviderError("gemini", "unavailable", "Gemini stream broke.");
++    }
++    if (!all.trim()) throw new ProviderError("gemini", "unavailable", "Gemini returned no text.");
++    return all.trim();
++  };
++  if (!(hedgeAfterMs > 0)) return { reply: once, replyStream };
+   return {
++    replyStream,
+     // Tail latency, not the average, is what an older person waits through: in the 2026-12-11 session 1 call in 5 took 5 to 9 s against a 1.5 s median.
+     // Calls are independent, so a second request started after hedgeAfterMs usually beats a slow first one. The loser is cancelled.
+     async reply(args) {
+diff --git a/src/server/providers/types.ts b/src/server/providers/types.ts
+index 77c2b17..cac618c 100644
+--- a/src/server/providers/types.ts
++++ b/src/server/providers/types.ts
+@@ -41,6 +41,8 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
+ 
+ export interface ChatProvider {
+   reply(input: { system: string; messages: ChatMessage[]; signal?: AbortSignal }): Promise<string>;
++  /** Optional (VOICE_STREAMING): the same request, but `onText` receives everything written so far as it arrives; resolves to the whole text. */
++  replyStream?(input: { system: string; messages: ChatMessage[]; signal?: AbortSignal; onText: (soFar: string) => void }): Promise<string>;
+ }
+ 
+ export type VoiceProviders = { stt: SttProvider; tts: TtsProvider; chat: ChatProvider };
+diff --git a/src/server/voice/prepared.ts b/src/server/voice/prepared.ts
+new file mode 100644
+index 0000000..fab2214
+--- /dev/null
++++ b/src/server/voice/prepared.ts
+@@ -0,0 +1,57 @@
++/**
++ * VOICE_STREAMING: turns prepared while the person may still be about to continue speaking.
++ * The browser sends the utterance after a short silence (a "tentative end"); the server runs speech-to-text, the model and every
++ * check at once, then WAITS before writing anything. If the longer end-of-speech silence confirms, the commit opens the gate and
++ * the stored reply is returned straight away. If the person resumes, the preparation is cancelled and nothing was ever written.
++ */
++export type Prepared<R> = { key: string; elderId: string; bytes: number; result: Promise<R>; commit(): void; cancel(): void };
++
++const GATE_WAIT_MS = 5000; // a prepared turn nobody confirms is abandoned
++const live = new Map<string, Prepared<unknown>>();
++
++export const enabled = (env: Record<string, string | undefined> = process.env) => env.VOICE_STREAMING?.trim() === "1";
++
++export function prepare<R>(key: string, elderId: string, bytes: number, run: (gate: () => Promise<void>, signal: AbortSignal) => Promise<R>): Prepared<R> {
++  for (const old of [...live.values()]) if (old.elderId === elderId) old.cancel(); // one speculation per person
++  const stop = new AbortController();
++  let open!: () => void;
++  const opened = new Promise<void>((r) => (open = r));
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  const gate = () =>
++    Promise.race([
++      opened,
++      new Promise<void>((_, reject) => {
++        timer = setTimeout(() => reject(new Error("prepared turn was never confirmed")), GATE_WAIT_MS);
++        stop.signal.addEventListener("abort", () => reject(new Error("prepared turn cancelled")), { once: true });
++      }),
++    ]).finally(() => clearTimeout(timer));
++  const result = run(gate, stop.signal);
++  result.catch(() => undefined); // a cancelled preparation is expected, never an unhandled rejection
++  const entry: Prepared<R> = {
++    key, elderId, bytes, result,
++    commit: () => { clearTimeout(timer); open(); },
++    cancel: () => { stop.abort(); live.delete(key); },
++  };
++  live.set(key, entry);
++  void result.then(() => live.delete(key), () => live.delete(key));
++  return entry;
++}
++
++/** The prepared turn for this key and person, or null. Another person's key is never returned. */
++export const find = (key: string, elderId: string): Prepared<unknown> | null => {
++  const e = live.get(key);
++  return e && e.elderId === elderId ? e : null;
++};
++
++/** A request-rate guard for speculation: the free Gemini tier allows 15 requests a minute, and a real turn must always have room. */
++export function createQuota(limitPerMinute = 15, reserve = 6, now: () => number = Date.now) {
++  const stamps: number[] = [];
++  const prune = () => { const cut = now() - 60_000; while (stamps.length && stamps[0] < cut) stamps.shift(); };
++  return {
++    note() { stamps.push(now()); },
++    used() { prune(); return stamps.length; },
++    /** Speculation may use only what is left after the reserve kept for confirmed turns. */
++    speculationAllowed() { prune(); return stamps.length + reserve < limitPerMinute; },
++  };
++}
++export const geminiQuota = createQuota(Number(process.env.VOICE_LLM_RPM) || 15, 6);
+diff --git a/src/server/voice/stream-text.ts b/src/server/voice/stream-text.ts
+new file mode 100644
+index 0000000..446377d
+--- /dev/null
++++ b/src/server/voice/stream-text.ts
+@@ -0,0 +1,66 @@
++import { removeSaveClaims } from "@/server/care/claims";
++import { givesDiagnosis, givesMedicationDirective } from "@/server/care/advice";
++import { replyMatchesLanguage, type VoiceLanguage } from "./language";
++import { stripDirections } from "./speech";
++
++/**
++ * VOICE_STREAMING, ordinary conversation only. The model writes {"mode":..,"emotion":..,"text":"..."} and the words are read as they arrive.
++ * The first complete sentence may be spoken early ONLY when:
++ *  - the JSON had nothing but mode/emotion before "text" (so no care, profile, sharing, confirm or medicine proposal has been made), and
++ *  - the sentence passes the same checks the finished reply gets, and is left unchanged by them.
++ * Anything else waits for the whole reply and the ordinary path.
++ */
++const BEFORE_TEXT = /^\s*\{\s*(?:"(?:mode|emotion)"\s*:\s*"[a-z]+"\s*,\s*){0,2}$/;
++const END = /[.!?？।]/;
++
++/** The words of the "text" field written so far, and whether the string has closed. null: not started, or something else came before it. */
++export function textSoFar(raw: string): { text: string; closed: boolean } | null {
++  const body = raw.trim().replace(/^```(?:json)?\s*/, "");
++  const at = /"text"\s*:\s*"/.exec(body);
++  if (!at || !BEFORE_TEXT.test(body.slice(0, at.index))) return null;
++  let out = "";
++  for (let i = at.index + at[0].length; i < body.length; i++) {
++    const c = body[i];
++    if (c === '"') return { text: out, closed: true };
++    if (c !== "\\") { out += c; continue; }
++    const n = body[i + 1];
++    if (n === undefined) break; // an escape cut in half: wait for the rest
++    if (n === "u") { const hex = body.slice(i + 2, i + 6); if (hex.length < 4) break; out += String.fromCharCode(parseInt(hex, 16)); i += 5; continue; }
++    out += n === "n" ? " " : n === "t" ? " " : n; // \" \\ \/ ; a newline is read as a space, as parseStructuredReply does
++    i += 1;
++  }
++  return { text: out, closed: false };
++}
++
++/** The first complete sentence of the reply so far, or null. A full stop inside a number ("3.5") or at the very end of what has arrived does not count: the next character must be known. */
++export function firstSentence(raw: string): string | null {
++  const t = textSoFar(raw);
++  if (!t) return null;
++  const s = t.text;
++  for (let i = 0; i < s.length; i++) {
++    if (!END.test(s[i])) continue;
++    let j = i;
++    while (j + 1 < s.length && END.test(s[j + 1])) j++;
++    const next = s[j + 1];
++    if (next === undefined ? t.closed : /\s/.test(next)) {
++      const sentence = s.slice(0, j + 1).trim();
++      return sentence || null;
++    }
++    i = j;
++  }
++  return null;
++}
++
++/** Same checks as the finished reply, applied to one sentence. Returns the sentence only if all pass and none of them would change it. */
++export function earlySafe(sentence: string | null, ctx: { transcript: string; language: VoiceLanguage | null; careLanguage: VoiceLanguage }): string | null {
++  if (!sentence || sentence.length < 4 || sentence.length > 240) return null;
++  if (/[?？]/.test(sentence)) return null; // question rules (one question, none after a question) are decided on the whole reply
++  if (stripDirections(sentence) !== sentence) return null;
++  if (givesMedicationDirective(sentence) || givesDiagnosis(sentence, ctx.transcript)) return null;
++  if (removeSaveClaims(sentence, ctx.careLanguage).text !== sentence) return null; // a "noted/saved" claim is never spoken early
++  if (ctx.language && !replyMatchesLanguage(sentence, ctx.language)) return null;
++  return sentence;
++}
++
++/** True when the spoken early sentence is exactly the start of the reply that will be stored, so what was heard is what is kept. */
++export const matchesStored = (early: string, stored: string) => stored.trimStart().startsWith(early);
+diff --git a/src/server/voice/turn.ts b/src/server/voice/turn.ts
+index b2e43d1..e14f946 100644
+--- a/src/server/voice/turn.ts
++++ b/src/server/voice/turn.ts
+@@ -35,6 +35,7 @@ import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
+ import { telephonyFromEnv } from "@/server/alerts/telephony";
+ import { detectAmbiguousDistress, detectSuspectedUrgent, detectUrgent, isUrgentReplyText, urgentQuestion, urgentQuestionNo, urgentReply, type UrgentResult } from "./urgent";
+ import { readStoredClip } from "./voice-cache";
++import { earlySafe, firstSentence } from "./stream-text";
+ import { overusedWords, recentOpeners } from "./habits";
+ import { appControlReply, detectAppControl, type AppControl } from "./app-control";
+ 
+@@ -60,7 +61,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
+   globalPerDay: Number(process.env.DAILY_VOICE_TURN_CAP) > 0 ? Number(process.env.DAILY_VOICE_TURN_CAP) : 500,
+ };
+ 
+-export type Latency = { stt?: number; llm?: number; llmCalls?: number; llmMaxMs?: number; /** Each model call in order (the first four). */ llm1Ms?: number; llm2Ms?: number; llm3Ms?: number; llm4Ms?: number; prepMs?: number; /** After the last model call until the database write starts: checks on the reply. */ checkMs?: number; /** The database write. */ dbMs?: number; totalMs?: number };
++export type Latency = { stt?: number; /** VOICE_STREAMING: ms from the start of the turn to the first sentence being cleared for early speech. */ earlyMs?: number; llm?: number; llmCalls?: number; llmMaxMs?: number; /** Each model call in order (the first four). */ llm1Ms?: number; llm2Ms?: number; llm3Ms?: number; llm4Ms?: number; prepMs?: number; /** After the last model call until the database write starts: checks on the reply. */ checkMs?: number; /** The database write. */ dbMs?: number; totalMs?: number };
+ export type TurnResult =
+   | { status: "ok"; /** A screen change or theme the browser performs for a spoken command ("open My Day", "dark mode"). */ ui?: AppControl | null; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; scene?: Scene; /** One or two generic illustration ids for what was just talked about (never words). */ visuals?: VisualId[]; replayed: boolean; latencyMs: Latency }
+   | { status: "no_speech"; language: VoiceLanguage; message: string };
+@@ -131,6 +132,10 @@ export async function runVoiceTurn(args: {
+   now?: Date;
+   /** Filled in as the turn runs, so a timeout can say which stage it was in. */
+   progress?: { stage?: string };
++  /** Speculative preparation (VOICE_STREAMING): everything up to the commit runs early; nothing is stored until this resolves. A rejection abandons the turn with nothing written. */
++  beforeCommit?: () => Promise<void>;
++  /** VOICE_STREAMING: called once, as soon as the first sentence of an ORDINARY reply is complete and has passed the reply checks. The finished turn is still validated and stored as before. */
++  onEarlySentence?: (sentence: string, info: { language: VoiceLanguage; emotion: Emotion }) => void;
+ }): Promise<TurnResult> {
+   const { providers, input, idempotencyKey, signal, limits = DEFAULT_LIMITS } = args;
+   const actor = requireRole(args.actor, "elder");
+@@ -174,7 +179,8 @@ export async function runVoiceTurn(args: {
+   const latency: Latency = {};
+   const calls: number[] = [];
+   let lastCallEnd = 0;
+-  const chat: ChatProvider = { reply: async (a) => { const t = performance.now(); if (!calls.length) latency.prepMs = Math.round(t - turnStart - (latency.stt ?? 0)); try { return await providers.chat.reply(a); } finally { lastCallEnd = performance.now(); calls.push(Math.round(lastCallEnd - t)); } } };
++  const timedCall = async <T,>(run: () => Promise<T>): Promise<T> => { const t = performance.now(); if (!calls.length) latency.prepMs = Math.round(t - turnStart - (latency.stt ?? 0)); try { return await run(); } finally { lastCallEnd = performance.now(); calls.push(Math.round(lastCallEnd - t)); } };
++  const chat: ChatProvider = { reply: (a) => timedCall(() => providers.chat.reply(a)), ...(providers.chat.replyStream ? { replyStream: (a) => timedCall(() => providers.chat.replyStream!(a)) } : {}) };
+   // Numbers only. stt and llm keep their meaning; llmCalls/llmMaxMs show a chain of calls; prepMs is the time before the first model call; totalMs is the whole turn on the server.
+   const finishLatency = (): Latency => (calls.length ? { ...latency, llm: calls.reduce((a, b) => a + b, 0), llmCalls: calls.length, llmMaxMs: Math.max(...calls), ...Object.fromEntries(calls.slice(0, 4).map((ms, i) => [`llm${i + 1}Ms`, ms])), totalMs: Math.round(performance.now() - turnStart) } : { ...latency, totalMs: Math.round(performance.now() - turnStart) });
+   let transcript: string;
+@@ -347,13 +353,28 @@ export async function runVoiceTurn(args: {
+       lastAsked: endedWithQuestion([...history].reverse().find((m) => m.role === "assistant")?.content),
+     };
+     args.progress && (args.progress.stage = "llm");
+-    const raw = await chat.reply({
+-      system: buildSystemPrompt({ ...promptArgs, gentle: soundsLow(transcript), getToKnow: await missingToKnow(db, actor.userId) }),
+-      messages: [...history, { role: "user", content: `${transcript}
++    const system = buildSystemPrompt({ ...promptArgs, gentle: soundsLow(transcript), getToKnow: await missingToKnow(db, actor.userId) });
++    const messages: ChatMessage[] = [...history, { role: "user", content: `${transcript}
+ 
+-${replyDirective(language)}` }],
+-      signal,
+-    });
++${replyDirective(language)}` }];
++    // Early speech only for a plain conversation: nothing pending, no medicine or wellness words, a language the person chose, not a low moment (those replies are kept whole).
++    const earlyOk = Boolean(args.onEarlySentence && chat.replyStream && language && chosenYet && !pending && !soundsLow(transcript) && !named && !mentionsMedicineWord(transcript) && !looksLikeWellnessNote(transcript) && !inferQuery(transcript, named));
++    let early: string | null = null;
++    const raw = earlyOk
++      ? await chat.replyStream!({
++          system: `${system}\nKey order for the JSON object: "mode", "emotion", then any care/profile/sharing/confirm/new_medicine key you really need, and "text" LAST.`,
++          messages,
++          signal,
++          onText: (soFar) => {
++            if (early) return;
++            const ok = earlySafe(firstSentence(soFar), { transcript, language, careLanguage });
++            if (!ok) return;
++            early = inVoiceByScript(ok, voicePref);
++            latency.earlyMs = Math.round(performance.now() - turnStart);
++            args.onEarlySentence!(early, { language: language!, emotion: "warm" });
++          },
++        })
++      : await chat.reply({ system, messages, signal });
+     // Not run beside the reply on purpose: most replies already carry the wellness note, so a parallel call would be wasted on most turns and
+     // would spend the free tier's 15 requests a minute (tests/integration/mixed-report.test.ts: "costs no extra model call"). The follow-up stays sequential.
+     const lastReply = [...history].reverse().find((m) => m.role === "assistant");
+@@ -497,6 +518,12 @@ ${replyDirective(language)}` }],
+ 
+   // The time limit may have run out while a model call's failure was swallowed above: nothing is written and nothing is confirmed after it.
+   signal?.throwIfAborted();
++  // Prepared in advance while the person may still be about to speak: the commit waits for the confirmation that they did not.
++  if (args.beforeCommit) {
++    args.progress && (args.progress.stage = "await_commit");
++    await args.beforeCommit();
++    signal?.throwIfAborted();
++  }
+   const txStart = performance.now();
+   if (lastCallEnd) latency.checkMs = Math.round(txStart - lastCallEnd);
+   let raised: Raised | null = null;
+@@ -644,3 +671,12 @@ export async function synthesizeTurnStream(args: { actor: SessionUser; tts: TtsP
+   })();
+   return { body: toListener, contentType: live.contentType };
+ }
++
++/** VOICE_STREAMING: speaks a piece of a reply (the first sentence, or the rest) with the person's chosen voice and pace. No stored-reply lookup: the caller has already validated the words. */
++export async function synthesizeTextStream(args: { actor: SessionUser; tts: TtsProvider; text: string; language: VoiceLanguage; emotion: Emotion; signal?: AbortSignal }) {
++  const { voice, pace } = await getPersona(args.actor.userId);
++  const opts = { signal: args.signal, emotion: args.emotion, voice, pace: paceFor(pace, args.emotion) };
++  if (args.tts.stream) return args.tts.stream(args.text, args.language, opts);
++  const whole = await args.tts.speak(args.text, args.language, opts);
++  return { body: new Response(whole.audio as BodyInit).body!, contentType: whole.contentType };
++}
+diff --git a/tests/integration/streaming-turn.test.ts b/tests/integration/streaming-turn.test.ts
+new file mode 100644
+index 0000000..c509a8d
+--- /dev/null
++++ b/tests/integration/streaming-turn.test.ts
+@@ -0,0 +1,120 @@
++import { eq } from "drizzle-orm";
++import { describe, expect, it } from "vitest";
++import { createInvite, redeemInvite } from "@/server/auth/invites";
++import { resolveSession } from "@/server/auth/sessions";
++import { getDb, schema } from "@/server/db";
++import { createSyntheticDemoHousehold } from "@/server/demo";
++import type { VoiceProviders } from "@/server/providers/types";
++import { runVoiceTurn } from "@/server/voice/turn";
++import { withCleanDatabase } from "./helpers";
++
++withCleanDatabase();
++const NOW = new Date("2026-11-28T06:45:00Z");
++
++async function elder() {
++  const demo = await createSyntheticDemoHousehold({ deviceLabel: "test" });
++  const { code } = await createInvite((await resolveSession(demo.token))!, "elder");
++  const a = (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
++  await getDb().update(schema.users).set({ preferredLanguage: "te-IN", onboardedAt: new Date() }).where(eq(schema.users.id, a.userId));
++  return a;
++}
++/** A model that streams its JSON in small pieces; `reply` (the whole-text call) is what a turn that must not stream would use. */
++const model = (json: string) => {
++  const used = { stream: 0, whole: 0 };
++  const p: VoiceProviders = {
++    stt: { transcribe: async () => ({ text: "x", languageCode: "te-IN", languageProbability: 1 }) },
++    chat: {
++      reply: async () => (used.whole++, json),
++      replyStream: async ({ onText }) => { used.stream++; for (let i = 8; i <= json.length + 8; i += 8) onText(json.slice(0, i)); return json; },
++    },
++    tts: { speak: async () => ({ audio: new Uint8Array([1]), contentType: "audio/mpeg" }) },
++  };
++  return { p, used };
++};
++const ORDINARY = JSON.stringify({ mode: "continue", emotion: "warm", text: "ఈరోజు వాతావరణం బాగుంది. మీరు తోటలో కూర్చోండి." });
++const early = () => { const got: string[] = []; return { got, hook: (s: string) => void got.push(s) }; };
++
++describe("early first sentence (VOICE_STREAMING)", () => {
++  it("an ordinary chat speaks its first sentence early, and the stored reply starts with it", async () => {
++    const a = await elder();
++    const { p, used } = model(ORDINARY);
++    const e = early();
++    const out = await runVoiceTurn({ actor: a, providers: p, input: { text: "ఈరోజు ఎండగా ఉంది" }, idempotencyKey: "st-0001", now: NOW, onEarlySentence: e.hook });
++    expect(e.got).toEqual(["ఈరోజు వాతావరణం బాగుంది."]);
++    expect(out.status === "ok" && out.reply.startsWith(e.got[0])).toBe(true);
++    expect(used.stream).toBe(1);
++    const stored = await getDb().select().from(schema.conversationTurns).where(eq(schema.conversationTurns.role, "assistant"));
++    expect(stored.some((r) => r.text.startsWith(e.got[0]))).toBe(true);
++  });
++
++  it("without the hook the ordinary whole-reply path is used", async () => {
++    const a = await elder();
++    const { p, used } = model(ORDINARY);
++    await runVoiceTurn({ actor: a, providers: p, input: { text: "ఈరోజు ఎండగా ఉంది" }, idempotencyKey: "st-0002", now: NOW });
++    expect(used).toEqual({ stream: 0, whole: 1 });
++  });
++
++  it("a medicine report never streams", async () => {
++    const a = await elder();
++    const { p, used } = model(JSON.stringify({ mode: "continue", emotion: "warm", text: "సరే, నోట్ చేయమంటారా.", care: { action: "report_medication", medication: "BP tablet", status: "taken", slot: "morning" } }));
++    const e = early();
++    await runVoiceTurn({ actor: a, providers: p, input: { text: "Nenu morning BP tablet vesukunna" }, idempotencyKey: "st-0003", now: NOW, onEarlySentence: e.hook });
++    expect(e.got).toEqual([]);
++    expect(used.stream).toBe(0);
++  });
++
++  it("a symptom or feeling never streams", async () => {
++    const a = await elder();
++    const { p, used } = model(ORDINARY);
++    const e = early();
++    await runVoiceTurn({ actor: a, providers: p, input: { text: "ఈరోజు తలనొప్పిగా ఉంది" }, idempotencyKey: "st-0004", now: NOW, onEarlySentence: e.hook });
++    expect(e.got).toEqual([]);
++    expect(used.stream).toBe(0);
++  });
++
++  it("an emergency is answered with the fixed guidance and never reaches the model", async () => {
++    const a = await elder();
++    const { p, used } = model(ORDINARY);
++    const e = early();
++    const out = await runVoiceTurn({ actor: a, providers: p, input: { text: "ఛాతీలో నొప్పి, ఊపిరి ఆడటం లేదు" }, idempotencyKey: "st-0005", now: NOW, onEarlySentence: e.hook });
++    expect(out).toMatchObject({ status: "ok", guidance: "fixed" });
++    expect(e.got).toEqual([]);
++    expect(used).toEqual({ stream: 0, whole: 0 });
++  });
++
++  it("a model that proposes something before its words is not streamed", async () => {
++    const a = await elder();
++    const { p } = model(JSON.stringify({ mode: "continue", emotion: "warm", sharing: "start", text: "సరే. చెప్పండి." }));
++    const e = early();
++    await runVoiceTurn({ actor: a, providers: p, input: { text: "ఈరోజు ఎండగా ఉంది" }, idempotencyKey: "st-0006", now: NOW, onEarlySentence: e.hook });
++    expect(e.got).toEqual([]);
++  });
++
++  it("a sentence that claims something was saved is not spoken early", async () => {
++    const a = await elder();
++    const { p } = model(JSON.stringify({ mode: "continue", emotion: "warm", text: "మీ కుటుంబానికి నేను నోట్ చేసి సేవ్ చేశాను. బాగుంది." }));
++    const e = early();
++    await runVoiceTurn({ actor: a, providers: p, input: { text: "ఈరోజు ఎండగా ఉంది" }, idempotencyKey: "st-0007", now: NOW, onEarlySentence: e.hook });
++    expect(e.got).toEqual([]);
++  });
++
++  it("a prepared turn writes nothing until committed, and nothing at all if cancelled", async () => {
++    const a = await elder();
++    const { p } = model(ORDINARY);
++    const turns = async () => (await getDb().select().from(schema.conversationTurns)).length;
++    let open!: () => void;
++    const gate = new Promise<void>((r) => (open = r));
++    const run = runVoiceTurn({ actor: a, providers: p, input: { text: "ఈరోజు ఎండగా ఉంది" }, idempotencyKey: "st-0008", now: NOW, beforeCommit: () => gate });
++    await new Promise((r) => setTimeout(r, 400));
++    expect(await turns()).toBe(0); // everything is ready, nothing is stored
++    open();
++    expect((await run).status).toBe("ok");
++    expect(await turns()).toBe(2);
++    const stop = new AbortController();
++    const cancelled = runVoiceTurn({ actor: a, providers: p, input: { text: "మళ్ళీ చెప్పండి ఏదైనా" }, idempotencyKey: "st-0009", now: NOW, signal: stop.signal, beforeCommit: () => new Promise<void>((_, rej) => stop.signal.addEventListener("abort", () => rej(new Error("cancelled"))) ) });
++    await new Promise((r) => setTimeout(r, 400));
++    stop.abort();
++    await expect(cancelled).rejects.toThrow();
++    expect(await turns()).toBe(2);
++  });
++});
+diff --git a/tests/unit/streaming.test.ts b/tests/unit/streaming.test.ts
+new file mode 100644
+index 0000000..3b4bf8d
+--- /dev/null
++++ b/tests/unit/streaming.test.ts
+@@ -0,0 +1,141 @@
++import { describe, expect, it } from "vitest";
++import { createVad, DEFAULT_VAD } from "@/lib/vad";
++import { createGeminiChat } from "@/server/providers/gemini";
++import { createQuota, find, prepare } from "@/server/voice/prepared";
++import { earlySafe, firstSentence, matchesStored, textSoFar } from "@/server/voice/stream-text";
++
++const ctx = { transcript: "ఈరోజు వాతావరణం బాగుంది", language: "te-IN" as const, careLanguage: "te-IN" as const };
++const J = (text: string, before = '"mode":"continue","emotion":"warm",') => `{${before}"text":"${text}`;
++
++describe("first sentence of a streamed JSON reply", () => {
++  it("waits for a whole sentence, and for the character after its stop", () => {
++    expect(firstSentence(J("అవును, బాగుంది"))).toBeNull();
++    expect(firstSentence(J("అవును, బాగుంది."))).toBeNull(); // the next character is not known yet: could be a decimal point
++    expect(firstSentence(J("అవును, బాగుంది. మీరు"))).toBe("అవును, బాగుంది.");
++    expect(firstSentence(J("అవును, బాగుంది.\",\"x\":1}"))).toBe("అవును, బాగుంది."); // string closed at the stop
++  });
++  it("does not split inside a number", () => {
++    expect(firstSentence(J("ధర 3.5 రూపాయలు. సరే"))).toBe("ధర 3.5 రూపాయలు.");
++  });
++  it("reads escapes", () => {
++    expect(textSoFar(J('ఆయన \\"బాగున్నాడు\\" \\u0c05 ఇది'))?.text).toContain('"బాగున్నాడు"');
++  });
++  it("never starts when anything but mode and emotion came before the text", () => {
++    expect(firstSentence(J("హలో. బాగున్నారా", '"mode":"continue","care":{"action":"report_medication"},'))).toBeNull();
++    expect(firstSentence(J("హలో. బాగున్నారా", '"confirm":"yes",'))).toBeNull();
++    expect(firstSentence(`{"text":"హలో. బాగున్నారా`)).toBe("హలో."); // text first, nothing proposed before it
++    expect(firstSentence('{"mode":"continue","emotion":"warm","text":"హలో. బాగున్నారా","care":{}')).toBe("హలో."); // care AFTER text is why the prompt asks for text last
++  });
++});
++
++describe("what may be spoken early", () => {
++  it("passes an ordinary sentence unchanged", () => {
++    expect(earlySafe("ఈరోజు వాతావరణం చాలా బాగుంది.", ctx)).toBe("ఈరోజు వాతావరణం చాలా బాగుంది.");
++  });
++  it("refuses a question (question rules belong to the whole reply)", () => {
++    expect(earlySafe("మీరు భోజనం చేశారా?", ctx)).toBeNull();
++  });
++  it("refuses a medicine instruction", () => {
++    expect(earlySafe("You should take two tablets of paracetamol now.", { ...ctx, language: "en-IN", careLanguage: "en-IN" })).toBeNull();
++  });
++  it("refuses a diagnosis", () => {
++    expect(earlySafe("You have diabetes and that is why you feel tired.", { ...ctx, language: "en-IN", careLanguage: "en-IN" })).toBeNull();
++  });
++  it("refuses a claim that something was saved or noted", () => {
++    expect(earlySafe("I have noted that and saved it for your family.", { ...ctx, language: "en-IN", careLanguage: "en-IN" })).toBeNull();
++  });
++  it("refuses the wrong language and stage directions", () => {
++    expect(earlySafe("Everything is fine today my friend.", ctx)).toBeNull();
++    expect(earlySafe("(smiles) ఈరోజు బాగుంది.", ctx)).toBeNull();
++  });
++  it("only counts as spoken if it is the start of what is stored", () => {
++    expect(matchesStored("ఈరోజు బాగుంది.", "ఈరోజు బాగుంది. మీరు?")).toBe(true);
++    expect(matchesStored("ఈరోజు బాగుంది.", "మందు వేసుకున్నారా?")).toBe(false);
++  });
++});
++
++describe("prepared turns", () => {
++  it("writes nothing until committed, then returns the result", async () => {
++    let wrote = false;
++    const p = prepare("k1abcdefgh", "elder-1", 100, async (gate) => { await gate(); wrote = true; return "done"; });
++    await new Promise((r) => setTimeout(r, 20));
++    expect(wrote).toBe(false);
++    p.commit();
++    expect(await p.result).toBe("done");
++    expect(wrote).toBe(true);
++  });
++  it("a cancelled preparation never reaches the write", async () => {
++    let wrote = false;
++    const p = prepare("k2abcdefgh", "elder-2", 100, async (gate) => { await gate(); wrote = true; });
++    p.cancel();
++    await expect(p.result).rejects.toThrow();
++    expect(wrote).toBe(false);
++    expect(find("k2abcdefgh", "elder-2")).toBeNull();
++  });
++  it("one speculation per person: a new one cancels the old", async () => {
++    let wrote = 0;
++    const a = prepare("k3abcdefgh", "elder-3", 1, async (gate) => { await gate(); wrote++; });
++    const b = prepare("k4abcdefgh", "elder-3", 1, async (gate) => { await gate(); wrote++; });
++    await expect(a.result).rejects.toThrow();
++    b.commit();
++    await b.result;
++    expect(wrote).toBe(1);
++  });
++  it("another person's key is not found", () => {
++    const p = prepare("k5abcdefgh", "elder-4", 1, async (gate) => gate());
++    expect(find("k5abcdefgh", "someone-else")).toBeNull();
++    expect(find("k5abcdefgh", "elder-4")).toBe(p);
++    p.cancel();
++  });
++  it("speculation leaves room for confirmed turns inside 15 requests a minute", () => {
++    let t = 0;
++    const q = createQuota(15, 6, () => t);
++    for (let i = 0; i < 8; i++) q.note();
++    expect(q.speculationAllowed()).toBe(true);
++    q.note();
++    expect(q.speculationAllowed()).toBe(false);
++    t += 61_000;
++    expect(q.speculationAllowed()).toBe(true);
++  });
++});
++
++describe("tentative end of speech", () => {
++  const feed = (vad: ReturnType<typeof createVad>, rms: number, ms: number) => {
++    const ev: string[] = [];
++    for (let t = 0; t < ms; t += 100) { const e = vad.step(rms, 100); if (e) ev.push(e); }
++    return ev;
++  };
++  it("fires once at the short silence; the real end still needs the long one", () => {
++    const v = createVad({ ...DEFAULT_VAD, tentativeMs: 600 });
++    expect(feed(v, 0.2, 1000)).toEqual(["speech_start"]);
++    expect(feed(v, 0, 1000)).toEqual(["tentative"]);
++    expect(feed(v, 0, 700)).toEqual(["speech_end"]); // 1700 ms of silence in all: the 1600 ms pause tolerance is unchanged
++  });
++  it("says resume when the person carries on, and fires again at the next pause", () => {
++    const v = createVad({ ...DEFAULT_VAD, tentativeMs: 600 });
++    feed(v, 0.2, 1000);
++    expect(feed(v, 0, 800)).toEqual(["tentative"]);
++    expect(feed(v, 0.2, 500)).toEqual(["resume"]);
++    expect(feed(v, 0, 800)).toEqual(["tentative"]);
++  });
++  it("is silent when not asked for", () => {
++    const v = createVad(DEFAULT_VAD);
++    expect(feed(v, 0.2, 1000)).toEqual(["speech_start"]);
++    expect(feed(v, 0, 2000)).toEqual(["speech_end"]);
++  });
++});
++
++describe("Gemini streaming", () => {
++  it("hands over the text as it grows and returns the whole", async () => {
++    const sse = (t: string) => `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] })}\n\n`;
++    const body = new ReadableStream({ start(c) { const e = new TextEncoder(); c.enqueue(e.encode(sse("ఒకటి. "))); c.enqueue(e.encode(sse("రెండు."))); c.close(); } });
++    let url = "";
++    const f = (async (u: string | URL | Request) => { url = String(u); return new Response(body, { status: 200 }); }) as typeof fetch;
++    const g = createGeminiChat({ apiKey: "k", fetch: f });
++    const seen: string[] = [];
++    const out = await g.replyStream!({ system: "s", messages: [{ role: "user", content: "hi" }], onText: (s) => seen.push(s) });
++    expect(url).toContain(":streamGenerateContent?alt=sse");
++    expect(seen).toEqual(["ఒకటి. ", "ఒకటి. రెండు."]);
++    expect(out).toBe("ఒకటి. రెండు.");
++  });
++});

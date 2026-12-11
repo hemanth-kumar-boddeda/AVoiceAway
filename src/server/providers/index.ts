@@ -140,7 +140,7 @@ export function getProviders(env: Env = process.env): VoiceProviders {
   let chat: ChatProvider;
   const level = env.GEMINI_THINKING_LEVEL?.trim().toUpperCase();
   const thinkingLevel = level === "MINIMAL" || level === "LOW" || level === "MEDIUM" || level === "HIGH" ? level : undefined;
-  if (llm.provider === "gemini") chat = createGeminiChat({ apiKey: env.GEMINI_API_KEY!.trim(), model: env.GEMINI_MODEL?.trim() || undefined, thinkingLevel });
+  if (llm.provider === "gemini") chat = createGeminiChat({ apiKey: env.GEMINI_API_KEY!.trim(), model: env.GEMINI_MODEL?.trim() || undefined, thinkingLevel, hedgeAfterMs: env.GEMINI_HEDGE_MS === undefined || env.GEMINI_HEDGE_MS.trim() === "" ? 2500 : Number(env.GEMINI_HEDGE_MS) });
   else if (llm.provider === "anthropic") chat = createAnthropicChat({ apiKey: env.ANTHROPIC_API_KEY!.trim(), model: env.CLAUDE_MODEL?.trim() || undefined });
   else {
     const problem = llm.problem ?? "No conversation provider is configured";

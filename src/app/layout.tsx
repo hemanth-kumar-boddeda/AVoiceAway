@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./design-system.css";
+import { SwRegister } from "./ui/sw-register";
 
 // "Neel & Haldi" design system: one family, Atkinson Hyperlegible Next (designed by the Braille Institute for low-vision readers), for
 // every Latin line, and Noto Sans Telugu / Devanagari for the Indic scripts. Weight carries the hierarchy. The font files are committed in
@@ -13,13 +14,15 @@ const devanagari = localFont({ src: "./fonts/noto-sans-devanagari-devanagari-wgh
 export const metadata: Metadata = {
   title: "AVoiceAway: Miles apart. Still together.",
   description: "AVoiceAway. Voice-first family care. Prototype with synthetic demo data only.",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "AVoiceAway", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0F1535", colorScheme: "light dark" };
 
-// Runs before first paint so a saved choice never flashes. The family screens default to daylight; the elder's screens default to the
-// night-indigo voice surface, and switch to daylight only when "Light" was chosen on this device (data-elder="day").
-const THEME_SCRIPT = `try{var t=localStorage.getItem("avoiceaway-theme"),d=document.documentElement;if(t==="dark"&&!/[?&]stage=1/.test(location.search))d.dataset.theme="dark";if(t==="light")d.dataset.elder="day"}catch(e){}`;
+// Runs before first paint so a saved choice never flashes. With no saved choice ("System") the device's light or dark setting decides; dark shows the
+// night-indigo surfaces, light shows daylight (data-elder="day" for the elder screens).
+const THEME_SCRIPT = `try{var t=localStorage.getItem("avoiceaway-theme"),d=document.documentElement,dk=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);if(dk&&!/[?&]stage=1/.test(location.search))d.dataset.theme="dark";else d.dataset.elder="day"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -30,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a href="#main" className="skip-link">Skip to main content</a>
         <main id="main">{children}</main>
+        <SwRegister />
       </body>
     </html>
   );

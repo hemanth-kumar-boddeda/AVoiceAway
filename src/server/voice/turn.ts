@@ -35,6 +35,8 @@ import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
 import { telephonyFromEnv } from "@/server/alerts/telephony";
 import { detectAmbiguousDistress, detectSuspectedUrgent, detectUrgent, isUrgentReplyText, urgentQuestion, urgentQuestionNo, urgentReply, type UrgentResult } from "./urgent";
 import { readStoredClip } from "./voice-cache";
+import { overusedWords, recentOpeners } from "./habits";
+import { appControlReply, detectAppControl, type AppControl } from "./app-control";
 
 export type { VoiceProviders };
 
@@ -60,7 +62,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
 
 export type Latency = { stt?: number; llm?: number; llmCalls?: number; llmMaxMs?: number; /** Each model call in order (the first four). */ llm1Ms?: number; llm2Ms?: number; llm3Ms?: number; llm4Ms?: number; prepMs?: number; /** After the last model call until the database write starts: checks on the reply. */ checkMs?: number; /** The database write. */ dbMs?: number; totalMs?: number };
 export type TurnResult =
-  | { status: "ok"; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; scene?: Scene; /** One or two generic illustration ids for what was just talked about (never words). */ visuals?: VisualId[]; replayed: boolean; latencyMs: Latency }
+  | { status: "ok"; /** A screen change or theme the browser performs for a spoken command ("open My Day", "dark mode"). */ ui?: AppControl | null; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; scene?: Scene; /** One or two generic illustration ids for what was just talked about (never words). */ visuals?: VisualId[]; replayed: boolean; latencyMs: Latency }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
 
 // Fixed text, not model output: used when nothing intelligible was heard.
@@ -127,6 +129,8 @@ export async function runVoiceTurn(args: {
   unheard?: boolean;
   /** For tests: the instant the turn happens. */
   now?: Date;
+  /** Filled in as the turn runs, so a timeout can say which stage it was in. */
+  progress?: { stage?: string };
 }): Promise<TurnResult> {
   const { providers, input, idempotencyKey, signal, limits = DEFAULT_LIMITS } = args;
   const actor = requireRole(args.actor, "elder");
@@ -178,7 +182,14 @@ export async function runVoiceTurn(args: {
   let heardLanguage: VoiceLanguage | null;
   if ("wav" in input) {
     const t0 = performance.now();
-    const heard = await providers.stt.transcribe(input.wav, { signal, language: elder.onboardedAt ? elder.preferredLanguage : undefined });
+    // A stalled speech-to-text request must not eat the whole spoken-turn limit: after 6 s it is abandoned and asked once more (nothing is stored until the end, so this is safe).
+    const sttOnce = (limit: number) => providers.stt.transcribe(input.wav, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(limit)]) : AbortSignal.timeout(limit), language: elder.onboardedAt ? elder.preferredLanguage : undefined });
+    args.progress && (args.progress.stage = "stt");
+    const heard = await sttOnce(6000).catch((err) => {
+      if (signal?.aborted) throw err;
+      log.warn("voice.stt_retry", { kind: (err as { kind?: string }).kind ?? "error" });
+      return sttOnce(6000);
+    });
     latency.stt = Math.round(performance.now() - t0);
     transcript = heard.text.trim();
     heardLanguage = resolveLanguage(heard.languageCode, elder.preferredLanguage);
@@ -210,6 +221,7 @@ export async function runVoiceTurn(args: {
   let confirmed = false;
   let profilePlan: ProfilePlan | null = null;
   let control: SessionControl | null = null;
+  let uiControl: AppControl | null = null;
   // AVoiceAway asked "do you need urgent help?" after a bare "help me": a plain yes is an explicit request, a plain no closes the question.
   const emergencyAnswer = pending?.kind === "emergency_check" ? detectConfirmation(transcript) : null;
   if (emergencyAnswer === "yes" && !urgent.urgent) urgent = { urgent: true, kind: "help_request" };
@@ -297,6 +309,10 @@ export async function runVoiceTurn(args: {
         },
       };
       ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (!pending && (uiControl = detectAppControl(transcript))) {
+      // "Open My Day", "go back", "dark mode", "what can you do": a bounded command, fixed words, only the screen changes. Ordinary sentences never reach this.
+      carePlan = { reply: { text: appControlReply(uiControl, careLanguage), mode: "continue", emotion: "warm" }, outcome: { kind: "ignored", detail: { reason: "app_control", what: uiControl.kind } } };
+      ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (settingsAsk(transcript)) {
       // "Speak in Hindi", "use a man's voice", "speak slower": changes how AVoiceAway sounds, applied at once, no model call.
       carePlan = planSettings(settingsAsk(transcript)!, actor.userId, careLanguage);
@@ -326,7 +342,11 @@ export async function runVoiceTurn(args: {
       memory: await memoryPromptLines(db, actor.userId),
       profile: { unknown: PROFILE_FIELDS.filter((f) => !known[f] && !declined.includes(f)), declined },
       pendingQuestion: pending?.kind === "memory" || pending?.kind === SHARE_PENDING ? lastSaid?.text : undefined,
+      // The conversation's own habits are shown to the model, so repetition is corrected where it starts rather than hidden afterwards.
+      overused: [...new Set([...overusedWords(history), ...recentOpeners(history)])],
+      lastAsked: endedWithQuestion([...history].reverse().find((m) => m.role === "assistant")?.content),
     };
+    args.progress && (args.progress.stage = "llm");
     const raw = await chat.reply({
       system: buildSystemPrompt({ ...promptArgs, gentle: soundsLow(transcript), getToKnow: await missingToKnow(db, actor.userId) }),
       messages: [...history, { role: "user", content: `${transcript}
@@ -334,6 +354,8 @@ export async function runVoiceTurn(args: {
 ${replyDirective(language)}` }],
       signal,
     });
+    // Not run beside the reply on purpose: most replies already carry the wellness note, so a parallel call would be wasted on most turns and
+    // would spend the free tier's 15 requests a minute (tests/integration/mixed-report.test.ts: "costs no extra model call"). The follow-up stays sequential.
     const lastReply = [...history].reverse().find((m) => m.role === "assistant");
     let parsed = parseStructuredReply(raw);
     if (language && chosenYet && !replyMatchesLanguage(parsed.text, language)) {
@@ -522,7 +544,7 @@ ${replyDirective(language)}` }],
   const alert = raised as Raised | null;
   // Start sending now rather than waiting for the next scheduled pass. A failure here changes nothing: the scheduler retries.
   if (alert && !alert.duplicate) runInBackground(dispatchDue(telephonyFromEnv()).catch((err) => log.error("alert.dispatch_failed", { err })));
-  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, control, care: carePlan?.outcome ?? null, scene, visuals, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: finishLatency() };
+  return { status: "ok", turnId: stored, transcript, language: language ?? "en-IN", replyLanguage, reply, mode, emotion, guidance: urgent.urgent ? "fixed" : null, control, ui: uiControl, care: carePlan?.outcome ?? null, scene, visuals, alert: alert ? { alertId: alert.alertId, familyAlerted: alert.familyAlerted, duplicate: alert.duplicate } : null, replayed: false, latencyMs: finishLatency() };
 }
 
 /** Only the elder who owns the turn can fetch it; anything else is "not found". */

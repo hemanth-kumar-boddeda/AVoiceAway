@@ -14,7 +14,7 @@ export default async function SettingsPage() {
       <AlertsPanel proactiveOn={proactiveOn} lang={lang} part="settings" />
       <section className="flex flex-col gap-2" aria-label={w.themeLabel}>
         <h2 className="text-lg font-bold">{w.themeLabel}</h2>
-        <ThemeToggle label={w.themeLabel} dark={w.themeDark} light={w.themeLight} />
+        <ThemeToggle label={w.themeLabel} dark={w.themeDark} light={w.themeLight} system={w.themeSystem} />
       </section>
       <p className="muted text-sm">{w.barNote}</p>
       <SignOutButton lang={lang} />

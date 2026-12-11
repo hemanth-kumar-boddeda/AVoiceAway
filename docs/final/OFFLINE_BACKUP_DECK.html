@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AVoiceAway: OFFLINE BACKUP presentation (recorded earlier, not live)</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f6f3ee; color: #1d1d1f; }
+  section { min-height: 100vh; box-sizing: border-box; padding: 48px 64px; display: flex; flex-direction: column; justify-content: center; border-bottom: 2px solid #d9d2c5; }
+  .banner { background: #8a2a1c; color: #fff; font-weight: 700; padding: 8px 14px; border-radius: 6px; align-self: flex-start; letter-spacing: 0.04em; }
+  h1 { font-size: 44px; margin: 18px 0 10px; }
+  h2 { font-size: 34px; margin: 14px 0 12px; }
+  p, li { font-size: 22px; line-height: 1.4; max-width: 1000px; }
+  .src { font-size: 16px; color: #5b5b5b; margin-top: 14px; }
+  img { max-width: 100%; max-height: 62vh; border: 1px solid #d9d2c5; border-radius: 12px; align-self: flex-start; }
+  .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  audio { margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<section>
+  <div class="banner">OFFLINE BACKUP. RECORDED EARLIER. NOT LIVE.</div>
+  <h1>AVoiceAway: a voice-first care companion</h1>
+  <p>For older Indians who live away from their families. She talks in her own language. Her family sees only what she chooses to share.</p>
+  <p class="src">Built from recordings and screenshots taken before this release (earlier build, synthetic household). No live system is shown in this deck. All names and health details are fictional.</p>
+</section>
+
+<section>
+  <div class="banner">OFFLINE BACKUP. RECORDED EARLIER.</div>
+  <h2>What it does, in what we tested</h2>
+  <ul>
+    <li><strong>It asks before it writes.</strong> "I have not taken my BP tablet yet" asks for a yes. No record is written without it.</li>
+    <li><strong>It says what it cannot do.</strong> It does not set reminders and does not call 112 for her. She presses the button herself.</li>
+    <li><strong>The family sees only what she consented to.</strong> Withdrawing sharing empties the family view.</li>
+  </ul>
+  <p class="src">Source: test runs on the stable engines (text and synthetic-voice). Not a live demonstration.</p>
+</section>
+
+<section>
+  <div class="banner">OFFLINE BACKUP. SCREENSHOT, MOCKED VOICE REPLIES.</div>
+  <h2>Elder screen during a conversation (360 px, large text)</h2>
+  <div class="row">
+    <img src="../../audit/v6/talk-4-reply-360-largetext150.png" alt="Elder reply screen, 360 px, large text">
+  </div>
+  <p class="src">audit/v6/talk-4-reply-360-largetext150.png</p>
+</section>
+
+<section>
+  <div class="banner">OFFLINE BACKUP. SCREENSHOT.</div>
+  <h2>Family alert screen</h2>
+  <div class="row">
+    <img src="../../audit/v6/talk-5-alert-393.png" alt="Elder alert screen, 393 px">
+  </div>
+  <p class="src">audit/v6/talk-5-alert-393.png. Shows an alert state, not a real phone call.</p>
+</section>
+
+<section>
+  <div class="banner">OFFLINE BACKUP. SCREENSHOT. SYNTHETIC HOUSEHOLD.</div>
+  <h2>Caregiver view</h2>
+  <div class="row">
+    <img src="../../audit/after/caregiver-sample-1440x900.png" alt="Caregiver view, desktop">
+  </div>
+  <p class="src">audit/after/caregiver-sample-1440x900.png</p>
+</section>
+
+<section>
+  <div class="banner">OFFLINE BACKUP. RECORDED TEST AUDIO.</div>
+  <h2>A Telugu reply, real speech synthesis</h2>
+  <p>"Recorded test, synthetic input voice, real Sarvam speech. Earlier build, not today's build."</p>
+  <audio controls src="../../audit/voice-benchmark/v4/t1-reply-1.mp3"></audio>
+  <p class="src">audit/voice-benchmark/v4/t1-reply-1.mp3</p>
+</section>
+
+<section>
+  <div class="banner">OFFLINE BACKUP. READ THIS SLIDE ALOUD.</div>
+  <h2>What is not shown or verified</h2>
+  <ul>
+    <li>No real elder has used it. Speech was synthetic, through a fake microphone.</li>
+    <li>Replies take a few seconds. Typical first sound was about 5 to 7 seconds in our runs.</li>
+    <li>Emergency guidance is shown on screen with the 112 button. Spoken emergency audio was not verified by ear.</li>
+    <li>Interrupting a reply was not verified on the primary engine.</li>
+    <li>Recall across turns is unreliable. Do not demonstrate it.</li>
+    <li>Family phone calls and SMS are not part of this demonstration.</li>
+  </ul>
+</section>
+
+</body>
+</html>

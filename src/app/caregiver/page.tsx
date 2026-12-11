@@ -6,6 +6,7 @@ import { currentUser } from "@/server/http";
 import { listDrafts } from "@/server/care/med-drafts";
 import { listContacts } from "@/server/care/contacts";
 import { hasActiveConsent } from "@/server/consent";
+import { CaregiverTabs } from "./mobile-tabs";
 import { AlertsPanel } from "./alerts-panel";
 import { DraftsPanel } from "./drafts-panel";
 import { CompletePanel } from "./contacts-panel";
@@ -117,6 +118,17 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
             </div>
           </section>
         </div>
+        {!stage && (
+          <CaregiverTabs
+            tabs={[
+              { id: "family-day", label: "Today", icon: "sun" },
+              { id: "alerts-heading", label: "Alerts", icon: "bell" },
+              ...(shared ? [{ id: "meds-heading", label: "Medicines", icon: "pill" as const }] : []),
+              { id: "sharing-heading", label: "Sharing", icon: "shield" },
+              { id: "pair-heading", label: "Devices", icon: "device" },
+            ]}
+          />
+        )}
       </div>
     </>
   );
