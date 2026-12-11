@@ -27,9 +27,9 @@ const T = (l: VoiceLanguage, te: string, hi: string, en: string) => (l === "te-I
 const norm = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 
 // ── what counts as a memory request (cheap, deterministic; the model is asked only after one of these matches) ──
-const REMEMBER = /(?<!don'?t |can'?t |cannot |didn'?t |do you |did you |not )\bremember (that|my|me|the|i|we|she|he|her|his|it|our)\b|keep in mind|గుర్తుంచుకో|గుర్తు\s*ఉంచుకో|గుర్తు\s*పెట్టుకో|याद\s*रख|yaad\s*rakh|gurthu?\s*pettuko|gurtunchuko/iu;
+const REMEMBER = /(?<!don'?t |can'?t |cannot |didn'?t |do you |did you |not )\bremember (that|my|me|the|i|we|she|he|her|his|it|our)\b|keep in mind|గుర్తుంచుకో|గుర్తు\s*ఉంచుకో|గుర్తు\s*పెట్టుకో|याद\s*रख|yaad\s*rakh|gurthu?\s*pettuko|gurtunchuko|మర్చిపో\s*వద్దు|మరచిపో\s*వద్దు/iu;
 const LIST = /what do you (remember|know) about me|what (have|did) i (told|asked) you to remember|what('?s| is) (saved|stored|remembered) about me|నా గురించి.*(గుర్తు|తెలుసు)|మీకు.*గుర్తుంది|मेरे बारे में.*(याद|पता)|kya yaad hai/iu;
-const FORGET = /(?<!don'?t |do not |never )\bforget (about |my |that |what |everything|all)|delete (what|my|everything|all)|stop remembering|మర్చిపో|మరచిపో|తొలగించు|भूल\s*जा|भुला\s*दो|हटा\s*दो/iu;
+const FORGET = /(?<!don'?t |do not |never )\bforget (about |my |that |what |everything|all)|delete (what|my|everything|all)|stop remembering|మర్చిపో(?!\s*వద్దు)|మరచిపో(?!\s*వద్దు)|తొలగించు|भूल\s*जा|भुला\s*दो|हटा\s*दो/iu;
 const ALL = /everything|all (of )?(it|that|my)|అన్నీ|सब(\s|$)|సర్వం/iu;
 
 export const isMemoryRequest = (transcript: string) => {
@@ -109,7 +109,7 @@ const P = {
   askRemember: (l: VoiceLanguage, p: Proposal, firstTime: boolean) =>
     T(
       l,
-      `${firstTime ? "మీరు చెప్పినవి నేను గుర్తు పెట్టుకోగలను. అవి మీ దగ్గరే ఉంటాయి, కుటుంబానికి కనిపించవు, ఎప్పుడైనా మర్చిపోమని చెప్పొచ్చు. " : ""}గుర్తు పెట్టుకోమంటారా: ${p.label}, ${p.value}?`,
+      `${firstTime ? "ఇది మీకు మాత్రమే, కుటుంబానికి కనిపించదు. " : ""}గుర్తు పెట్టుకోమంటారా: ${p.label}, ${p.value}?`,
       `${firstTime ? "आप जो बताएँगे वह याद रखा जा सकता है। यह सिर्फ़ आपके पास रहेगा, परिवार को नहीं दिखेगा, और जब चाहें भुलाने को कह सकते हैं। " : ""}याद रख लें: ${p.label}, ${p.value}?`,
       `${firstTime ? "I can remember things you tell me. They stay with you, your family can't see them, and you can ask me to forget them any time. " : ""}Shall I remember: ${p.label}, ${p.value}?`,
     ),

@@ -8,6 +8,7 @@ import { AppError } from "@/server/errors";
 import { clientIp, route, sessionFromRequest } from "@/server/http";
 import { runTick, schedulerStatus } from "@/server/proactive/tick";
 import { consumeRateLimit } from "@/server/rate-limit";
+import { getUiLanguage } from "@/server/voice/persona";
 
 export const dynamic = "force-dynamic";
 const noStore = { "cache-control": "no-store" };
@@ -36,6 +37,6 @@ export const POST = route(async (req) => {
   if (!limit.allowed) throw new AppError(429, "rate_limited", "Please call 112 directly.");
   const raised = await raiseAlert({ householdId: actor.householdId, elderId: actor.userId, source: "sos_button" });
   void runTick().catch(() => undefined); // start sending now instead of waiting for the next scheduled pass
-  const row = await getDb().query.users.findFirst({ where: (u, { eq }) => eq(u.id, actor.userId) });
-  return NextResponse.json({ ...raised, status: await elderAlertStatus(actor, row?.preferredLanguage ?? "en-IN") }, { status: 201, headers: noStore });
+  const lang = await getUiLanguage(actor.userId);
+  return NextResponse.json({ ...raised, status: await elderAlertStatus(actor, lang) }, { status: 201, headers: noStore });
 });

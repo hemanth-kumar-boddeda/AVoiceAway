@@ -1,3 +1,5 @@
+import { spokenNumbers } from "@/server/voice/speech";
+import type { VoiceLanguage } from "@/server/voice/language";
 import { providerFetch } from "./http";
 import { ProviderError, type SttProvider, type TtsProvider } from "./types";
 
@@ -21,8 +23,9 @@ export function createSarvamStt({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, 
       const form = new FormData();
       form.append("file", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
       form.append("model", STT_MODEL);
-      // "unknown" asks Sarvam to detect te-IN / hi-IN / en-IN, which is what lets one microphone serve all three.
-      form.append("language_code", "unknown");
+      // The chosen language when there is one: auto-detection once wrote a Telugu sentence in Kannada script (phone test, 2026-12-08).
+      // "unknown" asks Sarvam to detect. Its docs do not say how a chosen code treats mixed English: that is judged on the phone.
+      form.append("language_code", opts?.language ?? "unknown");
       form.append("mode", "transcribe");
       const res = await providerFetch("sarvam", f, `${baseUrl}/speech-to-text`, { method: "POST", headers: { "api-subscription-key": apiKey }, body: form }, { signal: opts?.signal, timeoutMs });
       const body = (await res.json().catch(() => null)) as { transcript?: string; language_code?: string | null; language_probability?: number | null } | null;
@@ -49,7 +52,8 @@ type TtsOptions = Options & { /** Model and speaker per language and voice ("te-
 export function createSarvamTts({ apiKey, fetch: f = fetch, baseUrl = BASE_URL, timeoutMs = 20_000, model = DEFAULT_TTS_MODEL, speaker = DEFAULT_TTS_SPEAKER, speakers = {}, maleSpeakers = {}, profiles = {}, pace, temperature }: TtsOptions): TtsProvider {
   // enable_preprocessing: Sarvam normalises numbers and English words before speaking (its guidance for "112" and Tenglish).
   const common = (text: string, languageCode: string, voice?: "female" | "male", paceFactor?: number) => ({
-    text,
+    // "112" as words: the digits were mispronounced in a listening test, and preprocessing is not relied on for it.
+    text: spokenNumbers(text, languageCode as VoiceLanguage),
     language_code: languageCode,
     ...(profiles[`${languageCode}:${voice === "male" ? "male" : "female"}`] ?? {
     model,

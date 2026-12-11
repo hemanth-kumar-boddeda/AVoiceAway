@@ -1,5 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
+import { AppError } from "@/server/errors";
+import { appendCareEvent } from "@/server/events";
+import { extractName } from "./onboarding";
 
 /** What the elder can choose. AVoiceAway is always an AI: these change the voice and the manner, never who it claims to be. */
 export const COMPANION_VOICES = ["female", "male"] as const;
@@ -40,14 +43,28 @@ export async function getSetup(userId: string): Promise<{ language: SetupLanguag
   return { language: pick(SETUP_LANGUAGES, u?.language, "te-IN"), onboarded: Boolean(u?.at), name: u?.name ?? null };
 }
 
-export async function setSetup(userId: string, change: { language?: SetupLanguage; onboarded?: true }) {
+export async function setSetup(userId: string, change: { language?: SetupLanguage; name?: string; onboarded?: true }) {
   const set: Partial<typeof schema.users.$inferInsert> = {};
   if (change.language) {
     set.preferredLanguage = change.language;
     set.uiLanguage = change.language; // choosing a language changes what the screen says too
   }
-  if (change.onboarded) set.onboardedAt = new Date();
-  if (Object.keys(set).length) await getDb().update(schema.users).set(set).where(eq(schema.users.id, userId));
+  // Opening setup again and finishing it keeps the first finish time.
+  if (change.onboarded) set.onboardedAt = sql`coalesce(${schema.users.onboardedAt}, now())` as unknown as Date;
+  // A typed name passes the same check as a spoken one. Blank means "leave it as it is".
+  if (change.name?.trim()) {
+    const name = extractName(change.name);
+    if (!name) throw new AppError(400, "invalid_name", "Please use just the name: letters only, up to three words.");
+    set.preferredName = name;
+    set.displayName = name;
+  }
+  if (Object.keys(set).length) {
+    await getDb().transaction(async (tx) => {
+      const [u] = await tx.update(schema.users).set(set).where(eq(schema.users.id, userId)).returning({ householdId: schema.users.householdId });
+      // Tells open family screens to re-read the name. The event carries no name or care detail.
+      if (u && set.preferredName) await appendCareEvent(tx, { householdId: u.householdId, actorUserId: userId, type: "profile.updated" });
+    });
+  }
   return getSetup(userId);
 }
 

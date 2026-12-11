@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { VOICE_UI_BASE_URL } from "../../playwright.config";
 
 // Placeholder-key server: browser calls to /api/voice/* are mocked, no provider is ever contacted.

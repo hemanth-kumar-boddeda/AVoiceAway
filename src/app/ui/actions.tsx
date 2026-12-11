@@ -47,13 +47,11 @@ export function StartDemoButton() {
   return (
     <div className="flex flex-col gap-3">
       <button className="btn-primary" disabled={busy} onClick={() => start("fresh")} data-testid="demo-fresh">
-        {busy ? "Creating…" : "Start a fresh experience"}
+        {busy ? "Creating…" : "Start fresh"}
       </button>
-      <p className="muted text-sm">An empty synthetic household. The elder&apos;s phone does the setup by voice only.</p>
       <button className="btn-secondary" disabled={busy} onClick={() => start("sample")} data-testid="demo-sample">
         Explore a sample family
       </button>
-      <p className="muted text-sm">A populated synthetic household, labelled as a sample, for looking around straight away.</p>
       {errorView}
     </div>
   );
@@ -87,10 +85,10 @@ export function PairForm() {
         />
       </label>
       <label className="flex flex-col gap-1 font-semibold">
-        Your name <span className="font-normal text-stone-600">(only for caregiver codes)</span>
+        Your name <span className="font-normal muted">(family codes only)</span>
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
       </label>
-      <button className="btn-secondary" disabled={busy} type="submit">
+      <button className="btn-primary" disabled={busy} type="submit">
         {busy ? "Pairing…" : "Pair this device"}
       </button>
       {errorView}
@@ -142,11 +140,11 @@ export function SharingChoices({ medication, wellness, lang = "en-IN" }: { medic
   const router = useRouter();
   const { busy, run, errorView } = useAction();
   const row = (category: "medication" | "wellness", shared: boolean, label: string) => (
-    <label className="flex min-h-12 items-center justify-between gap-3">
+    <label className="hit-row justify-between">
       <span className="font-semibold">{label}</span>
       <input
         type="checkbox"
-        className="h-7 w-7"
+        className="check-box"
         checked={shared}
         disabled={busy}
         data-testid={`share-${category}`}
@@ -155,8 +153,8 @@ export function SharingChoices({ medication, wellness, lang = "en-IN" }: { medic
     </label>
   );
   return (
-    <fieldset className="flex flex-col gap-1 rounded-xl border border-stone-300 p-3">
-      <legend className="px-1 text-sm font-semibold text-stone-700">{w.canSee}</legend>
+    <fieldset className="fam-panel flex flex-col gap-1 p-3">
+      <legend className="px-1 text-sm font-semibold muted">{w.canSee}</legend>
       {row("medication", medication, w.seeMeds)}
       {row("wellness", wellness, w.seeWell)}
       {errorView}
@@ -173,8 +171,8 @@ export function CompanionChoices({ voice, style, address, lang = "en-IN" }: { vo
     <fieldset className="flex flex-col gap-1">
       <legend className="font-semibold">{legend}</legend>
       {options.map(([value, label]) => (
-        <label key={value} className="flex min-h-12 items-center gap-3">
-          <input type="radio" name={key} className="h-6 w-6" checked={current === value} disabled={busy} data-testid={`${key}-${value}`} onChange={() => run(() => postJson("/api/voice/preferences", { [key]: value }), () => router.refresh())} />
+        <label key={value} className="hit-row">
+          <input type="radio" name={key} className="radio-dot" checked={current === value} disabled={busy} data-testid={`${key}-${value}`} onChange={() => run(() => postJson("/api/voice/preferences", { [key]: value }), () => router.refresh())} />
           <span>{label}</span>
         </label>
       ))}
@@ -186,7 +184,7 @@ export function CompanionChoices({ voice, style, address, lang = "en-IN" }: { vo
       {group("voice", w.voiceLegend, voice, [["female", w.woman], ["male", w.man]])}
       {group("style", w.mannerLegend, style, [["friend", w.friend], ["family", w.family]])}
       {group("address", w.addrLegend, address, [["respectful", w.addrResp], ["amma", w.addrAmma], ["nanna", w.addrNanna]])}
-      <p className="text-sm text-stone-700">{w.aiNote}</p>
+      <p className="text-sm muted">{w.aiNote}</p>
       {errorView}
     </section>
   );

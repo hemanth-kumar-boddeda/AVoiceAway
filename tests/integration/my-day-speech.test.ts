@@ -56,9 +56,10 @@ describe("My Day by natural speech", () => {
 
   it("family plans come only from what the elder asked to be remembered, and only with consent", async () => {
     const e = await elder();
-    const { providers } = rig([JSON.stringify({ op: "remember", kind: "visit", label: "Ravi visit", value: "Ravi is coming on Sunday" })]);
+    const { providers } = rig([JSON.stringify({ mode: "continue", emotion: "warm", text: "Okay." }), JSON.stringify({ op: "remember", kind: "visit", label: "Ravi visit", value: "Ravi is coming on Sunday" })]);
     const none = await say(e, providers, "who is coming today");
-    expect(none.status === "ok" && none.reply).toContain("I don't know about any visits");
+    // Nothing stored: the model answers from the conversation (short-term context); the fixed "I don't know" sentence is gone.
+    expect(none.status === "ok" && none.reply).toBe("Okay.");
     await say(e, providers, "remember that Ravi is coming on Sunday");
     await say(e, providers, "yes");
     const some = await say(e, providers, "who is coming today");

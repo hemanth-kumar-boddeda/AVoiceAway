@@ -7,7 +7,7 @@ try { process.loadEnvFile(".env"); } catch { /* checked below */ }
 export const key = process.env.SARVAM_API_KEY?.trim();
 if (!key) { console.error("SARVAM_API_KEY missing in .env"); process.exit(1); }
 
-export const DEV_BUDGET_INR = 60; // user limit for development and testing; the other 40 is reserved for the demo and judges
+export const DEV_BUDGET_INR = 20; // cumulative estimate cap (pre-GST): 7.24 already logged + ~12.76 new = ~15 credits with 18% GST; remainder reserved for rehearsals and finale
 export const RATE = { ttsPer1000Chars: 3.0, sttPerMinute: 0.5 }; // INR, deliberately on the high side
 const LEDGER = "docs/phase-reports/sarvam-ledger.json";
 mkdirSync("docs/phase-reports", { recursive: true });

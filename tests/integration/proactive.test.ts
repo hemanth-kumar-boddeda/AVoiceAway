@@ -137,8 +137,8 @@ describe("when nobody answers, the family is told honestly", () => {
     const t = createTwilio({ accountSid: "AC", authToken: "t", from: "+15005550006", baseUrl: "https://avoiceaway.example", fetch: (async (_u: unknown, init?: RequestInit) => (bodies.push(String(new URLSearchParams(String(init?.body)).get("Body"))), new Response(JSON.stringify({ sid: "SM1" }), { status: 201 }))) as typeof fetch });
     await runTick({ telephony: t, now: LATER });
     expect(n.length).toBe(2);
-    // The household is a demo, so by default nothing leaves the building: the text is recorded as blocked, not sent.
-    expect((await notes()).find((x) => x.channel === "sms")).toMatchObject({ state: "failed", lastError: "blocked_synthetic_household" });
+    // The household is a public demo (not started by the presenter), so nothing leaves the building: the text is recorded as blocked, not sent.
+    expect((await notes()).find((x) => x.channel === "sms")).toMatchObject({ state: "failed", lastError: "blocked_not_presenter_household" });
     expect(bodies).toEqual([]);
     void elder;
   });

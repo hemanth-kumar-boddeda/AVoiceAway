@@ -10,6 +10,7 @@ import { resolveSession } from "@/server/auth/sessions";
 import { setConsent } from "@/server/consent";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold } from "@/server/demo";
+import { markPresenterHousehold } from "@/server/presenter";
 import { withCleanDatabase } from "./helpers";
 
 withCleanDatabase();
@@ -19,13 +20,16 @@ withCleanDatabase();
 const T0 = new Date("2026-11-28T04:00:00Z");
 const BASE = "https://avoiceaway.example";
 const TOKEN = "test-token";
-const saved = { t: process.env.TWILIO_AUTH_TOKEN, b: process.env.PUBLIC_BASE_URL };
+const saved = { t: process.env.TWILIO_AUTH_TOKEN, b: process.env.PUBLIC_BASE_URL, p: process.env.PRESENTER_TOKEN, s: process.env.TELEPHONY_ALLOW_SYNTHETIC };
 beforeEach(() => {
   process.env.TWILIO_AUTH_TOKEN = TOKEN;
   process.env.PUBLIC_BASE_URL = BASE;
+  // Call words are served only for a presenter-started household that may still ring (finale hardening).
+  process.env.PRESENTER_TOKEN = "synthetic-presenter-token-for-tests-000001";
+  process.env.TELEPHONY_ALLOW_SYNTHETIC = "1";
 });
 afterEach(() => {
-  for (const [k, v] of [["TWILIO_AUTH_TOKEN", saved.t], ["PUBLIC_BASE_URL", saved.b]] as const) {
+  for (const [k, v] of [["TWILIO_AUTH_TOKEN", saved.t], ["PUBLIC_BASE_URL", saved.b], ["PRESENTER_TOKEN", saved.p], ["TELEPHONY_ALLOW_SYNTHETIC", saved.s]] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
@@ -34,6 +38,7 @@ afterEach(() => {
 async function household(elderName: string) {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: "t" });
   const cg = (await resolveSession(demo.token))!;
+  await markPresenterHousehold(cg.householdId);
   const { code } = await createInvite(cg, "elder");
   const elder = (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
   await setConsent(elder, true);

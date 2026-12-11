@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // Two real browser sessions against the production build: an elder device and a caregiver device.
 // The elder's own actions (consent, sharing choices) go through the real elder UI. Care records that the voice path would
@@ -15,7 +16,7 @@ const origin = { origin: BASE_URL };
 const SYNC_BUDGET_MS = 3500; // target is 3 s: one 2 s poll plus a fetch; the extra half second is slack for a loaded machine
 
 test.beforeAll(async () => {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
 });
 test.afterAll(async () => {
   await sql.end();

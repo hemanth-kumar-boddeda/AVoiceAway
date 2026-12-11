@@ -48,6 +48,23 @@ export function matchMedication(meds: Med[], ref: string | null | undefined, tra
   return { med: null, reason: "none", candidates: meds };
 }
 
+// Words that say "a medicine" without saying which one, in English, Telugu, Hindi and romanized forms, plus joining words.
+const GENERIC = new Set(
+  "tablet tablets tab tabs pill pills medicine medicines medication tablet's goli golī golee dawa dawai dava davai mandu maatra matra the my a of ki ka ke wala wali walī టాబ్లెట్ టాబ్లెట్లు టాబ్లెట్స్ మాత్ర మాత్రలు మందు మందులు గోలీ గోళీ టాబ్ टैबलेट टेबलेट गोली गोलियां गोलियाँ दवा दवाई दवाइयां की का के वाली वाला".split(" "),
+);
+const tokens = (s: string) => norm(s).split(" ").filter((t) => t.length >= 2 && !GENERIC.has(t));
+
+/**
+ * Whether the person's own words point at THIS medicine: a full name or alias, or a distinctive word of one ("BP" in
+ * "BP టాబ్లెట్", "sugar" in "sugar ki goli"). Generic words ("tablet", "మాత్ర", "गोली", "that") never count.
+ */
+export const namesThisMedication = (med: Med, transcript: string): boolean => {
+  const said = norm(transcript);
+  if (names(med).some((n) => said.includes(n))) return true;
+  const heard = new Set(tokens(transcript));
+  return [med.name.replace(/\s*\([^)]*\)\s*$/, ""), ...med.aliases].some((n) => tokens(n).some((t) => heard.has(t)));
+};
+
 /** Whether the person's own words name one of their medicines. */
 export const mentionsMedication = (meds: Med[], transcript: string): boolean => {
   const said = norm(transcript);

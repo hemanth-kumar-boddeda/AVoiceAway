@@ -1,4 +1,5 @@
 import { markSchedulerRunning, runTick } from "./tick";
+import { log } from "@/server/log";
 
 // DEMO_TICK_MS is only for a supervised recording; unset, the scheduler ticks every 15 s.
 const INTERVAL_MS = Math.max(1_000, Number(process.env.DEMO_TICK_MS) || 15_000);
@@ -13,7 +14,7 @@ export function startScheduler() {
     if (busy) return;
     busy = true;
     runTick()
-      .catch((err) => console.error("[scheduler] tick failed:", err instanceof Error ? err.message : err))
+      .catch((err) => log.error("scheduler.tick_failed", { err }))
       .finally(() => (busy = false));
   }, INTERVAL_MS);
   g.avoiceawayTimer.unref?.();

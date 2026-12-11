@@ -81,6 +81,8 @@ export async function listDevices(actor: SessionUser) {
       deviceLabel: s.deviceLabel,
       role: u.role,
       displayName: u.displayName,
+      preferredName: u.preferredName,
+      onboardedAt: u.onboardedAt,
       createdAt: s.createdAt,
       expiresAt: s.expiresAt,
       revokedAt: s.revokedAt,

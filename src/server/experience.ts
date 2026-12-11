@@ -4,6 +4,7 @@ import { requireRole, resolveSession, type SessionUser } from "@/server/auth/ses
 import { hasActiveConsent } from "@/server/consent";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold, UNSET_ELDER_NAME } from "@/server/demo";
+import { markPresenterHousehold, presenterConfigured } from "@/server/presenter";
 
 /**
  * Data for the "Care Intelligence" panel of /experience. It is a projection of what REALLY happened in the elder's own household
@@ -112,29 +113,32 @@ export async function experienceFeed(actor: SessionUser, afterId: number) {
 }
 
 /** Presenter start: a fresh, empty synthetic household with a caregiver session and an elder session (two separate sessions). */
-export async function startExperience(label: string) {
-  const { caregiverToken, code } = await startPairing(label);
+export async function startExperience(label: string, opts: { presenter?: boolean } = {}) {
+  const { caregiverToken, code } = await startPairing(label, opts);
   return { caregiverToken, elderToken: await finishPairing(code, label) };
 }
 
 /** First half, shown on the family side: a fresh synthetic household and a one-time code for the elder's phone. */
-export async function startPairing(label: string) {
+export async function startPairing(label: string, opts: { presenter?: boolean } = {}) {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: `${label} (family panel)`, kind: "fresh" });
   const caregiver = (await resolveSession(demo.token))!;
   const { code } = await createInvite(caregiver, "elder");
-  // Only when the owner authorized a demonstration number (TELEPHONY_AUTHORIZED_NUMBERS), the family phone of this synthetic household is that number.
-  const authorized = (process.env.TELEPHONY_AUTHORIZED_NUMBERS ?? "").split(",")[0]?.trim();
-  if (authorized) await getDb().update(schema.users).set({ phone: authorized }).where(eq(schema.users.id, caregiver.userId));
+  // Only a household started by the authenticated presenter (the route verified the presenter cookie) is marked for real calls,
+  // and only then is its family phone the owner's verified demonstration number. A public visitor's household never gets a number.
+  if (opts.presenter && presenterConfigured()) {
+    await markPresenterHousehold(caregiver.householdId);
+    const authorized = (process.env.TELEPHONY_AUTHORIZED_NUMBERS ?? "").split(",")[0]?.trim();
+    if (authorized) await getDb().update(schema.users).set({ phone: authorized }).where(eq(schema.users.id, caregiver.userId));
+  }
   return { caregiverToken: demo.token, code };
 }
 
 /** Second half, on the elder's phone: enter the code, and optionally the name the family typed. Returns the elder session token. */
 export async function finishPairing(code: string, label: string, displayName?: string) {
   const elder = await redeemInvite({ code, deviceLabel: `${label} (elder panel)` });
-  // The recording stage uses the short setup: language, name and age, then the consent question. Everything else stays available later.
-  // The elder user already exists (unnamed); a name typed by the family is stored on it, and without one she says it by voice.
+  // The elder user already exists (unnamed); a name typed by the family is stored on it. There is no setup script: she just talks.
   const name = displayName?.trim().slice(0, 60);
-  const elderUser = await resolveSession(elder.token);
-  if (elderUser) await getDb().update(schema.users).set({ voiceOnboarding: { step: "language", draft: { fast: true } }, ...(name ? { displayName: name } : {}) }).where(eq(schema.users.id, elderUser.userId));
+  const elderUser = name ? await resolveSession(elder.token) : null;
+  if (elderUser) await getDb().update(schema.users).set({ displayName: name }).where(eq(schema.users.id, elderUser.userId));
   return elder.token;
 }

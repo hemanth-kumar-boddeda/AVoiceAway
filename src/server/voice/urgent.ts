@@ -4,10 +4,12 @@ import type { VoiceLanguage } from "./language";
  * A conservative safety net in front of the conversation model. It recognises EXPLICIT, present-tense statements about
  * the person's own urgent symptoms and answers with fixed "press the red Call 112 button" guidance, with no model call
  * (so no model latency and no model outage in the way). It is NOT the Phase 5 emergency system: it creates no alert
- * and says plainly that AVoiceAway cannot call anyone.
+ * and says plainly that AVoiceAway cannot call 112 or any emergency service for the person.
  *
  * It deliberately stays quiet for negations ("no chest pain"), hypotheticals ("what if…"), the past ("yesterday…"),
  * other people ("my neighbour…") and media. Those go to the model, whose prompt also tells it to give 112 guidance
+ * (except another person's urgent symptom happening NOW, which gets the fixed "do you need urgent help?" question, see
+ * detectAmbiguousDistress)
  * for anything urgent. Known limit: a real emergency worded with one of those markers ("I can't breathe if I lie
  * down") reaches the model instead of this fixed path, and a wording this list does not know also falls through to the model.
  */
@@ -22,6 +24,8 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
       /heart\s*(pain|hurts?|aching)|pain\s+in\s+(my\s+|the\s+)?heart|(?<![a-z])dil\s*(lo|me|mein|mai)?\s*(dard|noppi)/iu,
       /chest\s*(pain|tight|tightness|pressure|hurts?|heavy|discomfort|burning)/iu,
       /(pain|pressure|tightness|discomfort)\s*(in|on|around)\s*(my\s*|the\s*)?chest/iu,
+      // Indian English: "my chest is paining", "heart is paining" (found by the conversation audit).
+      /(chest|heart)\s+(is|was|has\s+been)\s+(very\s+|so\s+|really\s+)?(paining|aching|hurting|burning|pressing)/iu,
       /chest\s*(feels?|is)\s*(very\s*|so\s*|really\s*)?(tight|heavy|painful)/iu,
       /(having|got|think\s+(i'?m|i\s+am)\s+having)\s+(a\s+)?heart\s*attack/iu,
       /(?<![a-z])(chest|chhati|chaati|chati|seene|seena|gunde|gundelo)\s*(lo|me|mein|mai|ke|ka|ki)?\s*(pain|noppi|dard|tight|tightness|heavy|burning)/iu,
@@ -53,6 +57,12 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
       /స్పృహ\s*తప్ప|సృహ\s*తప్ప|కళ్ళు\s*తిరిగి\s*పడ|తల\s*తిరిగి\s*పడ|మూర్ఛ/u,
       /बेहोश|चक्कर\s*(आकर|खाकर)\s*गिर/u,
       /behosh|spruha\s*tapp/iu,
+      // Not answering or not moving (found by the conversation audit: "my husband has fallen and is not responding" matched nothing).
+      // A person word must come first, so "my phone is not responding" is not an emergency.
+      /(?<![a-z])(he|she|they|him|her|husband|wife|mother|father|mom|dad|friend|neighbou?r|grand\w+)(?![a-z])[^.,!?\n]{0,30}(?<![a-z])(not|isn'?t|aren'?t|won'?t|stopped)\s+(responding(?!\s+to\b)|moving|waking(\s+up)?|breathing)/iu,
+      /unresponsive/iu,
+      /స్పందించ\S*\s*(లేదు|లేరు|ట్లేదు|ట్లేరు)|కదలట్లేదు|కదలడం\s*లేదు/u,
+      /जवाब\s*नहीं\s*दे|हिल\s*(नहीं|भी\s*नहीं)\s*रह|होश\s*में\s*नहीं/u,
     ],
   },
   {
@@ -87,7 +97,7 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
   {
     kind: "bleeding",
     patterns: [
-      /bleeding\s*(heavily|a\s*lot|badly|too\s*much)|(blood|bleeding)\s*(is\s*)?(not|won'?t|isn'?t)\s*(stop|stopping)/iu,
+      /lot\s+of\s+blood|blood\s+(is\s+)?(pouring|gushing|coming\s+(out|from))|bleeding\s*(heavily|a\s*lot|badly|too\s*much)|(blood|bleeding)\s*(is\s*)?(not|won'?t|isn'?t)\s*(stop|stopping)/iu,
       { re: /రక్తం\s*ఆగ/u, also: /లేదు|ట్లే|లేక/u },
       /రక్తం\s*ఎక్కువగా\s*కారు/u,
       /खून\s*(नहीं\s*रुक|बहुत\s*(बह|निकल)|बंद\s*नहीं)/u,
@@ -113,7 +123,8 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
       /పడిపోయ.{0,40}లేవ(లేక|లేను|లేకపోతు)/u,
       /गिर\s*(गई|गया|गयी).{0,30}उठ\s*नहीं/u,
       // Romanized: the fall and "cannot get up" often arrive as two clauses, so "cannot get up" counts on its own here.
-      /(?<![a-z])uth\s+nahi[n]?\s+pa\s+rah[iae](?![a-z])/iu,
+      // ...but not in the past ("uth nahi pa rahi thi" = could not get up, earlier).
+      /(?<![a-z])uth\s+nahi[n]?\s+pa\s+rah[iae](?![a-z])(?!\s+th[aie](?![a-z]))/iu,
       /(?<![a-z])(levalekapotunna|levalekunna|levalenu|lewalekapotunna|levalekapothunna)(?![a-z])/iu,
     ],
   },
@@ -128,9 +139,17 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
 export const NEGATION =
   /(?<![a-z])(no|not|never|without|nothing|none|dont|don't|doesnt|doesn't|didnt|didn't|isnt|isn't|wasnt|wasn't|arent|aren't|went\s+away|gone|stopped|subsided)(?![a-z])|లేదు|లేవు|లేదండి|కాదు|లేకుండా|తగ్గింది|తగ్గిపోయింది|नहीं|नही|बिना|कम\s+हो\s+गया|ठीक\s+हो\s+गया|(?<![a-z])(ledu|ledhu|ledandi|kaadu|nahi|nahin|bina)(?![a-z])/iu;
 
-// Anywhere in the clause: hypotheticals, the past, other people, media.
-const NOT_NOW_OR_NOT_ME =
-  /(?<![a-z])(if|what\s+if|suppose|imagine|in\s+case|yesterday|last\s+(night|week|month|year)|(years?|days?|weeks?|months?)\s+ago|earlier|he|she|they|his|her|their|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister|cousin)|someone|somebody|serial|movie|show|news|story|article|reading|watched|heard)(?![a-z])|నిన్న|గత\s|క్రితం|ఒకవేళ|పక్కింటి|మా\s*(ఆయనకు|ఆవిడకు|అమ్మకు|నాన్నకు)|వాళ్ళకి|వాళ్లకి|అతనికి|ఆమెకు|టీవీ|సినిమా|సీరియల్|अगर|मान\s+लो|मानो|(?<![\p{L}\p{M}])कल(?![\p{L}\p{M}])|पिछले|पहले|पड़ोसी|उन्हें|उनको|उसे|उसको|टीवी|फिल्म|सीरियल|खबर/iu;
+// Anywhere in the clause: hypotheticals, the past and media ("not now"). The same words in every language form:
+// English, Telugu and Hindi script, and romanized Telugu (Tenglish) and Hindi (Hinglish).
+const NOT_NOW =
+  /(?<![a-z])(if|what\s+if|suppose|imagine|in\s+case|yesterday|last\s+(night|week|month|year)|(years?|days?|weeks?|months?)\s+ago|earlier|serial|movie|show|news|story|article|reading|watched|heard|agar|kal|parson|pichhle|pichle|ninna|monna|okavela|okavelai|gatham|gatamlo)(?![a-z])|నిన్న|మొన్న|గత\s|గతంలో|క్రితం|ఒకవేళ|టీవీ|సినిమా|సీరియల్|अगर|मान\s+लो|मानो|(?<![\p{L}\p{M}])कल(?![\p{L}\p{M}])|परसों|पिछले|पहले|टीवी|फिल्म|सीरियल|खबर/iu;
+
+// Anywhere in the clause: someone other than the speaker ("not me"), in every language form. Possessive family words count
+// only with a case ending or a possessive ("my husband", "మా ఆయనకు", "मेरे पति को"), so a word of address ("beta, ...") does not.
+const NOT_ME =
+  /(?<![a-z])(he|she|they|his|her|their|someone|somebody|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister|cousin|grandson|granddaughter|grandmother|grandfather|aunt|uncle|maid|helper)|saheli|sahelee|dost|padosi|pati|patni|bhai\s+ko|behen\s+ko|beta\s+ko|bete\s+ko|beti\s+ko|unko|unhe|unhein|usko|aayana|ayana|aayanaki|ayanaki|aavida|aavidaki|bharta|bhartha|bharya|koduku|kodukki|kuthuru|kooturu|snehithudu|snehitudu|snehithuralu|pakkinti|vallaki|vaallaki|ataniki|aameki)(?![a-z])|పక్కింటి|మా\s*(ఆయన|ఆవిడ|అమ్మ|నాన్న|అబ్బాయి|అమ్మాయి|అన్నయ్య|అక్క|తమ్ముడు|చెల్లి)|ఆయనకు|ఆయనకి|ఆవిడకు|ఆవిడకి|భర్త|భార్య|కొడుకు|కూతురు|అమ్మకు|అమ్మకి|నాన్నకు|నాన్నకి|స్నేహితు|స్నేహితురాలు|వాళ్ళకి|వాళ్లకి|వాళ్ళకు|అతనికి|అతనికు|ఆమెకు|ఆమెకి|पड़ोसी|पति|पत्नी|सहेली|दोस्त|(बेटे|बेटी|बेटा|भाई|बहन|माँ|मां|पिताजी|पापा)\s*(को|के|की)|उन्हें|उनको|उसे|उसको|उनके|उसके|उनकी|उसकी/iu;
+
+const NOT_NOW_OR_NOT_ME = { test: (s: string) => NOT_NOW.test(s) || NOT_ME.test(s) };
 
 const CLAUSE_BREAK = /[.,;:!?।\n]+|\s+(?:but|however|though|kaani|కానీ|కాని|కాకపోతే|లేకపోతే|लेकिन|मगर|परंतु)\s+/iu;
 
@@ -140,11 +159,14 @@ const STILL_THERE =
 
 // "Since last night" / "कल से" is the past word of a symptom that has lasted until now, not a finished event.
 const LASTED_UNTIL_NOW =
-  /(?<![a-z])(since|from)\s+(last\s+night|last\s+evening|yesterday|this\s+morning|morning)(?![a-z])|నిన్న\s*(నుండి|నుంచి|నుంచీ)|(?<![\p{L}\p{M}])कल\s+(रात\s+)?से(?![\p{L}\p{M}])/giu;
+  /(?<![a-z])(since|from)\s+(last\s+night|last\s+evening|yesterday|this\s+morning|morning)(?![a-z])|నిన్న\s*(నుండి|నుంచి|నుంచీ)|(?<![\p{L}\p{M}])कल\s+(रात\s+)?से(?![\p{L}\p{M}])|(?<![a-z])(kal\s+(raat\s+)?se|ninna\s+(nunchi|nundi|nunchee))(?![a-z])/giu;
 
-// A fall in one clause and its injury in the next ("I fell in the bathroom, my hip hurts a lot").
-const FELL = /(?<![a-z])(i\s+)?(fell|fallen|slipped\s+and\s+fell|slipped\s+down)(?![a-z])(?!\s+asleep)/iu;
-const INJURY = /(?<![a-z])(hurts?|hurting|pain(ful)?|bleeding|broke|broken|swollen|can'?t\s+(move|get\s+up|stand|walk))(?![a-z])/iu;
+// A fall in one clause and its injury in the next ("I fell in the bathroom, my hip hurts a lot"). Speech recognition often puts a
+// comma or full stop between the two halves, in every language: "मैं गिर गई, उठ नहीं पा रही", "నేను పడిపోయాను, లేవలేకపోతున్నాను".
+const FELL = /(?<![a-z])(i\s+)?(fell|fallen|slipped\s+and\s+fell|slipped\s+down)(?![a-z])(?!\s+asleep)|పడిపోయ|పడ్డాను|జారి\s*పడ|गिर\s*(गई|गया|गयी|पड़ी|पड़ा)|(?<![a-z])(padipoya|paddanu|jaari\s+padda|gir\s+(gayi|gai|gaya|gayee|padi|pada))/iu;
+const INJURY = /(?<![a-z])(hurts?|hurting|pain(ful)?|bleeding|broke|broken|swollen)(?![a-z])|నొప్పి|రక్తం|విరిగ|दर्द|खून|टूट/iu;
+// "Cannot get up / move / stand": the negation is part of the phrase, so it is not treated as cancelling the fall.
+const CANT_GET_UP = /(?<![a-z])(can'?t|cannot|unable\s+to)\s+(move|get\s+up|stand|walk)(?![a-z])|లేవ(లేక|లేను|లేకపోతు|లేకున్న)|కదల(లేక|లేను|లేకపోతు)|उठ\s*(नहीं|ना)\s*(पा|सक)|हिल\s*(नहीं|ना)\s*(पा|सक)|(?<![a-z])(uth\s+nahi[n]?\s+(pa|sak)|levalek|levalenu|kadalalek)/iu;
 
 const words = (s: string, n: number, fromEnd: boolean) => {
   const w = s.trim().split(/\s+/).filter(Boolean);
@@ -184,9 +206,9 @@ export function detectUrgent(text: string): UrgentResult {
     for (const rule of RULES) {
       if (rule.patterns.some((p) => firstUnnegatedMatch(clause, p))) return { urgent: true, kind: rule.kind };
     }
-    // "I fell in the bathroom, my hip hurts a lot": the fall and the injury arrive in separate clauses.
+    // "I fell in the bathroom, my hip hurts a lot" / "मैं गिर गई, उठ नहीं पा रही": the fall and the injury arrive in separate clauses.
     const next = clauses[i + 1];
-    if (next && FELL.test(clause) && INJURY.test(next) && !NOT_NOW_OR_NOT_ME.test(next) && !NEGATION.test(next)) return { urgent: true, kind: "fall" };
+    if (next && FELL.test(clause) && !NOT_NOW_OR_NOT_ME.test(next) && (CANT_GET_UP.test(next) || (INJURY.test(next) && !NEGATION.test(next)))) return { urgent: true, kind: "fall" };
   }
   return { urgent: false };
 }
@@ -235,16 +257,32 @@ export function detectSuspectedUrgent(text: string): SuspectedResult {
   return { suspected: false };
 }
 
-// A bare call for help with nothing else said ("help me"). It might be an emergency or a request for any help, so AVoiceAway asks;
-// it never raises an alert on this alone.
+// A bare call for help with nothing else said ("help me", "help me, please"). It might be an emergency or a request for any help,
+// so AVoiceAway asks; it never raises an alert on this alone. Punctuation is ignored, so "Help me, please!" counts.
+const PLEASE = "(?:please|pls|plz|dayachesi|zara|kripya|దయచేసి|कृपया|ज़रा|जरा)";
 const AMBIGUOUS_HELP = [
-  /^(please\s+)?(help|help\s+me|i\s+need\s+help|help\s+me\s+please|please\s+help\s+me)[.!\s]*$/iu,
-  /^((దయచేసి|నాకు)\s*)?(సహాయం|సాయం)\s*(కావాలి|చేయండి|చెయ్యండి)[.!\s]*$/u,
-  /^(मुझे\s*)?(मदद|सहायता)\s*(चाहिए|करो|कीजिए|करें)[।.!\s]*$/u,
+  new RegExp(`^(${PLEASE}\\s+)?(somebody\\s+|someone\\s+|can\\s+you\\s+|could\\s+you\\s+)?(help|help\\s+me|i\\s+need\\s+help|i\\s+need\\s+your\\s+help|help\\s+help)(\\s+${PLEASE})?$`, "iu"),
+  new RegExp(`^(${PLEASE}\\s+)?((నాకు|naaku|naku)\\s+)?(సహాయం|సాయం|హెల్ప్|sahayam|saayam|sayam|help)\\s+(కావాలి|చేయండి|చెయ్యండి|kavali|kaavali|cheyandi|cheyyandi)(\\s+${PLEASE})?$`, "iu"),
+  new RegExp(`^(${PLEASE}\\s+)?((मुझे|mujhe|mujhko)\\s+)?(मदद|सहायता|हेल्प|madad|sahayata|help)\\s+(चाहिए|करो|कीजिए|करें|करिए|chahiye|chaahiye|karo|kijiye|karen|kariye)(\\s+${PLEASE})?$`, "iu"),
 ];
+const plainWords = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * Someone ELSE has an urgent symptom right now ("my husband has chest pain", "मेरे पति को सीने में दर्द है"). AVoiceAway does not
+ * raise an alert on another person's behalf automatically, in any language, but it asks the same fixed "do you need urgent help?"
+ * question at once; a plain yes raises the family alert. Another person's PAST or hypothetical symptom gets neither.
+ */
+export function detectOtherPersonUrgentNow(text: string): boolean {
+  const normalised = text.normalize("NFC").toLowerCase().replace(/[’‘`]/g, "'");
+  if (NOT_NOW.test(normalised)) return false;
+  const clauses = normalised.split(CLAUSE_BREAK).map((c) => c.replace(LASTED_UNTIL_NOW, " "));
+  return clauses.some((clause) => clause && NOT_ME.test(clause) && !NOT_NOW.test(clause) && RULES.some((rule) => rule.patterns.some((p) => firstUnnegatedMatch(clause, p))));
+}
+
 export const detectAmbiguousDistress = (text: string): boolean => {
-  const t = text.normalize("NFC").trim().toLowerCase();
-  return !detectUrgent(t).urgent && AMBIGUOUS_HELP.some((re) => re.test(t));
+  if (detectUrgent(text).urgent) return false;
+  const t = plainWords(text);
+  return AMBIGUOUS_HELP.some((re) => re.test(t)) || detectOtherPersonUrgentNow(text);
 };
 
 const ASK: Record<VoiceLanguage, string> = {
@@ -260,12 +298,14 @@ const ASK_NO: Record<VoiceLanguage, string> = {
 export const urgentQuestion = (l: VoiceLanguage | null): string => ASK[l ?? "en-IN"];
 export const urgentQuestionNo = (l: VoiceLanguage | null): string => ASK_NO[l ?? "en-IN"];
 
-// Fixed, reviewed text: never model output. Each one says plainly that AVoiceAway cannot call anyone.
+// Fixed, reviewed text: never model output. Each one says plainly that AVoiceAway cannot call 112 or any emergency service for the
+// person (it may alert the family, but it never contacts emergency services). Changing a word here changes the stored-recording
+// key (voice-cache.ts textKey): an approved recording of the old words stops being used until a new one is approved.
 // The Telugu and Hindi wording still needs review by a native speaker.
 const REPLIES: Record<VoiceLanguage, string> = {
-  "en-IN": "I'm right here with you. This sounds serious, so please press the red Call 112 button now. If anyone is near you, call out to them to stay with you. I can't call anyone for you, so please press it yourself.",
-  "te-IN": "అయ్యో, నేను మీ దగ్గరే ఉన్నాను అండి. ఇది సీరియస్ గా అనిపిస్తోంది, వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి అండి. దగ్గరలో ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను ఎవరికీ కాల్ చేయలేను, మీరే నొక్కాలి అండి.",
-  "hi-IN": "मैं आपके साथ हूँ जी। यह गंभीर लग रहा है, अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। किसी को फ़ोन लगाना मेरे बस में नहीं है, इसलिए आप खुद दबाइए जी।",
+  "en-IN": "I'm right here with you. This sounds serious, so please press the red Call 112 button now. If anyone is near you, call out to them to stay with you. I cannot call 112 or any emergency service for you, so please press it yourself.",
+  "te-IN": "అయ్యో, నేను మీ దగ్గరే ఉన్నాను అండి. ఇది సీరియస్ గా అనిపిస్తోంది, వెంటనే ఎరుపు రంగు కాల్ 112 బటన్ నొక్కండి అండి. దగ్గరలో ఎవరైనా ఉంటే వాళ్ళని పిలవండి. నేను మీ తరఫున 112కి గానీ, ఏ అత్యవసర సేవకు గానీ కాల్ చేయలేను, మీరే నొక్కాలి అండి.",
+  "hi-IN": "मैं आपके साथ हूँ जी। यह गंभीर लग रहा है, अभी लाल रंग का कॉल 112 बटन दबाइए। पास में कोई हो तो उन्हें बुला लीजिए। आपकी ओर से 112 या किसी आपातकालीन सेवा को फ़ोन लगाना मेरे बस में नहीं है, इसलिए आप खुद दबाइए जी।",
 };
 
 export const urgentReply = (language: VoiceLanguage | null): string => REPLIES[language ?? "en-IN"];

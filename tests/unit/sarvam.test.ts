@@ -191,3 +191,14 @@ describe("Sarvam text-to-speech", () => {
     await expect(createSarvamTts({ apiKey: "k", fetch: f }).speak("hello", "en-IN")).rejects.toMatchObject({ kind: "unavailable" });
   });
 });
+
+describe("speech-to-text language hint", () => {
+  it("sends the chosen language, and asks for detection without one", async () => {
+    const sent: unknown[] = [];
+    const f = (async (_u: unknown, init: { body: FormData }) => (sent.push(init.body.get("language_code")), new Response(JSON.stringify({ transcript: "x" })))) as unknown as typeof fetch;
+    const stt = createSarvamStt({ apiKey: "k", fetch: f });
+    await stt.transcribe(new Uint8Array(50), { language: "te-IN" });
+    await stt.transcribe(new Uint8Array(50));
+    expect(sent).toEqual(["te-IN", "unknown"]);
+  });
+});

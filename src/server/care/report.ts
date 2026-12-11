@@ -1,3 +1,4 @@
+import { elderLabel } from "@/server/demo";
 import type { SessionUser } from "@/server/auth/sessions";
 import { getDb } from "@/server/db";
 import { getCareDigest } from "./digest";
@@ -31,6 +32,6 @@ export function renderCareReport(input: { elderName: string; generatedAt: Date; 
 export async function getCareReport(actor: SessionUser, days = 7, now = new Date()) {
   const digest = await getCareDigest(actor, days, now);
   const elder = await getDb().query.users.findFirst({ where: (u, { and, eq }) => and(eq(u.householdId, actor.householdId), eq(u.role, "elder")) });
-  const html = renderCareReport({ elderName: elder?.displayName ?? "Elder", generatedAt: now, digest });
+  const html = renderCareReport({ elderName: elder ? elderLabel(elder) : "Elder", generatedAt: now, digest });
   return { html, filename: `avoiceaway-care-report-${digest.days[0]?.date ?? "today"}.html` };
 }

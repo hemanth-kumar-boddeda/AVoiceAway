@@ -1,6 +1,7 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
 const origin = { origin: BASE_URL };
@@ -9,7 +10,7 @@ test.afterAll(async () => {
 });
 
 async function pair(browser: Browser, width = 390, height = 844, onboarded = false) {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   const cg = await browser.newContext({ viewport: { width, height } });
   await cg.request.post(`${BASE_URL}/api/demo`, { headers: origin });
   const { code } = await (await cg.request.post(`${BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } })).json();
@@ -106,23 +107,27 @@ test("rendered text meets WCAG contrast in dark and light, on the elder and care
   console.log(results.join("\n"));
 });
 
-test("the screen starts ivory, the optional dark mode switches and is remembered", async ({ browser }) => {
+test("the elder screen starts on the night-indigo voice surface; Dark and Light switch and are remembered", async ({ browser }) => {
   const { el } = await pair(browser);
   const page = await el.newPage();
   await page.goto(`${BASE_URL}/elder/settings`);
+  const surface = () => page.evaluate(() => getComputedStyle(document.querySelector(".elder-stage")!).backgroundColor);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 245, 234)");
-  await page.getByTestId("theme-dark").click();
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  await page.reload();
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(9, 9, 15)");
+  expect(await surface()).toBe("rgb(15, 21, 53)");
+  await expect(page.getByTestId("theme-dark")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("theme-light").click();
   await page.reload();
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+  expect(await page.evaluate(() => document.documentElement.dataset.elder)).toBe("day");
+  expect(await surface()).toBe("rgb(244, 245, 249)");
+  await page.getByTestId("theme-dark").click();
+  await page.reload();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(15, 21, 53)");
+  expect(await surface()).toBe("rgb(15, 21, 53)");
 });
 
 test("essential controls switch to Telugu, Hindi and English, and the emergency controls stay in view", async ({ browser }) => {
+  test.setTimeout(60_000); // v6: this walks three languages with a fresh pairing and took 29 s of the default 30 s; the assertions are unchanged
   const { el } = await pair(browser, 360, 640, true);
   const page = await el.newPage();
   await page.goto(`${VOICE_UI_BASE_URL}/elder`);

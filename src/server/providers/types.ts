@@ -21,7 +21,7 @@ export class ProviderError extends Error {
   }
 }
 
-export type CallOptions = { signal?: AbortSignal; emotion?: Emotion; /** Which of the two voices the elder chose. Providers without a second voice ignore it. */ voice?: "female" | "male"; /** Multiplier on the engine's configured speaking pace (the elder asked for slower or faster). */ pace?: number };
+export type CallOptions = { signal?: AbortSignal; /** Speech-to-text only: the language the person chose. */ language?: string; emotion?: Emotion; /** Which of the two voices the elder chose. Providers without a second voice ignore it. */ voice?: "female" | "male"; /** Multiplier on the engine's configured speaking pace (the elder asked for slower or faster). */ pace?: number };
 
 export interface SttProvider {
   transcribe(wav: Uint8Array, opts?: CallOptions): Promise<{ text: string; languageCode: string | null; languageProbability: number | null }>;

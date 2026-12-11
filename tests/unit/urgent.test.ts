@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectSuspectedUrgent, detectUrgent, urgentReply } from "@/server/voice/urgent";
+import { detectOtherPersonUrgentNow, detectSuspectedUrgent, detectUrgent, urgentReply } from "@/server/voice/urgent";
 
 // Phrasings here are deliberately varied and are NOT copied from the prompt or any demo script.
 // The detector is a conservative safety net in front of the language model, not a replacement for the Phase 5 emergency system.
@@ -134,11 +134,13 @@ describe("urgentReply", () => {
     expect(urgentReply(lang)).toContain("112");
   });
 
-  it.each(langs)("is honest that AVoiceAway cannot call anyone and never promises help (%s)", (lang) => {
+  it.each(langs)("says AVoiceAway cannot call 112 or emergency services for the person, and never promises help (%s)", (lang) => {
     const reply = urgentReply(lang);
     expect(reply).not.toMatch(/help is (coming|on the way)|informed|notified|alerted|has been (called|contacted)/i);
-    // Each language says explicitly that AVoiceAway cannot phone anyone.
-    expect(reply).toMatch(/can't call anyone|ఎవరికీ కాల్ చేయలేను|किसी को फ़ोन लगाना मेरे बस में नहीं है/);
+    // Each language says explicitly that AVoiceAway cannot call 112 or any emergency service on the person's behalf (finale safety
+    // batch: the old "I can't call anyone" contradicted the family alert, which AVoiceAway does send).
+    expect(reply).toMatch(/cannot call 112 or any emergency service for you|తరఫున 112కి గానీ, ఏ అత్యవసర సేవకు గానీ కాల్ చేయలేను|आपकी ओर से 112 या किसी आपातकालीन सेवा को फ़ोन लगाना मेरे बस में नहीं है/);
+    expect(reply).not.toMatch(/can't call anyone|ఎవరికీ కాల్ చేయలేను|किसी को फ़ोन लगाना/);
   });
 
   it("is written in the person's language and script, with Hindi that fits either voice", () => {
@@ -180,4 +182,23 @@ describe("suspected emergencies (one garbled letter)", () => {
     "what is the emergency number 112",
     "",
   ])("is not suspected: %s", (t) => expect(detectSuspectedUrgent(t)).toEqual({ suspected: false }));
+});
+
+describe("someone else unresponsive, and heavy bleeding (conversation audit)", () => {
+  it.each([
+    "my husband has fallen and is not responding",
+    "my wife fell down and is not moving",
+    "he is unresponsive",
+    "my chest is paining a lot",
+    "heart is paining since morning",
+    "there is a lot of blood, I cut my leg badly",
+    "blood is coming out from my leg",
+    "నా భర్త కింద పడిపోయారు స్పందించడం లేదు",
+    "मेरे पति गिर गए हैं और जवाब नहीं दे रहे",
+  ])("is treated as urgent or asked about at once: %s", (t) => {
+    expect(detectUrgent(t).urgent || detectOtherPersonUrgentNow(t)).toBe(true);
+  });
+  it.each(["my phone is not responding", "the TV remote is not working", "I donated blood last year", "my friend is not responding to my messages"])("is not: %s", (t) => {
+    expect(detectUrgent(t).urgent || detectOtherPersonUrgentNow(t)).toBe(false);
+  });
 });

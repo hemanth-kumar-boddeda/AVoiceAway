@@ -1,7 +1,9 @@
-import { expect, test, type Route } from "@playwright/test";
+import { expect, test, type Route } from "./fixtures";
 import postgres from "postgres";
 import { encodeWav16kMono } from "../../src/lib/wav";
 import { E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
+import { FIRST_UTTERANCE_MS } from "./fake-mic";
 
 // Spoken setup in the browser, against a FAKE microphone and MOCKED /api/voice/* responses: after ONE tap, the question is spoken,
 // the microphone opens by itself for the answer, and nothing is typed or tapped again. It verifies the client flow, not Sarvam.
@@ -10,14 +12,14 @@ test.use({ baseURL: VOICE_UI_BASE_URL });
 
 test.beforeEach(async () => {
   const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   await sql.end();
 });
 
 const origin = { origin: VOICE_UI_BASE_URL };
 const silence = Buffer.from(encodeWav16kMono(new Float32Array(3200), 16_000));
 const json = (route: Route, body: unknown) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
-const QUESTION = "Hello! I'm AVoiceAway. First, which language would you like to talk in?";
+const QUESTION = "Hello! I'm A Voice Away, an AI. How are you?";
 
 test("setup starts with one tap, asks aloud, then listens for the answer on its own, with the form one link away", async ({ page, browser }) => {
   const caregiver = await (await browser.newContext()).newPage();
@@ -36,11 +38,11 @@ test("setup starts with one tap, asks aloud, then listens for the answer on its 
     return json(route, {
       status: "ok",
       turnId: "33333333-3333-4333-8333-333333333333",
-      transcript: "English",
-      reply: "Lovely, we'll talk in English. What should I call you?",
+      transcript: "I am fine",
+      reply: "Oh, that's good to hear.",
       language: "en-IN",
       replyLanguage: "en-IN",
-      care: { kind: "noted", detail: { what: "onboarding", step: "language" } },
+      care: null,
       control: null,
       replayed: false,
       latencyMs: {},
@@ -55,7 +57,7 @@ test("setup starts with one tap, asks aloud, then listens for the answer on its 
   await expect.poll(() => started).toBe(1);
   await expect.poll(() => spoken).toContain("turn=22222222");
   // The fake microphone then "speaks" the answer; the page sends it by itself and shows the next question.
-  await expect(page.getByTestId("reply")).toContainText("What should I call you?");
+  await expect(page.getByTestId("reply")).toContainText("good to hear", { timeout: FIRST_UTTERANCE_MS });
   expect(uploads.length).toBeGreaterThanOrEqual(1);
 });
 

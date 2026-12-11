@@ -29,7 +29,7 @@ export function MemoryPanel({ items, lang }: { items: { id: string; label: strin
         <>
           <ul className="flex flex-col gap-2" data-testid="memory-list">
             {items.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-3 text-xl">
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 text-xl">
                 <span><strong>{m.label}</strong>: {m.value}</span>
                 <button type="button" disabled={busy} className="btn-secondary" data-testid="memory-forget" onClick={() => void forget({ id: m.id })}>{w.memForget}</button>
               </li>

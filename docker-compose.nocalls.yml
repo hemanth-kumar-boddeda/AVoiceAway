@@ -1,0 +1,11 @@
+# Stage and rehearsal: AI speech from .env, but no phone call or SMS can be placed whatever .env holds.
+#   docker compose -f docker-compose.yml -f docker-compose.nocalls.yml up -d --build
+services:
+  app:
+    environment:
+      TWILIO_ACCOUNT_SID: ""
+      TWILIO_AUTH_TOKEN: ""
+      TWILIO_FROM_NUMBER: ""
+      PUBLIC_BASE_URL: ""
+      TELEPHONY_ALLOW_SYNTHETIC: ""
+      TELEPHONY_AUTHORIZED_NUMBERS: ""

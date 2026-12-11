@@ -3,14 +3,16 @@ import { createInvite, redeemInvite } from "@/server/auth/invites";
 import { resolveSession } from "@/server/auth/sessions";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold } from "@/server/demo";
-import { setConsent } from "@/server/consent";
+import { setConsent as setConsentRaw } from "@/server/consent";
 import { getCareDigest } from "@/server/care/digest";
 import { givesMedicationDirective } from "@/server/care/advice";
 import { ProviderError, type VoiceProviders } from "@/server/providers/types";
 import { runVoiceTurn } from "@/server/voice/turn";
-import { withCleanDatabase } from "./helpers";
+import { anchorConsents, withCleanDatabase } from "./helpers";
 
 withCleanDatabase();
+
+const setConsent: typeof setConsentRaw = async (...a) => { await setConsentRaw(...a); await anchorConsents(MORNING); };
 
 const MORNING = new Date("2026-11-28T02:45:00Z"); // 08:15 in India
 const NEXT_DAY = new Date("2026-11-29T02:50:00Z");

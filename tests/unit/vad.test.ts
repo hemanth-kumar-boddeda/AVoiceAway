@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSustained, createVad } from "@/lib/vad";
+import { createVad } from "@/lib/vad";
 
 const feed = (vad: ReturnType<typeof createVad>, rms: number, ms: number, step = 50) => {
   const events: string[] = [];
@@ -49,11 +49,3 @@ describe("voice activity detection", () => {
   });
 });
 
-describe("sustained loudness", () => {
-  it("needs the voice to hold, and resets on a gap", () => {
-    const s = createSustained(() => 0.05, 400);
-    expect([s.step(0.1, 200), s.step(0.1, 200)]).toEqual([false, true]);
-    s.reset();
-    expect([s.step(0.1, 200), s.step(0.01, 50), s.step(0.1, 200)]).toEqual([false, false, false]);
-  });
-});

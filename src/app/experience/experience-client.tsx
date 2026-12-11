@@ -79,6 +79,15 @@ export function ExperienceClient() {
   const [pulse, setPulse] = useState({ left: 0, right: 0 });
   const [sound, setSound] = useState(false);
   const [clean, setClean] = useState(false);
+  // Presenter mode (?cam=1): camera controls and corner; on a phone it is also the only way to see any of the top controls.
+  const [presenterCam, setPresenterCam] = useState(false);
+  const [cam, setCam] = useState(false);
+  useEffect(() => {
+    const on = new URLSearchParams(window.location.search).get("cam") === "1";
+    setPresenterCam(on);
+    setCam(on);
+  }, []);
+  const toggleCam = useCallback(() => setCam((c) => !c), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pairName, setPairName] = useState(""); // optional: the family types her name; if empty she says it by voice
@@ -96,7 +105,8 @@ export function ExperienceClient() {
       // On a wide canvas the six stages sit in a right-hand rail above the presenter camera, so they take no height from the phones.
       const h = window.innerHeight - (top.current?.offsetHeight ?? 90) - (window.innerWidth > 900 ? 0 : (bottom.current?.offsetHeight ?? 110)) - 30;
       const wFit = (window.innerWidth - 48 - 262 - 2 * 44) / (2 * FULL_W + WIDE_W + 2 * BEZEL);
-      const s = Math.max(0.5, Math.min(1.3, h / (FULL_H + 34), wFit));
+      // On a phone the screens are stacked, so only the width matters: the widest one (Care Intelligence) must fit.
+      const s = window.innerWidth <= 900 ? Math.min(1, (window.innerWidth - 24) / (WIDE_W + 2 * BEZEL + 18)) : Math.max(0.5, Math.min(1.3, h / (FULL_H + 34), wFit));
       document.documentElement.style.setProperty("--xp-s", s.toFixed(3));
     };
     fit();
@@ -154,10 +164,11 @@ export function ExperienceClient() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === "h" && !(e.target instanceof HTMLInputElement)) setClean((c) => !c);
+      if (presenterCam && e.key.toLowerCase() === "c" && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement)) toggleCam();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [toggleCam, presenterCam]);
 
   useEffect(() => {
     if (!started) return;
@@ -252,7 +263,7 @@ export function ExperienceClient() {
   }
 
   return (
-    <main className="xp" data-testid="experience" data-clean={clean}>
+    <main className="xp" data-testid="experience" data-clean={clean} data-cam={cam} data-presenter={presenterCam}>
       {intro && (
         <div className="xp-intro" aria-hidden="true" data-testid="xp-intro">
           <span>AVoiceAway</span>
@@ -272,6 +283,7 @@ export function ExperienceClient() {
           <div className="xp-controls" role="group" aria-label="Presenter controls">
             <button type="button" onClick={() => void start()} disabled={busy} data-testid="xp-restart">{started ? "Restart demo" : "Start demo"}</button>
             <button type="button" onClick={() => void toggleSound()} aria-pressed={sound} data-testid="xp-sound">Alert sound: {sound ? "on" : "off"}</button>
+            {presenterCam && <button type="button" onClick={toggleCam} aria-pressed={cam} data-testid="xp-cam">Camera space: {cam ? "on" : "off"} (C)</button>}
             <button type="button" onClick={() => setClean(true)}>Hide controls (H)</button>
           </div>
         )}

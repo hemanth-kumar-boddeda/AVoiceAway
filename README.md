@@ -28,7 +28,7 @@
 | Hosted experience | Local, no keys |
 | --- | --- |
 | Open [the interactive experience](https://avoiceaway.onrender.com/experience). | Clone and run the Docker commands below. |
-| Follow the pairing and voice onboarding steps with a fictional profile. | Open `http://localhost:3000/experience`. |
+| Pair a fictional profile, tap Talk and just chat. The hosted app and video still show the earlier scripted setup. | Open `http://localhost:3000/experience`. |
 | Try a Telugu, Hindi, English or code-mixed medicine report and inspect Care Intelligence and family updates. | Inspect the interface, pairing, consent, care views and provider status. |
 
 ```bash
@@ -59,13 +59,25 @@ The system recognizes speech, identifies the medicine report and wellness update
 | --- | --- |
 | 🎙️ **Multilingual voice** | Telugu, Hindi, English, Tenglish and Hinglish with Sarvam speech and Gemini or Claude replies. |
 | 🫧 **Reactive orb** | Voice-centered UI with a pearlescent Three.js orb, accessible controls and reduced-motion support. |
-| 🤝 **Voice onboarding and pairing** | Language, confirmed name, age, explicit sharing consent and a one-time household pairing code. |
+| 🤝 **Conversation first, then pairing** | One short greeting, then ordinary talk. Name and age are optional; family sharing is a separate spoken yes. Devices join with a one-time household code. |
 | 💊 **Care records** | Timestamped, self-reported medicine, wellness, meals and activity records; history lookup and ambiguity clarification. |
 | 🧠 **Care Intelligence** | Event-only trace: heard → understood → confirmed → recorded → family action; not transcripts or model reasoning. |
 | 👪 **Family dashboard** | Consent-based care updates, medication schedules and acknowledgement; never labels absence of a report as a missed dose. |
 | 🔔 **Proactive check-ins** | Scheduled reminders and wellness prompts; browser and server must remain available. |
 | ☎️ **Family alerts** | In-app notifications and authorized Twilio voice calls with press-1 acknowledgement. Trial SMS is currently unsuccessful. |
 | 🛡️ **Safety and cost controls** | Deterministic rules, validated intent, duplicate prevention and database-enforced speech budgets. |
+
+### Conversation behaviour (branch `voice-conversation-v2`)
+
+Tested with stub providers and a fake microphone only. **Not yet verified on a real phone.**
+
+- No spoken questionnaire. The conversation model proposes facts and actions; code decides what is written.
+- A regular medicine mentioned in talk becomes a draft only after a yes, for the family to check. No dose, no reminder.
+- Family sharing and medicine records need a clear yes to the exact question. A question that was talked over is asked again.
+- Talking over the reply stops it, also while it is being prepared. "ఆగు" or "wait" pauses; "ఇక చాలు" or "goodbye" ends.
+- After about 20 seconds of silence there is one spoken prompt; after another 20, listening stops. Silence never raises an alert.
+- Speech-to-text is told the chosen language. Words that come back in another Indian script are asked for again.
+- It works only while the page is open. At a usage limit listening stops; Call 112 and the alert button remain.
 
 ## 🎬 See the working product
 

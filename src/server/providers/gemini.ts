@@ -32,7 +32,7 @@ export function createGeminiChat({ apiKey, fetch: f = fetch, model = DEFAULT_GEM
             generationConfig: { maxOutputTokens: 512, thinkingConfig: { thinkingLevel } },
           }),
         },
-        { signal, timeoutMs },
+        { signal, timeoutMs, retryTransient: true },
       );
       const body = (await res.json().catch(() => null)) as { candidates?: Candidate[]; promptFeedback?: { blockReason?: string } } | null;
       const blocked = body?.promptFeedback?.blockReason;

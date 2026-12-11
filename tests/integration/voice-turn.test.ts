@@ -64,7 +64,7 @@ describe("runVoiceTurn", () => {
       ["elder", "నేను బాగున్నాను", "te-IN"],
       ["assistant", "మంచిది అమ్మా.", "te-IN"],
     ]);
-    expect(Object.keys(rows[1].latencyMs as object).sort()).toEqual(["llm", "stt"]);
+    expect(Object.keys(rows[1].latencyMs as object).sort()).toEqual(["checkMs", "llm", "llm1Ms", "llmCalls", "llmMaxMs", "prepMs", "stt", "totalMs"]);
     expect(JSON.stringify(rows)).not.toMatch(/audio/i);
   });
 
@@ -296,7 +296,7 @@ describe("urgent guidance (safety net in front of the model)", () => {
     const { p, log } = providers({ stt: { transcribe: async () => ({ text: "నాకు కొంచెం చెస్ట్ లో పెయిన్ గా ఉంది.", languageCode: "te-IN", languageProbability: 0.9 }) }, chat: { reply: async () => { throw new ProviderError("gemini", "unavailable", "down"); } } });
     const out = await runVoiceTurn({ actor: elder, providers: p, input: { wav: WAV }, idempotencyKey: "urgent-3" });
     expect(out).toMatchObject({ status: "ok", language: "te-IN", replyLanguage: "te-IN", reply: urgentReply("te-IN") });
-    expect(out.status === "ok" && Object.keys(out.latencyMs)).toEqual(["stt"]);
+    expect(out.status === "ok" && Object.keys(out.latencyMs)).toEqual(["stt", "dbMs", "totalMs"]);
     expect(log.chat).toBe(0);
   });
 

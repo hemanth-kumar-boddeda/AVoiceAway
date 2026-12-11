@@ -1,6 +1,6 @@
 {
   "budgetInr": 60,
-  "estimatedSpentInr": 7.241,
+  "estimatedSpentInr": 12.669,
   "note": "costs are estimates, not billed amounts",
   "requests": [
     {
@@ -632,6 +632,294 @@
       "totalMs": 667,
       "estCostInr": 0.11099999999999999,
       "audioBytes": 112940
+    },
+    {
+      "tag": "connectivity",
+      "kind": "tts",
+      "model": "bulbul:v3",
+      "speaker": "ritu",
+      "lang": "en-IN",
+      "stream": false,
+      "chars": 15,
+      "status": 200,
+      "headersMs": 650,
+      "firstByteMs": 691,
+      "totalMs": 691,
+      "estCostInr": 0.045,
+      "audioBytes": 48966
+    },
+    {
+      "tag": "audition-te-v3-ritu",
+      "kind": "tts",
+      "model": "bulbul:v3",
+      "speaker": "ritu",
+      "lang": "te-IN",
+      "stream": true,
+      "chars": 73,
+      "status": 200,
+      "headersMs": 482,
+      "firstByteMs": 482,
+      "totalMs": 1338,
+      "estCostInr": 0.21899999999999997,
+      "audioBytes": 88607
+    },
+    {
+      "tag": "audition-stt-te-v3-ritu",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.18459791666666667
+    },
+    {
+      "tag": "audition-te-v3-kavitha",
+      "kind": "tts",
+      "model": "bulbul:v3",
+      "speaker": "kavitha",
+      "lang": "te-IN",
+      "stream": true,
+      "chars": 73,
+      "status": 200,
+      "headersMs": 260,
+      "firstByteMs": 261,
+      "totalMs": 1212,
+      "estCostInr": 0.21899999999999997,
+      "audioBytes": 96548
+    },
+    {
+      "tag": "audition-stt-te-v3-kavitha",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.20114166666666666
+    },
+    {
+      "tag": "audition-te-v4-kavitha_te_conversation",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "kavitha_te_conversation",
+      "lang": "te-IN",
+      "stream": true,
+      "chars": 73,
+      "status": 200,
+      "headersMs": 167,
+      "firstByteMs": 167,
+      "totalMs": 587,
+      "estCostInr": 0.21899999999999997,
+      "audioBytes": 95712
+    },
+    {
+      "tag": "audition-stt-te-v4-kavitha_te_conversation",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.1994
+    },
+    {
+      "tag": "audition-te-v4-pooja_te_conversation",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "pooja_te_conversation",
+      "lang": "te-IN",
+      "stream": true,
+      "chars": 73,
+      "status": 200,
+      "headersMs": 151,
+      "firstByteMs": 151,
+      "totalMs": 694,
+      "estCostInr": 0.21899999999999997,
+      "audioBytes": 73978
+    },
+    {
+      "tag": "audition-stt-te-v4-pooja_te_conversation",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.15412083333333332
+    },
+    {
+      "tag": "audition-tenglish-v3-ritu",
+      "kind": "tts",
+      "model": "bulbul:v3",
+      "speaker": "ritu",
+      "lang": "te-IN",
+      "stream": true,
+      "chars": 78,
+      "status": 200,
+      "headersMs": 280,
+      "firstByteMs": 280,
+      "totalMs": 1274,
+      "estCostInr": 0.23399999999999999,
+      "audioBytes": 99474
+    },
+    {
+      "tag": "audition-stt-tenglish-v3-ritu",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.20723750000000002
+    },
+    {
+      "tag": "audition-tenglish-v4-kavitha_te_conversation",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "kavitha_te_conversation",
+      "lang": "te-IN",
+      "stream": true,
+      "chars": 78,
+      "status": 200,
+      "headersMs": 160,
+      "firstByteMs": 160,
+      "totalMs": 576,
+      "estCostInr": 0.23399999999999999,
+      "audioBytes": 90697
+    },
+    {
+      "tag": "audition-stt-tenglish-v4-kavitha_te_conversation",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.18895208333333333
+    },
+    {
+      "tag": "audition-hi-v3-ritu",
+      "kind": "tts",
+      "model": "bulbul:v3",
+      "speaker": "ritu",
+      "lang": "hi-IN",
+      "stream": true,
+      "chars": 62,
+      "status": 200,
+      "headersMs": 262,
+      "firstByteMs": 262,
+      "totalMs": 939,
+      "estCostInr": 0.186,
+      "audioBytes": 70635
+    },
+    {
+      "tag": "audition-stt-hi-v3-ritu",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.14715625000000002
+    },
+    {
+      "tag": "audition-hi-v4-roopa_hi_companion",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "roopa_hi_companion",
+      "lang": "hi-IN",
+      "stream": true,
+      "chars": 62,
+      "status": 200,
+      "headersMs": 174,
+      "firstByteMs": 174,
+      "totalMs": 501,
+      "estCostInr": 0.186,
+      "audioBytes": 73978
+    },
+    {
+      "tag": "audition-stt-hi-v4-roopa_hi_companion",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.15412083333333332
+    },
+    {
+      "tag": "audition-hi-v4-shalini_hi_companion",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "shalini_hi_companion",
+      "lang": "hi-IN",
+      "stream": true,
+      "chars": 62,
+      "status": 200,
+      "headersMs": 199,
+      "firstByteMs": 199,
+      "totalMs": 679,
+      "estCostInr": 0.186,
+      "audioBytes": 103235
+    },
+    {
+      "tag": "audition-stt-hi-v4-shalini_hi_companion",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.21507291666666667
+    },
+    {
+      "tag": "audition-hi-v4-ritu_hi_conversation",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "ritu_hi_conversation",
+      "lang": "hi-IN",
+      "stream": true,
+      "chars": 62,
+      "status": 200,
+      "headersMs": 289,
+      "firstByteMs": 289,
+      "totalMs": 639,
+      "estCostInr": 0.186,
+      "audioBytes": 72724
+    },
+    {
+      "tag": "audition-stt-hi-v4-ritu_hi_conversation",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.15150833333333333
+    },
+    {
+      "tag": "audition-en-v3-ritu",
+      "kind": "tts",
+      "model": "bulbul:v3",
+      "speaker": "ritu",
+      "lang": "en-IN",
+      "stream": true,
+      "chars": 91,
+      "status": 200,
+      "headersMs": 255,
+      "firstByteMs": 255,
+      "totalMs": 1093,
+      "estCostInr": 0.273,
+      "audioBytes": 82755
+    },
+    {
+      "tag": "audition-stt-en-v3-ritu",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.17240624999999998
+    },
+    {
+      "tag": "audition-en-v4-aparna_en_companion",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "aparna_en_companion",
+      "lang": "en-IN",
+      "stream": true,
+      "chars": 91,
+      "status": 200,
+      "headersMs": 177,
+      "firstByteMs": 177,
+      "totalMs": 709,
+      "estCostInr": 0.273,
+      "audioBytes": 111177
+    },
+    {
+      "tag": "audition-stt-en-v4-aparna_en_companion",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.23161875
+    },
+    {
+      "tag": "audition-en-v4-shalini_en_companion",
+      "kind": "tts",
+      "model": "bulbul:v4-flash",
+      "speaker": "shalini_en_companion",
+      "lang": "en-IN",
+      "stream": true,
+      "chars": 91,
+      "status": 200,
+      "headersMs": 162,
+      "firstByteMs": 163,
+      "totalMs": 808,
+      "estCostInr": 0.273,
+      "audioBytes": 129149
+    },
+    {
+      "tag": "audition-stt-en-v4-shalini_en_companion",
+      "kind": "stt",
+      "status": 200,
+      "estCostInr": 0.2690604166666667
     }
   ]
 }

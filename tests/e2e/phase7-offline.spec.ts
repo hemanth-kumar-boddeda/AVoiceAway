@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // Phase 7: what the elder sees when the phone loses its connection. Emergency controls must stay usable and must never
 // claim an alert was sent when it was not.
@@ -11,7 +12,7 @@ test.afterAll(async () => {
 });
 
 test("offline: alert says it was NOT sent, Call 112 stays a dialer link, typed message fails cleanly", async ({ browser }) => {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   const cg = await browser.newContext();
   await cg.request.post(`${BASE_URL}/api/demo`, { headers: origin });
   const { code } = await (await cg.request.post(`${BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } })).json();

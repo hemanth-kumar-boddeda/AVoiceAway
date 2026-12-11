@@ -3,7 +3,10 @@ import { createSyntheticDemoHousehold } from "@/server/demo";
 import { createInvite, redeemInvite } from "@/server/auth/invites";
 import { resolveSession } from "@/server/auth/sessions";
 import { setConsent } from "@/server/consent";
+import { getDashboard } from "@/server/care/dashboard";
+import { getDb, schema } from "@/server/db";
 import { getCareSummary } from "@/server/care/summary";
+import { localDate } from "@/server/care/time";
 import { withCleanDatabase } from "./helpers";
 
 withCleanDatabase();
@@ -56,5 +59,24 @@ describe("consent gates caregiver access to care records", () => {
     await expect(getCareSummary(two.caregiver)).rejects.toMatchObject({ code: "consent_required" });
     const summary = await getCareSummary(one.caregiver);
     expect(summary.householdId).toBe(one.demo.householdId);
+  });
+
+  it("a note made while sharing was withdrawn stays hidden after sharing is restored (needs Postgres)", async () => {
+    const { caregiver, elder, demo } = await pairedDemo();
+    const row = (label: string) => ({ householdId: demo.householdId, elderId: elder.userId, kind: "mood" as const, label, elderWords: label, localDate: localDate(new Date(), "Asia/Kolkata") }); // the household's own day (the dashboard filters on it), not the UTC date
+    await setConsent(elder, true);
+    await getDb().insert(schema.wellnessEvents).values(row("before withdrawal"));
+    await new Promise((r) => setTimeout(r, 20));
+    await setConsent(elder, false);
+    await new Promise((r) => setTimeout(r, 20));
+    await getDb().insert(schema.wellnessEvents).values(row("while withdrawn"));
+    await new Promise((r) => setTimeout(r, 20));
+    await setConsent(elder, true);
+    await new Promise((r) => setTimeout(r, 20));
+    await getDb().insert(schema.wellnessEvents).values(row("after restore"));
+    const labels = (await getDashboard(caregiver)).wellness!.map((w) => w.label);
+    expect(labels).toContain("before withdrawal");
+    expect(labels).toContain("after restore");
+    expect(labels).not.toContain("while withdrawn");
   });
 });

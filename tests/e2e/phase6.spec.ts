@@ -1,6 +1,7 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
 const origin = { origin: BASE_URL };
@@ -9,7 +10,7 @@ test.afterAll(async () => {
 });
 
 async function pair(browser: Browser, consent: boolean, onboarded = true) {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   const caregiverCtx = await browser.newContext();
   expect((await caregiverCtx.request.post(`${BASE_URL}/api/demo`, { headers: origin })).status()).toBe(201);
   const { code } = await (await caregiverCtx.request.post(`${BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } })).json();

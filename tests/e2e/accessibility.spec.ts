@@ -1,13 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // Keyboard, scaling, target-size and emergency-visibility checks on the elder screens (placeholder-key server, no provider is called).
 test.skip(!!process.env.E2E_BASE_URL, "needs the placeholder-key server started by Playwright");
 test.use({ baseURL: VOICE_UI_BASE_URL });
 test.beforeEach(async () => {
   const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   await sql.end();
 });
 const origin = { origin: VOICE_UI_BASE_URL };
@@ -31,7 +32,9 @@ test("keyboard only: Talk is reachable with a visible focus ring, and Escape sto
   });
   expect(ring).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("voice-status")).toContainText("Listening");
+  // The fake microphone plays speech at once, so "Listening" can last under a poll interval before "I can hear you" / "thinking" (v6: this
+  // raced under load). What matters is that the keyboard started a session; any live state proves it, and Escape must then end it.
+  await expect(page.getByTestId("voice-status")).toContainText(/Listening|I can hear you|thinking/);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("voice-status")).toContainText(/Tap Talk/);
   await expect(page.getByTestId("reply")).toHaveCount(0);

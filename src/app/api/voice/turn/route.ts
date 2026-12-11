@@ -5,23 +5,25 @@ import { requireRole } from "@/server/auth/sessions";
 import { AppError } from "@/server/errors";
 import { route, sessionFromRequest } from "@/server/http";
 import { getProviders, requireConfigured } from "@/server/providers";
+import { spokenNumbers, stripDirections } from "@/server/voice/speech";
 import { runVoiceTurn } from "@/server/voice/turn";
-import { detectUrgent } from "@/server/voice/urgent";
+import { detectSuspectedUrgent, detectUrgent } from "@/server/voice/urgent";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 2_000_000; // 30 s of 16 kHz mono 16-bit audio is ~960 KB
 const MAX_SECONDS = 30; // Sarvam's REST endpoint is meant for audio under 30 s
 const KEY = /^[A-Za-z0-9_-]{8,64}$/;
-const TextBody = z.object({ text: z.string().trim().min(1).max(1000) });
+const TextBody = z.object({ text: z.string().trim().min(1).max(1000), spoken: z.boolean().optional() });
 
 export const POST = route(async (req) => {
+  const began = performance.now();
   const actor = requireRole(await sessionFromRequest(req), "elder");
   const idempotencyKey = req.headers.get("idempotency-key") ?? "";
   if (!KEY.test(idempotencyKey)) throw new AppError(400, "bad_request", "Missing or invalid Idempotency-Key header.");
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw new AppError(413, "too_large", "Recording is too large.");
 
-  let input: { wav: Uint8Array } | { text: string };
+  let input: { wav: Uint8Array } | { text: string; spoken?: boolean };
   if ((req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
     requireConfigured(["sarvam", "llm"]);
     const file = (await req.formData()).get("audio");
@@ -35,12 +37,26 @@ export const POST = route(async (req) => {
     }
     input = { wav };
   } else {
-    const { text } = TextBody.parse(await req.json());
+    const { text, spoken } = TextBody.parse(await req.json());
     // An emergency is answered with fixed guidance and never touches the model, so it must not be refused for a missing key.
-    if (!detectUrgent(text).urgent) requireConfigured(["llm"]);
-    input = { text };
+    if (!detectUrgent(text).urgent && !(spoken && detectSuspectedUrgent(text).suspected)) requireConfigured(["llm"]);
+    input = { text, spoken };
   }
 
-  const result = await runVoiceTurn({ actor, providers: getProviders(), input, idempotencyKey, signal: req.signal });
-  return NextResponse.json(result, { headers: { "cache-control": "no-store" } });
+  // Silence is worse than an honest failure on a live conversation: all model calls of a spoken turn share one limit.
+  // A turn that runs out is not stored, so nothing is written and a retry with the same key is safe.
+  // The microphone path sends a recording ("wav"), so it is a spoken turn too: it was the one path this limit did not cover.
+  const limit = "wav" in input || input.spoken ? AbortSignal.timeout(Number(process.env.SPOKEN_MODEL_TIMEOUT_MS) || 8000) : null;
+  const signal = limit ? AbortSignal.any([req.signal, limit]) : req.signal;
+
+  const result = await runVoiceTurn({ actor, providers: getProviders(), input, idempotencyKey, signal, unheard: req.headers.get("x-reply-unheard") === "1" }).catch((err) => {
+    // Our limit, not the person cancelling: say so, so the client reports a failure rather than a cancellation.
+    if (limit?.aborted && !req.signal.aborted) throw new AppError(504, "model_timeout", "The reply took too long.");
+    throw err;
+  });
+  // A streaming client speaks the reply with its own voice engine, so it needs the words as they should be said.
+  const speech = "spoken" in input && input.spoken && result.status === "ok" ? { speech: spokenNumbers(stripDirections(result.reply), result.replyLanguage) } : {};
+  // handlerMs is the whole request on the server; the browser subtracts it from its own fetch time to find network and upload time.
+  const timed = result.status === "ok" ? { latencyMs: { ...result.latencyMs, handlerMs: Math.round(performance.now() - began) } } : {};
+  return NextResponse.json({ ...result, ...timed, ...speech }, { headers: { "cache-control": "no-store" } });
 });

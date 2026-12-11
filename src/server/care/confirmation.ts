@@ -31,6 +31,8 @@ const decisive = (set: Set<string>, other: Set<string>) => (w: string) => set.ha
 const yesWord = decisive(YES, NO);
 const noWord = decisive(NO, YES);
 
+const NEGATORS = new Set(["not", "don", "dont", "never"]);
+
 /** A plain yes or no to the question just asked. Anything longer, mixed or hedged is NOT a confirmation. */
 export function detectConfirmation(text: string): "yes" | "no" | null {
   const t = norm(text);
@@ -39,5 +41,7 @@ export function detectConfirmation(text: string): "yes" | "no" | null {
   if (!words.every((w) => YES.has(w) || NO.has(w) || FILLER.has(w))) return null; // an unknown word: hedge, detail, or a different subject
   const y = words.some(yesWord);
   const n = words.some(noWord);
-  return y && !n ? "yes" : n && !y ? "no" : null;
+  // "not ok", "don't, okay": the negator is a filler on its own, but beside an agreeing word the answer is not a yes.
+  const negated = words.some((w) => NEGATORS.has(w));
+  return y && !n ? (negated ? null : "yes") : n && !y ? "no" : null;
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { NEGATION } from "@/server/voice/urgent";
 import { SLOTS } from "./time";
+import { looksLikeWellnessNote } from "./wellness";
 
 /**
  * What the conversation model PROPOSES the person meant. It is never trusted to write anything: every field is
@@ -27,6 +28,8 @@ export function parseCare(value: unknown): CareIntent | null {
 // A negation next to a report ("vesukoledu", "नहीं ली", "didn't take", "haven't"): the model said "taken" but the words say otherwise.
 const NOT_TAKEN_WORDS = new RegExp(`${NEGATION.source}|le(?:du|dhu)(?![a-z])|nahi(?:n)?(?![a-z])|(?<![a-z])(?:didn'?t|haven'?t|hadn'?t|never)(?![a-z])`, "iu");
 // Not a first-person report of something that happened: a hypothetical, an instruction, or about someone else.
+// "no headache", "no pain today", "not having pain", "headache ledu", "తలనొప్పి లేదు", "दर्द नहीं": the symptom is denied, not reported.
+const DENIED_SYMPTOM = /(?<![a-z])(no|without|not\s+(?:any|having|feeling))\s+(?:\w+\s+)?(pain|ache|headache|fever|cough|dizz\w*|nausea|vomit\w*|swelling|cold|weakness)|(?:pain|ache|headache|fever|cough|dizziness|noppi|dard|bukhar)\s+(?:is\s+)?(?:not|nahi|nahin|ledu|ledhu)(?![a-z])|(?:నొప్పి|తలనొప్పి|జ్వరం|దగ్గు)\s*(?:అస్సలు\s*)?(?:లేదు|లేవు|లేదండి)|(?:दर्द|सिरदर्द|बुखार|खांसी)\s*(?:बिल्कुल\s*)?(?:नहीं|नही)/iu;
 export const NOT_A_REPORT =
   /(?<![a-z])(if|what\s+if|suppose|imagine|should\s+i|shall\s+i|when\s+should|remind|he|she|they|his|her|my\s+(husband|wife|neighbou?r|friend|mother|father|mom|dad|son|daughter|brother|sister)|i'?ll|i\s+will|i\s+am\s+going\s+to|i'?m\s+going\s+to|gonna|plan\s+to|going\s+to\s+take)(?![a-z])|ఒకవేళ|ఆయన|ఆవిడ|అతను|ఆమె|వేసుకుంటా|తీసుకుంటా|వేసుకుందా|वो|उन्होंने|अगर|मान\s+लो|उनकी|लूँगा|लूंगा|लूँगी|लूंगी|लेनी\s+है|लेना\s+है/iu;
 export const QUESTION = /[?？]\s*$|(?<![a-z])(did\s+i|have\s+i|do\s+i|was\s+it|kya\s+maine|maine\s+li\s+kya)(?![a-z])|కదా\s*\?|నేనా|వేసుకున్నానా|తీసుకున్నానా|क्या\s+मैंने|मैंने\s+ली\s+क्या/iu;
@@ -70,6 +73,9 @@ export function gateCare(transcript: string, care: CareIntent | null): Gated {
     if (care.status === "taken" && NOT_TAKEN_WORDS.test(text)) return { care: null, clarifyStatus: true };
   }
   if (care.action === "report_wellness" && (!care.kind || !care.label?.trim())) return { care: null };
+  // A note is stored only when the words themselves speak of how they feel, eat, sleep or what they did, and a symptom is not
+  // stored when it is denied ("no headache today", "తలనొప్పి లేదు"). Found by the conversation audit: the model's label alone was enough.
+  if (care.action === "report_wellness" && (!looksLikeWellnessNote(text) || (care.kind === "symptom" && DENIED_SYMPTOM.test(text)))) return { care: null };
   return { care };
 }
 

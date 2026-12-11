@@ -2,16 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ConsentText } from "./consent-text";
 import { greeting, LANGS, words, type Lang } from "./i18n";
 
 type Props = {
   language: Lang; // the spoken language the elder chose (or the default)
   lang: Lang; // the language this screen is written in
-  name: string;
+  name: string; // "" until the elder has given one
   voice: "female" | "male";
   address: "respectful" | "amma" | "nanna";
   sharing: boolean;
   consentText: string;
+  consentVersion: string;
 };
 
 async function post(url: string, body: unknown): Promise<string | null> {
@@ -29,7 +31,7 @@ async function post(url: string, body: unknown): Promise<string | null> {
  * "Not now" closes it for good, and every choice is saved as soon as it is made, so leaving halfway keeps what was chosen.
  * Choosing a language rewrites this screen in that language straight away.
  */
-export function Onboarding({ language, lang, name, voice, address, sharing, consentText }: Props) {
+export function Onboarding({ language, lang, name, voice, address, sharing, consentText, consentVersion }: Props) {
   const router = useRouter();
   const w = words(lang);
   const [step, setStep] = useState(0);
@@ -37,6 +39,8 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
   const [v, setV] = useState(voice);
   const [a, setA] = useState(address);
   const [share, setShare] = useState(sharing);
+  const [typedName, setTypedName] = useState(name);
+  const savedName = useRef(name);
   const [note, setNote] = useState<string | null>(null);
   const [hearing, setHearing] = useState<string | null>(null);
   const [mic, setMic] = useState<"idle" | "granted" | "denied">("idle");
@@ -55,8 +59,26 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
     if (err) setNote(err);
     return !err;
   }
+  // The name is saved on leaving its step. Blank or unchanged sends nothing.
+  async function saveName() {
+    const next = typedName.trim();
+    if (!next || next === savedName.current) return true;
+    setNote(null);
+    const err = await post("/api/elder/setup", { name: next });
+    if (err) setNote(w.obNameBad);
+    else savedName.current = next;
+    return !err;
+  }
+  async function goTo(n: number) {
+    if (await saveName()) {
+      setNote(null);
+      setStep(n);
+    }
+  }
   async function finish() {
+    if (!(await saveName())) return;
     await post("/api/elder/setup", { onboarded: true });
+    router.replace("/elder"); // leaves ?form=1, so a form opened again from the menu also closes
     router.refresh();
   }
   async function hear(key: string, query: string) {
@@ -169,10 +191,15 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
 
       {step === 4 && (
         <>
+          <label className="flex flex-col gap-1 text-lg font-semibold">
+            {w.obName}
+            <input value={typedName} onChange={(e) => setTypedName(e.target.value)} maxLength={60} autoComplete="given-name" className="field text-xl" data-testid="ob-name" />
+            <span className="muted text-sm font-normal">{w.obNameHint}</span>
+          </label>
           <p className="text-lg font-semibold">{w.obAddrQ}</p>
           <div className="grid gap-2">
             {(["respectful", "amma", "nanna"] as const).map((k) =>
-              row(a === k, () => void save("/api/voice/preferences", { address: k }).then((ok) => ok && setA(k)), greeting(lang, name, k), `ob-address-${k}`, k === "respectful" ? w.addrResp : k === "amma" ? w.addrAmma : w.addrNanna),
+              row(a === k, () => void save("/api/voice/preferences", { address: k }).then((ok) => ok && setA(k)), greeting(lang, typedName.trim(), k), `ob-address-${k}`, k === "respectful" ? w.addrResp : k === "amma" ? w.addrAmma : w.addrNanna),
             )}
           </div>
           <p className="muted text-sm">{w.aiNote}</p>
@@ -183,11 +210,11 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
         <>
           <p className="text-lg font-semibold">{w.obShareQ}</p>
           <p>{w.sharingBlurb}</p>
-          <p className="muted text-sm">{consentText}</p>
+          <ConsentText lang={lang} text={consentText} version={consentVersion} />
           <p className="muted text-sm">{w.obShareNote}</p>
           <div className="grid gap-2">
-            {row(share, () => void save("/api/consents", { granted: true }).then((ok) => ok && setShare(true)), w.shareYes, "ob-share-yes")}
-            {row(!share, () => void save("/api/consents", { granted: false }).then((ok) => ok && setShare(false)), w.obNotYet, "ob-share-no")}
+            {row(share, () => void (share || save("/api/consents", { granted: true }).then((ok) => ok && setShare(true))), w.shareYes, "ob-share-yes")}
+            {row(!share, () => void (share && save("/api/consents", { granted: false }).then((ok) => ok && setShare(false))), w.obNotYet, "ob-share-no")}
           </div>
         </>
       )}
@@ -196,9 +223,9 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
 
       {step > 0 && (
         <div className="flex gap-2">
-          <button type="button" className="btn-secondary flex-1" onClick={() => setStep(step - 1)}>{w.back}</button>
+          <button type="button" className="btn-secondary flex-1" onClick={() => void goTo(step - 1)}>{w.back}</button>
           {step < 5 ? (
-            <button type="button" className="btn-primary flex-1" onClick={() => setStep(step + 1)} data-testid="ob-next">{w.next}</button>
+            <button type="button" className="btn-primary flex-1" onClick={() => void goTo(step + 1)} data-testid="ob-next">{w.next}</button>
           ) : (
             <button type="button" className="btn-primary flex-1" onClick={() => void finish()} data-testid="ob-done">{w.finish}</button>
           )}

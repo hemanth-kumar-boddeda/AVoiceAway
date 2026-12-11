@@ -16,6 +16,8 @@ export type VadConfig = {
   minVoicedMs: number;
   /** An utterance never runs longer than this (the server accepts 30 s). */
   maxUtteranceMs: number;
+  /** For a short endpoint only: once the speaker has paused this long and carried on, the rest of that utterance gets the longer silence. */
+  patient?: { afterPauseMs: number; endSilenceMs: number };
 };
 
 export const DEFAULT_VAD: VadConfig = { minThreshold: 0.015, noiseMultiple: 3, onsetMs: 120, endSilenceMs: 1600, minVoicedMs: 350, maxUtteranceMs: 25_000 };
@@ -25,12 +27,14 @@ export type VadEvent = "speech_start" | "speech_end" | "discard" | null;
 export type Vad = {
   /** Feed one measurement: the loudness of the last `dtMs` of audio. */
   step(rms: number, dtMs: number): VadEvent;
-  /** Treat speech as already under way (used when the person interrupts). */
-  forceSpeech(): void;
+  /** Treat speech as already under way (used when the person interrupts). `voicedMs` is what was already heard. */
+  forceSpeech(voicedMs?: number): void;
   /** Forget the current utterance and relearn the room (after the assistant has been speaking). */
   reset(): void;
   readonly speaking: boolean;
   readonly noiseFloor: number;
+  /** The closing silence that ended the last utterance (0 when it was cut at the maximum length). */
+  readonly endSilence: number;
 };
 
 export function createVad(partial: Partial<VadConfig> = {}): Vad {
@@ -41,9 +45,12 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
   let silence = 0;
   let voiced = 0;
   let elapsed = 0;
+  let endAfter = cfg.endSilenceMs;
+  let lastSilence = 0;
 
   const begin = () => {
     speaking = true;
+    endAfter = cfg.endSilenceMs;
     silence = 0;
     elapsed = onset;
     voiced = onset;
@@ -68,19 +75,21 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
       }
       elapsed += dtMs;
       if (loud) {
+        if (cfg.patient && silence >= cfg.patient.afterPauseMs) endAfter = Math.max(endAfter, cfg.patient.endSilenceMs);
         silence = 0;
         voiced += dtMs;
       } else silence += dtMs;
-      if (silence >= cfg.endSilenceMs || elapsed >= cfg.maxUtteranceMs) {
+      if (silence >= endAfter || elapsed >= cfg.maxUtteranceMs) {
         const enough = voiced >= cfg.minVoicedMs;
         speaking = false;
+        lastSilence = silence;
         onset = silence = voiced = elapsed = 0;
         return enough ? "speech_end" : "discard";
       }
       return null;
     },
-    forceSpeech() {
-      onset = cfg.onsetMs;
+    forceSpeech(voicedMs = cfg.onsetMs) {
+      onset = voicedMs;
       begin();
     },
     reset() {
@@ -94,19 +103,61 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
     get noiseFloor() {
       return floor;
     },
+    get endSilence() {
+      return lastSilence;
+    },
   };
 }
 
-/** True once `rms` has stayed above `threshold` for `holdMs` (used to tell a real interruption from a cough or an echo). */
-export function createSustained(threshold: () => number, holdMs: number) {
+const BARGE_FLOOR = 0.035; // quietest voice that can interrupt
+const LEARN_MS = 400; // of audible reply, spent measuring how much of it leaks back into the microphone
+
+/**
+ * Is a person talking over the reply (or while it is being made)? Both levels are raw waveform RMS, so they compare like with
+ * like. The first moments of each reply teach how much echo this phone leaks; a voice must then beat that echo. Syllable gaps
+ * drain the count instead of clearing it. `play` is 0 while nothing is playing.
+ */
+export function createBargeDetector(holdMs: number) {
+  let coupling = 0.3;
+  let learned = 0;
+  let peak = 0;
   let run = 0;
+  let seen = 0;
   return {
-    step(rms: number, dtMs: number) {
-      run = rms > threshold() ? run + dtMs : 0;
+    step(mic: number, play: number, dtMs: number): boolean {
+      peak = Math.max(play, peak * 0.8); // the echo arrives a little after the sound
+      if (play > 0.02 && learned < LEARN_MS) {
+        learned += dtMs;
+        seen = Math.max(seen, mic / peak);
+        if (learned >= LEARN_MS) coupling = Math.min(0.4, seen);
+        return false;
+      }
+      run = mic > Math.max(BARGE_FLOOR, peak * coupling * 1.7) ? run + dtMs : Math.max(0, run - dtMs);
       return run >= holdMs;
     },
     reset() {
-      run = 0;
+      coupling = 0.3;
+      learned = peak = run = seen = 0;
     },
+    get run() {
+      return run;
+    },
+  };
+}
+
+export type VoiceTuning = { fast: boolean; endSilenceMs: number; bargeHoldMs: number };
+export const DEFAULT_TUNING: VoiceTuning = { fast: false, endSilenceMs: DEFAULT_VAD.endSilenceMs, bargeHoldMs: 300 };
+
+/** VOICE_FAST=1 switches the experiment on. No faster threshold is chosen for you: each must be named, and be inside the range being tested. */
+export function voiceTuning(env: Record<string, string | undefined>): VoiceTuning {
+  if (env.VOICE_FAST?.trim() !== "1") return DEFAULT_TUNING;
+  const within = (value: string | undefined, min: number, max: number, fallback: number) => {
+    const n = Number(value?.trim() || NaN);
+    return n >= min && n <= max ? n : fallback;
+  };
+  return {
+    fast: true,
+    endSilenceMs: within(env.VOICE_END_SILENCE_MS, 900, 2500, DEFAULT_TUNING.endSilenceMs),
+    bargeHoldMs: within(env.VOICE_BARGE_HOLD_MS, 300, 600, DEFAULT_TUNING.bargeHoldMs),
   };
 }

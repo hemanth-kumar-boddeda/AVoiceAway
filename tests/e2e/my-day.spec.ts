@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // My Day in a real phone-sized browser against the production build: three languages, no sideways scroll, an optional
 // wellbeing tap that the family sees only through the existing consent, and a caregiver who cannot open it.
@@ -8,7 +9,7 @@ test.setTimeout(120_000);
 const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
 const origin = { origin: BASE_URL };
 test.beforeEach(async () => {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
 });
 test.afterAll(async () => {
   await sql.end();

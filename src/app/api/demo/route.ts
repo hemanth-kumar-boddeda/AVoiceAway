@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
+import { networkLimit } from "@/server/network-limit";
 import { z } from "zod";
 import { createSyntheticDemoHousehold } from "@/server/demo";
-import { consumeRateLimit } from "@/server/rate-limit";
-import { apiError, clientIp, deviceLabel, route, setSessionCookie } from "@/server/http";
+import { apiError, deviceLabel, route, setSessionCookie } from "@/server/http";
 
 const Body = z.object({ kind: z.enum(["fresh", "sample"]).optional() });
 
 export const POST = route(async (req) => {
-  const limit = await consumeRateLimit(`demo:${clientIp(req)}`, 10, 3600);
+  const limit = await networkLimit(req, "demo", 10, 3600);
   if (!limit.allowed) {
     return apiError(429, "rate_limited", "Too many demo households from this network. Try later.", {
       "retry-after": String(limit.retryAfterSeconds),

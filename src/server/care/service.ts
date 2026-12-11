@@ -9,7 +9,7 @@ import type { Emotion } from "@/server/providers/types";
 import type { VoiceLanguage } from "@/server/voice/language";
 import type { Mode } from "@/server/voice/reply-contract";
 import type { CareIntent } from "./intent";
-import { displayName, loadMedications, matchMedication, type Med } from "./medications";
+import { displayName, loadMedications, matchMedication, namesThisMedication, type Med } from "./medications";
 import { phrases, slotWord, when } from "./phrases";
 import { addDays, localDate, localHourMinute, slotForHour, SLOTS, spokenClock, type Slot } from "./time";
 
@@ -175,6 +175,10 @@ export async function planCare(c: Ctx, care: CareIntent | null, clarifyStatus = 
 
   if (care.action === "report_medication" && care.status) {
     let m = matchMedication(meds, care.medication, c.transcript);
+    // With several medicines, a report is written only for a medicine the person named in her own words (a name, an alias or a
+    // distinctive word of one, such as "BP"): if only the model inferred which one ("I took that tablet", or a name in words not on
+    // the list), ask instead of accepting its guess. Reading history may still use the model's hint (it writes nothing).
+    if (m.med && meds.length > 1 && !namesThisMedication(m.med, c.transcript)) m = { med: null, reason: "none", candidates: meds };
     // "I took my tablet" with exactly one medicine on the list: no need to ask which. It is still confirmed by name before anything is written.
     if (!m.med && m.reason === "none" && meds.length === 1) m = { med: meds[0] };
     if (!m.med) return clarify(phrases.askWhichTaken(l, m.candidates.map(displayName), c.address), { reason: "which_medicine" });

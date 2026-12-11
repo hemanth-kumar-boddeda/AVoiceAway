@@ -16,6 +16,7 @@ export function stripDirections(text: string): string {
     .replace(/\[[^\]]*\]|<[^>]*>|\([^)]*(?:laugh|sigh|pause|smile|giggle|chuckle)[^)]*\)|\*+|_{2,}|`+/giu, " ")
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\s+([,.!?।])/g, "$1")
+    .replace(/\S+/gu, (w) => (/\p{Script=Telugu}/u.test(w) && /\p{Script=Devanagari}/u.test(w) ? w.replace(/[\u0905-\u094D]/gu, (c) => String.fromCharCode(c.charCodeAt(0) + 0x300)).replace(/\p{Script=Devanagari}/gu, "") : w)) // a model glitch swaps a Telugu letter for its Devanagari twin ("अయ్యో"): one word never mixes the two scripts, so map it back (same offset in Unicode); whole words in either language are untouched
     .trim();
 }
 

@@ -7,6 +7,7 @@ import { resolveSession } from "@/server/auth/sessions";
 import { setConsent } from "@/server/consent";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold } from "@/server/demo";
+import { markPresenterHousehold } from "@/server/presenter";
 import { ProviderError, type VoiceProviders } from "@/server/providers/types";
 import { URGENT_REPLIES } from "@/server/voice/urgent";
 import { runVoiceTurn } from "@/server/voice/turn";
@@ -16,11 +17,14 @@ withCleanDatabase();
 
 const T0 = new Date("2026-11-28T04:00:00Z");
 const after = (ms: number) => new Date(T0.getTime() + ms);
-const LIVE = { TELEPHONY_ALLOW_SYNTHETIC: "1", TELEPHONY_AUTHORIZED_NUMBERS: "+919876500001,+919876500002,+919876543210" }; // the demo household may ring ONLY these fake numbers in these tests; nothing real is ever called
+// Finale hardening: real calls also need presenter access configured and a household the presenter started.
+const PRESENTER = { PRESENTER_TOKEN: "synthetic-presenter-token-for-tests-000001" };
+const LIVE = { ...PRESENTER, TELEPHONY_ALLOW_SYNTHETIC: "1", TELEPHONY_AUTHORIZED_NUMBERS: "+919876500001,+919876500002,+919876543210" }; // the demo household may ring ONLY these fake numbers in these tests; nothing real is ever called
 
-async function household(opts: { consent?: boolean; phones?: (string | null)[] } = {}) {
+async function household(opts: { consent?: boolean; phones?: (string | null)[]; presenter?: boolean } = {}) {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: "t" });
   const first = (await resolveSession(demo.token))!;
+  if (opts.presenter !== false) await markPresenterHousehold(first.householdId);
   const { code } = await createInvite(first, "elder");
   const elder = (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
   if (opts.consent !== false) await setConsent(elder, true);
@@ -175,7 +179,7 @@ describe("nothing is sent that was not really sent", () => {
     const { elder } = await household();
     await raiseAlert({ householdId: elder.householdId, elderId: elder.userId, source: "sos_button", now: T0 });
     const { telephony, sent } = twilioDouble(() => accepted());
-    await dispatchDue(telephony, T0, {});
+    await dispatchDue(telephony, T0, { ...PRESENTER });
     expect(sent).toHaveLength(0);
     expect((await rows()).find((x) => x.channel === "sms")).toMatchObject({ state: "failed", lastError: "blocked_synthetic_household" });
   });
@@ -184,13 +188,13 @@ describe("nothing is sent that was not really sent", () => {
     const { elder } = await household(); // the caregiver's number is +919876500001
     await raiseAlert({ householdId: elder.householdId, elderId: elder.userId, source: "sos_button", now: T0 });
     const { telephony, sent } = twilioDouble(() => accepted());
-    await dispatchDue(telephony, T0, { TELEPHONY_ALLOW_SYNTHETIC: "1", TELEPHONY_AUTHORIZED_NUMBERS: "+919876599999" });
+    await dispatchDue(telephony, T0, { ...PRESENTER, TELEPHONY_ALLOW_SYNTHETIC: "1", TELEPHONY_AUTHORIZED_NUMBERS: "+919876599999" });
     expect(sent).toHaveLength(0);
     expect((await rows()).find((x) => x.channel === "sms")).toMatchObject({ state: "failed", lastError: "number_not_authorized" });
     // And with the list empty, synthetic calling on is not enough on its own.
     const again = await household();
     await raiseAlert({ householdId: again.elder.householdId, elderId: again.elder.userId, source: "sos_button", now: T0 });
-    await dispatchDue(twilioDouble(() => accepted()).telephony, T0, { TELEPHONY_ALLOW_SYNTHETIC: "1" });
+    await dispatchDue(twilioDouble(() => accepted()).telephony, T0, { ...PRESENTER, TELEPHONY_ALLOW_SYNTHETIC: "1" });
     expect((await rows()).filter((x) => x.lastError === "number_not_authorized").length).toBeGreaterThanOrEqual(2);
   });
 

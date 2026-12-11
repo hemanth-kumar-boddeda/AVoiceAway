@@ -3,14 +3,17 @@ import { createInvite, redeemInvite } from "@/server/auth/invites";
 import { resolveSession } from "@/server/auth/sessions";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold } from "@/server/demo";
-import { getSharing, setConsent, setSharingCategory } from "@/server/consent";
+import { getSharing, setConsent as setConsentRaw, setSharingCategory as setSharingRaw } from "@/server/consent";
 import { getDashboard, getFeedVersion, markSeen } from "@/server/care/dashboard";
 import { getCareDigest } from "@/server/care/digest";
 import { ProviderError, type VoiceProviders } from "@/server/providers/types";
 import { runVoiceTurn } from "@/server/voice/turn";
-import { withCleanDatabase } from "./helpers";
+import { anchorConsents, withCleanDatabase } from "./helpers";
 
 withCleanDatabase();
+
+const setConsent: typeof setConsentRaw = async (...a) => { await setConsentRaw(...a); await anchorConsents(MORNING); };
+const setSharingCategory: typeof setSharingRaw = async (...a) => { await setSharingRaw(...a); await anchorConsents(MORNING); };
 
 const MORNING = new Date("2026-11-28T02:45:00Z"); // 08:15 in India
 const LATER = new Date("2026-11-28T03:35:00Z"); // 09:05

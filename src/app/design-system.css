@@ -1,0 +1,532 @@
+/* =====================================================================================================================
+   AVoiceAway design system, "Neel & Haldi". Loaded after globals.css (tokens live there).
+
+   Type      Atkinson Hyperlegible Next for Latin, Noto Sans Telugu / Devanagari for Indic. One family; weight sets hierarchy.
+             Scale (rem, 18px root): 0.78 caption · 0.89 small · 1 body · 1.17 lead · 1.44 title · 1.9 display · 2.4 hero.
+   Space     4-px base: 0.25 0.5 0.75 1 1.25 1.5 2 2.5 3 rem.
+   Radius    10 controls-small · 16 rows · 22 panels · 999 pills and the voice controls. Radius follows hierarchy, not habit.
+   Motion    --t-fast 140ms (press) · --t-base 240ms (state) · --t-slow 520ms (reveal). Easing --ease-out. Voice loops 1.6 to 3.2 s.
+             Every loop stops under prefers-reduced-motion; state is then shown by colour and words only.
+   Focus     3 px haldi (night) / indigo (day) outline, 3 px offset, on every interactive element.
+   Breakpoints  phone < 700 (elder app fills the screen) · 700 elder framed · 900 family two columns · 1180 family sidebar.
+   ===================================================================================================================== */
+:root {
+  --t-fast: 140ms;
+  --t-base: 240ms;
+  --t-slow: 520ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --r-sm: 10px;
+  --r-row: 16px;
+  --r-panel: 22px;
+  --focus: var(--accent);
+  --shadow-panel: 0 1px 0 rgb(20 27 63 / 0.04), 0 10px 28px -18px rgb(20 27 63 / 0.28);
+}
+html:not([data-elder="day"]) .elder-stage,
+html[data-theme="dark"] {
+  --focus: #f2b13a;
+  --shadow-panel: 0 18px 40px -24px rgb(0 0 0 / 0.6);
+}
+:focus-visible {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 3px;
+}
+body {
+  font-feature-settings: "kern", "calt";
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, .serif { letter-spacing: -0.01em; }
+:lang(te) h1, :lang(te) h2, :lang(hi) h1, :lang(hi) h2 { letter-spacing: 0; }
+.icon { flex: none; }
+
+/* ---- Buttons: one filled primary per view, an outlined secondary, a quiet text action -------------------------------- */
+.btn-primary, .btn-secondary {
+  gap: 0.5rem;
+  transition: background-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast);
+}
+.btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled) { transform: scale(0.98); }
+.btn-secondary { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent); }
+.btn-icon-text { display: inline-flex; align-items: center; gap: 0.5rem; }
+.seg { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.seg button { transition: background-color var(--t-base) var(--ease-out), color var(--t-base); }
+.field { border-width: 1.5px; background: var(--surface); color: var(--ink); transition: border-color var(--t-fast), box-shadow var(--t-fast); }
+.field:hover { border-color: var(--ink); }
+.field:focus-visible { outline-offset: 1px; }
+.chip { gap: 0.35rem; font-weight: 700; }
+
+/* =====================================================================================================================
+   ELDER: the night-indigo voice surface
+   ===================================================================================================================== */
+html:not([data-elder="day"]):has(.elder-stage) { background: #0f1535; }
+.elder-stage { background: var(--paper); color: var(--ink); }
+@media (min-width: 700px) {
+  .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #1f2a66 0%, #0b102b 70%); }
+  html[data-elder="day"] .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #ffffff 0%, #e4e7f3 70%); }
+  .elder-stage .app,
+  .elder-stage .app-fixed {
+    box-shadow: 0 50px 100px -40px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08), 0 0 0 10px #0a0e24;
+  }
+  html[data-elder="day"] .elder-stage .app,
+  html[data-elder="day"] .elder-stage .app-fixed {
+    box-shadow: 0 50px 100px -40px rgb(20 27 63 / 0.35), 0 0 0 1px rgb(20 27 63 / 0.08), 0 0 0 10px #141b3f;
+  }
+}
+
+/* Top bar: language in its own script, and the menu. Both 48 px tall. */
+.elder-stage .app-top { padding: max(0.9rem, env(safe-area-inset-top)) 1rem 0.25rem; }
+.elder-stage .seg { padding: 4px; gap: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.elder-stage .seg button { min-height: 2.65rem; padding: 0 0.85rem; font-size: 1rem; font-weight: 700; color: var(--ink-soft); }
+.elder-stage .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.elder-stage .menu-btn {
+  min-height: 2.65rem;
+  min-width: 2.65rem;
+  padding: 0 0.95rem 0 0.75rem;
+  gap: 0.4rem;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink);
+  font-size: 1rem;
+  transition: background-color var(--t-fast);
+}
+.elder-stage .menu-btn:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+
+/* Greeting: the person first, in their own words and script. */
+.elder-stage .greet { padding: 1.1rem 1.4rem 0; }
+.elder-stage .greeting { font-size: clamp(1.9rem, 8.6vw, 2.4rem); line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.elder-stage :lang(te) .greeting, .elder-stage :lang(hi) .greeting { line-height: 1.4; letter-spacing: 0; font-weight: 700; }
+.elder-stage .greet-sub { margin-top: 0.35rem; font-size: 1.17rem; color: var(--ink-soft); }
+
+/* The voice orb and its halo. The halo is the state signal that does not need sound: breathing at rest, rings rising while
+   listening, a turning arc while thinking, slow ripples while speaking, a dim red rim on a problem. */
+.elder-stage .center { gap: 0.6rem; }
+.voice-orb { position: relative; display: grid; place-items: center; }
+.voice-halo { position: absolute; inset: 11%; pointer-events: none; }
+.voice-halo i {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  opacity: 0;
+}
+.voice-halo::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  animation: halo-breathe 3.2s ease-in-out infinite;
+}
+.voice-halo::after {
+  content: "";
+  position: absolute;
+  inset: -2%;
+  border-radius: 999px;
+  background: conic-gradient(from 0deg, transparent 0 62%, var(--accent) 88%, transparent 100%);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  opacity: 0;
+  transition: opacity var(--t-base);
+}
+.voice-orb[data-phase="listening"] .voice-halo i { animation: halo-ring 2.4s var(--ease-out) infinite; }
+.voice-orb[data-phase="listening"] .voice-halo i:nth-child(2) { animation-delay: 0.8s; }
+.voice-orb[data-phase="listening"] .voice-halo i:nth-child(3) { animation-delay: 1.6s; }
+.voice-orb[data-phase="thinking"] .voice-halo::after { opacity: 1; animation: halo-spin 1.6s linear infinite; }
+.voice-orb[data-phase="thinking"] .voice-halo::before { animation-duration: 1.6s; }
+.voice-orb[data-phase="speaking"] .voice-halo i { border-color: color-mix(in srgb, var(--ok-ink) 55%, transparent); animation: halo-ring 3.2s ease-out infinite; }
+.voice-orb[data-phase="speaking"] .voice-halo i:nth-child(2) { animation-delay: 1.05s; }
+.voice-orb[data-phase="speaking"] .voice-halo i:nth-child(3) { animation-delay: 2.1s; }
+.voice-orb[data-phase="error"] .voice-halo::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--danger) 26%, transparent), transparent); animation: none; }
+@keyframes halo-breathe { 50% { transform: scale(1.06); opacity: 0.7; } }
+@keyframes halo-ring { 0% { transform: scale(0.86); opacity: 0.75; } 100% { transform: scale(1.32); opacity: 0; } }
+@keyframes halo-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .voice-halo::before, .voice-halo::after, .voice-halo i { animation: none !important; }
+  .voice-orb[data-phase="listening"] .voice-halo i:first-child,
+  .voice-orb[data-phase="speaking"] .voice-halo i:first-child { opacity: 0.7; transform: scale(1.08); }
+}
+.orb-fallback {
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 6%, transparent 24%),
+    radial-gradient(circle at 70% 72%, #f2b13a 0, transparent 55%),
+    radial-gradient(circle at 30% 70%, #b9a3f5 0, transparent 55%),
+    radial-gradient(circle at 60% 30%, #9aa6f0 0, transparent 60%),
+    #5563c4;
+  box-shadow: 0 30px 70px -20px rgb(242 177 58 / 0.35), inset 0 -18px 40px rgb(15 21 53 / 0.3);
+}
+
+/* State line under the orb: the real spectrum bars and one plain sentence. */
+.voice-state { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; width: 100%; }
+.voice-status { margin: 0; max-width: 22rem; text-align: center; font-size: 1.12rem; line-height: 1.45; font-weight: 600; color: var(--ink-soft); text-wrap: balance; }
+.voice-state[data-phase="listening"] .voice-status,
+.voice-state[data-phase="speaking"] .voice-status { color: var(--ink); }
+.elder-stage .wavebars span { width: 5px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.elder-stage .wavebars[data-live="true"] span { background: var(--accent); }
+.voice-state[data-phase="speaking"] .wavebars[data-live="true"] span { background: var(--ok-ink); }
+.voice-notice { margin: 0; text-align: center; color: var(--ink-soft); }
+
+/* The conversation: what they said, small and soft; the reply, large. No boxes; the words are the scene. */
+.elder-stage .exchange { background: transparent; padding: 0.25rem 0.25rem; }
+.ex-said-text { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--ink-soft); }
+.ex-reply-text { margin: 0; font-size: 1.3rem; line-height: 1.35; font-weight: 700; color: var(--ink); }
+.ex-note { margin-top: 0.5rem; color: var(--warn-ink); }
+.center:has([data-testid="reply"]) .exchange .exchange-label.ex-fixed,
+.ex-fixed {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 auto 0.5rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 0.89rem;
+  font-weight: 700;
+}
+.exchange[data-fixed="true"] { border-radius: var(--r-panel); box-shadow: inset 0 0 0 2px var(--warn-ink); padding: 0.9rem 1rem !important; }
+.elder-stage .alert-box { border-radius: var(--r-row); }
+
+/* Bottom dock: care glance (only at rest), Talk, type. */
+.elder-stage .talkwrap { gap: 0.5rem; padding: 0.25rem 1.1rem 0.6rem; }
+.glance {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-row);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  overflow: hidden;
+}
+.glance-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.1rem;
+  padding: 0.45rem 0.9rem;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 1rem;
+  line-height: 1.3;
+  transition: background-color var(--t-fast);
+}
+.glance-item + .glance-item { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
+.glance-item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.glance-item > .icon { color: var(--accent-text); }
+.glance-item[data-on="false"] > .icon { color: var(--ink-soft); }
+.glance-item small { display: block; font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); }
+.glance-item b { font-weight: 700; }
+.glance-time { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+@media (max-height: 760px) { .glance-item small { display: none; } .glance-item { min-height: 2.75rem; } }
+@media (max-height: 700px) { .glance { display: none; } }
+
+.elder-stage .talk {
+  position: relative;
+  min-height: 4.6rem;
+  gap: 0.7rem;
+  background: var(--haldi);
+  color: var(--on-haldi);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 18px 40px -18px rgb(242 177 58 / 0.65), inset 0 -2px 0 rgb(0 0 0 / 0.08);
+  transition: background-color var(--t-base) var(--ease-out), color var(--t-base), transform var(--t-fast) var(--ease-out), box-shadow var(--t-base);
+}
+.elder-stage .talk:hover:not(:disabled) { background: #f7c25e; }
+.elder-stage .talk:active:not(:disabled) { transform: scale(0.985); }
+.talk-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 999px; background: rgb(26 18 3 / 0.1); }
+.elder-stage .talk[data-busy="true"] {
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.elder-stage .talk[data-busy="true"]:hover:not(:disabled) { background: var(--surface); }
+.elder-stage .talk[data-busy="true"] .talk-icon { background: var(--haldi); color: var(--on-haldi); }
+.elder-stage .talk:disabled { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink-soft); box-shadow: none; opacity: 1; }
+.elder-stage .talk:disabled .talk-icon { background: transparent; }
+.elder-stage .link-btn { display: inline-flex; align-items: center; gap: 0.45rem; text-decoration: none; color: var(--ink-soft); font-weight: 600; }
+.elder-stage .link-btn:hover { color: var(--ink); }
+.elder-stage .sheet { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Emergency dock: the same two actions on every elder screen. Red only here. */
+.elder-stage .emergency-bar { background: color-mix(in srgb, var(--paper) 92%, #000); border-top: 1px solid var(--line); padding: 0.7rem 1rem calc(0.45rem + env(safe-area-inset-bottom)); }
+.elder-stage .call-btn,
+.elder-stage .sos-btn {
+  gap: 0.5rem;
+  min-height: 3.75rem;
+  border-radius: var(--r-row);
+  font-size: 1.08rem;
+  font-weight: 800;
+  transition: background-color var(--t-fast), transform var(--t-fast) var(--ease-out);
+}
+.elder-stage .call-btn:active, .elder-stage .sos-btn:active { transform: scale(0.98); }
+.elder-stage .call-btn { background: var(--danger); color: #fff; }
+.elder-stage .call-btn:hover { background: #d44a32; }
+.elder-stage .sos-btn { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 45%, transparent); }
+.elder-stage .sos-btn:hover { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.sos-confirm {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 0.75rem;
+  align-items: start;
+  padding: 0.9rem;
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+.sos-confirm > .flex { grid-column: 1 / -1; }
+.sos-confirm-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; background: var(--danger); color: #fff; }
+.sos-confirm-q { margin: 0; font-size: 1.08rem; line-height: 1.4; font-weight: 700; color: var(--ink); }
+.elder-stage .sos-btn.sos-yes { background: var(--danger); color: #fff; box-shadow: none; }
+.elder-stage .sos-btn.sos-yes:hover { background: #d44a32; }
+.elder-stage .sos-btn.sos-no { background: transparent; }
+.alert-status { margin: 0; padding: 0.55rem 0.8rem; border-radius: var(--r-sm); background: var(--surface-2); font-size: 0.95rem; font-weight: 700; line-height: 1.4; }
+.alert-status[data-state="open"], .alert-status[data-state="escalated"] { background: var(--live-bg); color: var(--bad-ink); box-shadow: inset 3px 0 0 var(--danger); }
+.alert-status[data-state="acknowledged"] { background: var(--ok-bg); color: var(--ok-ink); }
+.alert-close { min-height: 2.75rem; padding-block: 0.4rem; font-size: 1rem; }
+.alert-fail { margin: 0; color: var(--bad-ink); font-weight: 700; }
+.elder-stage .demo-note { background: color-mix(in srgb, var(--paper) 92%, #000); font-size: 0.78rem; }
+
+/* Elder sub-screens (menu, My Day, sharing, settings) on the same surface. */
+.elder-stage .back { min-height: 2.75rem; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
+.elder-stage .sub-title { font-weight: 800; letter-spacing: -0.02em; }
+.elder-stage .row-link { border-radius: var(--r-row); }
+
+/* Conversation scenes on the night surface: one soft glow behind the orb follows what is really happening. Help is the only red. */
+.elder-stage .app { --scene: transparent; transition: --scene var(--t-slow); background: var(--paper); }
+.elder-stage .app[data-scene] {
+  background:
+    radial-gradient(90% 46% at 50% 40%, color-mix(in srgb, var(--scene) 34%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 60% at 50% 38%, color-mix(in srgb, var(--lav) 34%, transparent) 0%, transparent 62%),
+    var(--paper);
+}
+.elder-stage .app[data-scene="medicines"], .elder-stage .app[data-scene="day"] { --scene: #f2b13a; }
+.elder-stage .app[data-scene="family"], .elder-stage .app[data-scene="companion"] { --scene: #b48cf0; }
+.elder-stage .app[data-scene="world"], .elder-stage .app[data-scene="connected"] { --scene: #4fb286; }
+.elder-stage .app[data-scene="privacy"] { --scene: #6e78b8; }
+.elder-stage .app[data-scene="help"] { --scene: #e0533b; }
+html[data-elder="day"] .elder-stage .app[data-scene] {
+  background:
+    radial-gradient(90% 46% at 50% 40%, color-mix(in srgb, var(--scene) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 60% at 50% 38%, #e3e6fa 0%, transparent 62%),
+    var(--paper);
+}
+@property --scene { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+/* Narrow phones: the menu keeps its words from 400 px up; below that it is a 48 px round button with the same accessible name. */
+@media (max-width: 399px) {
+  .elder-stage .menu-btn { padding: 0; width: 2.9rem; height: 2.9rem; justify-content: center; }
+  .elder-stage .menu-btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.elder-stage .app-top .seg button { padding: 0 0.7rem; }
+@media (max-width: 380px) { .elder-stage .app-top .seg button { padding: 0 0.55rem; } }
+
+/* At rest the orb takes the room the centre panel really has (container height), up to 17 rem; replies keep their smaller sizes. */
+.elder-stage .app:not([data-stage="1"]) .orb-stage { width: max(5rem, min(64vw, calc(100cqh - 6rem), 17rem)); }
+.elder-stage .orb-stage::before { background: radial-gradient(circle, rgb(242 177 58 / 0.26) 30%, rgb(110 120 184 / 0.2) 56%, transparent 72%); }
+html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-gradient(circle, rgb(242 177 58 / 0.3) 30%, rgb(110 120 184 / 0.16) 56%, transparent 72%); }
+
+/* =====================================================================================================================
+   FAMILY: daylight caregiver dashboard. Identity on the left, the day in the middle, one panel style with hierarchy by size.
+   ===================================================================================================================== */
+.demo-strip { background: #141b3f !important; color: #e9ebf7 !important; font-size: 0.78rem; letter-spacing: 0; }
+.fam { --gap: 1.25rem; max-width: 1380px; margin: 0 auto; padding: 1rem 1rem 3rem; display: flex; flex-direction: column; gap: var(--gap); }
+.fam-main { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.fam-side { display: flex; flex-direction: column; gap: 1rem; }
+.fam-brand { margin: 0; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--accent-text); }
+.fam-house { display: flex; align-items: center; gap: 0.9rem; }
+.fam-avatar {
+  flex: none; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 999px;
+  background: var(--ink); color: var(--haldi); font-weight: 800; font-size: 1.5rem;
+}
+.fam-elder { margin: 0; font-size: clamp(1.6rem, 5vw, 2rem); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.fam-meta { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+.fam-nav { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 0 1rem 2px; }
+.fam-nav a {
+  flex: none; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 0.95rem; border-radius: 999px;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-weight: 700; font-size: 0.95rem; text-decoration: none;
+  transition: background-color var(--t-fast);
+}
+.fam-nav a:hover { background: var(--accent-soft); }
+.fam-nav a .icon { color: var(--accent-text); }
+.fam-you { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+@media (min-width: 1180px) {
+  .fam { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 2rem; padding: 1.5rem 2rem 4rem; }
+  .fam-side { position: sticky; top: 1.5rem; align-self: start; height: calc(100dvh - 4.5rem); padding: 1.4rem 1.2rem; border-radius: var(--r-panel); background: var(--ink); color: #f4f3fb; gap: 1.4rem; }
+  .fam-brand { color: var(--haldi); }
+  .fam-house { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+  .fam-avatar { width: 4rem; height: 4rem; font-size: 1.8rem; background: var(--haldi); color: var(--on-haldi); }
+  .fam-elder { font-size: 1.75rem; color: #fff; }
+  .fam-meta { color: #b5bad8; }
+  .fam-nav { flex-direction: column; margin: 0; padding: 0; overflow: visible; gap: 0.2rem; }
+  .fam-nav a { background: transparent; box-shadow: none; color: #e3e6ff; border-radius: 12px; min-height: 2.9rem; }
+  .fam-nav a:hover { background: rgb(255 255 255 / 0.08); }
+  .fam-nav a .icon { color: var(--haldi); }
+  .fam-side :focus-visible { outline-color: var(--haldi) !important; }
+  .fam-you { display: flex; align-items: center; gap: 0.5rem; margin: auto 0 0; font-size: 0.85rem; color: #b5bad8; }
+}
+html[data-theme="dark"] .fam-side { background: var(--surface); }
+
+.fam-panel { background: var(--surface); border-radius: var(--r-panel); padding: 1.25rem; box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--line); }
+@media (min-width: 700px) { .fam-panel { padding: 1.5rem 1.6rem; } }
+.fam-h2 { display: flex; align-items: center; gap: 0.55rem; margin: 0 0 0.9rem; font-size: 1.25rem; font-weight: 800; }
+.fam-h2 .icon { color: var(--accent-text); }
+.fam-h3 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.fam-kicker { margin: 0 0 0.6rem; font-size: 0.89rem; font-weight: 700; color: var(--ink-soft); }
+.fam-fine { margin: 0.75rem 0 0; font-size: 0.85rem; line-height: 1.5; color: var(--ink-soft); }
+.fam-empty { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0; color: var(--ink-soft); line-height: 1.5; }
+.fam-empty .icon { margin-top: 0.15rem; color: var(--accent-text); }
+
+/* Day header: link status and the day picker on one line. */
+.fam-day { display: flex; flex-direction: column; gap: var(--gap); }
+.fam-dayhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.fam-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; font-size: 0.89rem; }
+.fam-sync-state { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 800; }
+.fam-dot { width: 0.6rem; height: 0.6rem; border-radius: 999px; background: #1f9d5c; box-shadow: 0 0 0 4px rgb(31 157 92 / 0.16); }
+.fam-sync[data-tone="retrying"] .fam-dot { background: #d18a00; box-shadow: 0 0 0 4px rgb(209 138 0 / 0.16); }
+.fam-sync[data-tone="stale"] .fam-dot { background: var(--danger); box-shadow: 0 0 0 4px rgb(184 54 31 / 0.16); }
+.fam-sync[data-tone="off"] .fam-dot { background: var(--ink-soft); box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) { .fam-sync[data-tone="live"] .fam-dot { animation: live-pulse 2.4s ease-in-out infinite; } }
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 7px rgb(31 157 92 / 0.06); } }
+.fam-days { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.fam-days button { min-height: 2.75rem; }
+
+.fam-banner { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0; padding: 0.9rem 1.1rem; border-radius: var(--r-row); line-height: 1.45; }
+.fam-banner .icon { margin-top: 0.1rem; }
+.fam-banner[data-tone="info"] { align-items: center; background: var(--accent-soft); color: var(--ink); }
+.fam-banner[data-tone="warn"] { background: var(--warn-bg); color: var(--warn-ink); }
+.fam-banner[data-tone="bad"] { background: var(--bad-bg); color: var(--bad-ink); }
+
+/* Today at a glance: the sentences are the headline; three facts underneath, all counted from the records below. */
+.fam-summary-lines { display: flex; flex-direction: column; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.fam-sentence { font-size: clamp(1.2rem, 2.6vw, 1.5rem); line-height: 1.3; font-weight: 800; letter-spacing: -0.015em; max-width: 46ch; text-wrap: pretty; }
+.fam-summary-lines .fam-fine { max-width: 70ch; }
+.fam-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; margin: 1.1rem 0 0; }
+.fam-facts > div { padding: 0.85rem 1rem; border-radius: var(--r-row); background: var(--paper); }
+.fam-facts dt { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); }
+.fam-facts dt .icon { color: var(--accent-text); }
+.fam-facts dd { margin: 0.3rem 0 0; font-size: 1rem; line-height: 1.4; }
+.fam-facts dd b { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.fam-cols { display: grid; gap: var(--gap); align-items: start; }
+@media (min-width: 900px) { .fam-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+.fam-grid-2 { display: grid; gap: var(--gap); }
+@media (min-width: 900px) { .fam-grid-2 { grid-template-columns: 1fr 1fr; } }
+
+/* Medicines: each dose is a row with a state mark; colour is never the only signal (icon + words). */
+.fam-meds { display: flex; flex-direction: column; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.fam-med-name { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 1.1rem; font-weight: 800; }
+.fam-med-name .icon { color: var(--accent-text); }
+.fam-med-full { margin: 0.1rem 0 0.6rem 1.6rem; font-size: 0.89rem; color: var(--ink-soft); }
+.fam-slots { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.fam-slot { display: flex; gap: 0.75rem; padding: 0.75rem 0.9rem; border-radius: var(--r-row); background: var(--paper); }
+.fam-slot-mark { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--surface); color: var(--ink-soft); box-shadow: inset 0 0 0 1.5px var(--line); }
+.fam-slot[data-state="reported_taken"] { background: var(--ok-bg); }
+.fam-slot[data-state="reported_taken"] .fam-slot-mark { background: var(--ok-ink); color: #fff; box-shadow: none; }
+.fam-slot[data-state="reported_not_taken"] { background: var(--warn-bg); }
+.fam-slot[data-state="reported_not_taken"] .fam-slot-mark { background: var(--warn-ink); color: #fff; box-shadow: none; }
+.fam-slot-body { min-width: 0; flex: 1; }
+.fam-slot-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 0.75rem; margin: 0; font-weight: 700; }
+.fam-slot-head .muted { font-weight: 400; }
+.fam-slot-sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+.fam-note { margin-top: 1.1rem; font-size: 0.89rem; }
+.fam-download { margin-top: 1rem; width: 100%; }
+
+/* Little moments: a vertical timeline in the elder's own words. */
+.fam-tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fam-tl li { position: relative; display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.75rem; padding: 0 0 1rem 0; }
+.fam-tl li::before { content: ""; position: absolute; left: 5.05rem; top: 0.45rem; width: 0.55rem; height: 0.55rem; border-radius: 999px; background: var(--haldi); box-shadow: 0 0 0 3px var(--surface); }
+.fam-tl li::after { content: ""; position: absolute; left: 5.3rem; top: 1rem; bottom: 0; width: 1.5px; background: var(--line); }
+.fam-tl li:last-child::after { display: none; }
+.fam-tl-time { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 0.89rem; color: var(--ink-soft); padding-top: 0.05rem; }
+.fam-tl .vc-moment { padding-left: 1.1rem; }
+
+/* Sharing permissions: what the elder decided, never editable from here. */
+.fam-perms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fam-perms li { display: flex; align-items: center; gap: 0.7rem; min-height: 3rem; border-bottom: 1px solid var(--line); }
+.fam-perms li:last-child { border-bottom: 0; }
+.fam-perms li span { flex: 1; }
+.fam-perms li .icon { color: var(--ink-soft); }
+.fam-perms li b { font-size: 0.85rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--paper); color: var(--ink-soft); }
+.fam-perms li[data-on="true"] .icon { color: var(--ok-ink); }
+.fam-perms li[data-on="true"] b { background: var(--ok-bg); color: var(--ok-ink); }
+
+/* Alerts: quiet when empty, impossible to miss when open. */
+.fam-alerts { display: flex; flex-direction: column; gap: 0.75rem; }
+.fam-alerts .fam-h2 { margin-bottom: 0.2rem; }
+.fam-alerts[data-live="true"] { box-shadow: var(--shadow-panel), inset 0 0 0 2px var(--danger); }
+.fam-alert { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.1rem; border-radius: var(--r-row); background: var(--paper); }
+.fam-alert[data-live="true"] { background: var(--live-bg); box-shadow: inset 4px 0 0 var(--danger); }
+.fam-alert-title { margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.35; }
+.fam-alert[data-live="true"] .fam-alert-title { color: var(--bad-ink); }
+.fam-deliveries { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.2rem 0 0; padding: 0.6rem 0 0; list-style: none; border-top: 1px solid var(--line); font-size: 0.89rem; }
+.fam-ack { background: var(--danger); }
+.fam-ack:hover:not(:disabled) { background: #9e2d19 !important; }
+.fam-disclosure { border-top: 1px solid var(--line); padding-top: 0.25rem; }
+.fam-disclosure > summary { font-weight: 700; color: var(--accent-text); }
+
+/* Restricted: before consent the page explains what will appear instead of showing empty boxes. */
+.fam-gate { display: grid; gap: 1rem; }
+.fam-gate-icon { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); }
+.fam-gate-text { margin: 0; font-size: 1.15rem; line-height: 1.45; max-width: 52ch; }
+.fam-gate .fam-preview { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.fam-preview li { display: flex; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: var(--r-row); background: var(--paper); line-height: 1.45; font-size: 0.95rem; color: var(--ink-soft); }
+.fam-preview li b { display: block; color: var(--ink); }
+.fam-preview li .icon { color: var(--accent-text); margin-top: 0.1rem; }
+.fam-loading { min-height: 8rem; }
+
+.fam-list { list-style: none; margin: 0; padding: 0; }
+.fam-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+.fam-list li:last-child { border-bottom: 0; }
+.fam-list li small { display: block; color: var(--ink-soft); font-size: 0.85rem; }
+.fam-list li > .icon { color: var(--ink-soft); }
+.fam-settings { display: flex; flex-direction: column; }
+.fam-settings[hidden] { display: none; }
+.fam .vc-card { border-radius: var(--r-panel); background: linear-gradient(170deg, #fdebd2 0%, var(--surface) 62%); border-color: #f0d3a6; }
+.fam .vc-kicker { color: var(--warn-ink); }
+
+.fam .complete-details { background: var(--surface); border-radius: var(--r-panel); border: 0; box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--line); }
+.fam .complete-details > summary { padding: 1.1rem 1.4rem; }
+.fam .fam-alerts .fam-empty { font-weight: 700; color: var(--ink); }
+
+/* While the alert question is open it is the only decision on screen: the glance, typing link and greeting step aside. */
+.app-fixed:has([data-testid="sos-confirm"]) .glance,
+.app-fixed:has([data-testid="sos-confirm"]) .greet,
+.app-fixed:has([data-testid="sos-confirm"]) [data-testid="type-toggle"] { display: none; }
+
+/* Landing: the second line is the answer to the first, so it is set lighter, not recoloured. */
+.hero h1 span + span, html[data-theme="dark"] .hero h1 span + span { color: var(--ink-soft); font-weight: 700; }
+
+/* =====================================================================================================================
+   SECONDARY SCREENS: welcome, role choice, pairing, onboarding, sharing, voice choices, offline
+   ===================================================================================================================== */
+/* Whole-row targets: the label is the control, 48 px tall at least, with the native input drawn at a size that can be seen. */
+.hit-row { display: flex; align-items: center; gap: 0.9rem; min-height: 3.4rem; padding: 0.4rem 0.75rem; margin: 0 -0.75rem; border-radius: var(--r-row); cursor: pointer; transition: background-color var(--t-fast); }
+.hit-row:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.hit-row:has(input:checked) { font-weight: 700; }
+.hit-row:has(input:disabled) { cursor: progress; opacity: 0.7; }
+.hit-row input { accent-color: var(--accent-text); }
+.check-box, .radio-dot { width: 1.6rem; height: 1.6rem; flex: none; }
+.hit-link, a.wordmark { display: inline-flex; min-height: 2.75rem; align-items: center; }
+.fine-link { display: inline-flex; min-height: 2.75rem; align-items: center; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+
+/* Role choice: two large panels, one filled action per panel. */
+.roles { max-width: 74rem; margin: 0 auto; padding: 2.5rem 1.1rem 1.5rem; scroll-margin-top: 1rem; }
+.roles h2 { font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.1; font-weight: 800; }
+.roles > .muted { margin-top: 0.5rem; }
+.role-grid { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.role-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; padding: 1.5rem; border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--line); }
+.role-panel > .icon { color: var(--accent-text); }
+.role-panel h3 { font-size: 1.44rem; font-weight: 800; line-height: 1.2; }
+.role-panel > p { color: var(--ink-soft); }
+.role-panel > :is(a, div):last-child { margin-top: auto; padding-top: 0.6rem; width: 100%; }
+.role-panel .btn-primary, .role-panel .btn-secondary { width: 100%; }
+@media (min-width: 760px) { .role-grid { grid-template-columns: 1fr 1fr; } .role-panel { padding: 2rem; } }
+
+/* Pairing: two phones joined by a line. Decorative; the form carries the meaning. */
+.pair-page { max-width: 30rem; margin-inline: auto; }
+.pair-link-art { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; color: var(--accent-text); }
+.pair-link-art span { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 1rem; background: var(--accent-soft); }
+.pair-link-art i { flex: 0 0 3.5rem; border-top: 2px dashed currentColor; opacity: 0.6; }
+.pair-page .field { min-height: 3.4rem; }
+
+/* Offline: a plain banner above the controls. Words and icon, not colour alone. */
+.net-banner { display: flex; align-items: center; gap: 0.6rem; margin: 0.5rem 1rem 0; padding: 0.75rem 1rem; border-radius: var(--r-row); font-weight: 700; line-height: 1.35; background: color-mix(in srgb, var(--ink) 10%, transparent); box-shadow: inset 0 0 0 1.5px var(--ink-soft); color: var(--ink); }
+.net-banner .icon { flex: none; }
+@media (min-width: 700px) { .roles { padding-inline: 1.4rem; } }

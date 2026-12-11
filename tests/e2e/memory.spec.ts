@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // "What I remember" in a real phone-sized browser: shown to the elder only, deletable per item and all at once, and
 // a caregiver session can neither see nor delete it.
@@ -8,7 +9,7 @@ test.setTimeout(120_000);
 const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
 const origin = { origin: BASE_URL };
 test.beforeEach(async () => {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
 });
 test.afterAll(async () => {
   await sql.end();

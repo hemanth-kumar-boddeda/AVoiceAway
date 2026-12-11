@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dashboard, MedicationSlot, WellnessItem } from "@/server/care/dashboard";
+import { Icon } from "../ui/glyph";
 
 // How often the page asks "has anything changed?" (a very small request). A change shows up within one poll plus one fetch.
 const POLL_MS = 2000;
@@ -81,7 +82,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
           setGate("signed_out");
         } else {
           if (!v.ok) throw new Error(`version ${v.status}`);
-          const { version } = (await v.json()) as { version: number };
+          const { version } = (await v.json()) as { version: number | null };
           if (reload.current || version !== versionRef.current) await load();
           // The server-rendered parts (elder name, medicine drafts, contacts) are re-read only when the care feed really changed.
           if (seenVersion.current !== null && version !== seenVersion.current && !(document.activeElement instanceof HTMLInputElement)) router.refresh();
@@ -133,122 +134,126 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
   void tick;
   const statusText =
     gate === "signed_out" ? "Signed out" : link === "live" ? "Live" : link === "retrying" ? "Reconnecting…" : "Not up to date";
-  const dotColor = gate === "signed_out" ? "bg-stone-500" : link === "live" ? "bg-emerald-600" : link === "retrying" ? "bg-amber-500" : "bg-red-600";
+  const tone = gate === "signed_out" ? "off" : link;
+  const isToday = data ? data.date === data.today : true;
+  // Real counts from the records shown below; nothing here is estimated or scored.
+  const slots = data?.medications?.flatMap((m) => m.slots) ?? [];
+  const reported = slots.filter((s) => s.state !== "no_report").length;
+  const lastTalk = data?.lastConversationAt ? new Date(data.lastConversationAt).toLocaleString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", day: "numeric", month: "short" }) : null;
 
   return (
-    <section aria-label={`${elderName}'s day`} className="flex flex-col gap-4" data-testid="dashboard">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y py-2 text-sm" style={{ borderColor: "var(--line)" }} data-testid="sync-bar">
-        <span className="flex items-center gap-2 font-semibold" role="status" data-testid="sync-status">
-          <span aria-hidden className={`inline-block h-2.5 w-2.5 rounded-full ${dotColor}`} />
-          {statusText}
-        </span>
-        <span className="muted" data-testid="last-updated">
-          {sinceOk === null ? "Connecting…" : `Last updated ${ago(sinceOk)}`}
-        </span>
-      </div>
-
-      {link === "stale" && lastOkAt !== null && (
-        <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-red-900" data-testid="stale-warning">
-          This page cannot reach the server, so what you see may be out of date (last updated {ago(Date.now() - lastOkAt)}). It will refresh by itself when the connection returns.
-        </p>
-      )}
-
-      {gate === "consent" && (<>
-        <p className="rounded-2xl border border-stone-300 surface-bg p-5" data-testid="consent-pending">
-          <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short">{unnamed ? <><b>Their voice comes first.</b> Their day will appear here once they choose to share it.</> : <><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</>}</span>
-        </p>
-        <ul className="st-block fam-preview" aria-label="What will appear here">
-          <li><b>Little moments</b> What they choose to share about their day.</li>
-          <li><b>Medicines</b> What they say they took. Reported, never verified until you check.</li>
-          <li><b>Alerts</b> When they ask for their family, it appears here first.</li>
-        </ul>
-      </>
-      )}
-      {gate === "signed_out" && (
-        <p role="alert" className="rounded-2xl border border-stone-300 surface-bg p-5" data-testid="signed-out">
-          This device was signed out. Open the app again to sign in.
-        </p>
-      )}
-      {gate === null && !data && <p className="rounded-2xl border border-stone-200 surface-bg p-5 muted">Loading {elderName}&apos;s day…</p>}
-
-      {data && (
-        <>
-          <div role="group" aria-label="Choose a day" className="seg self-start">
+    <section id="family-day" aria-label={`${elderName}'s day`} className="fam-day" data-testid="dashboard">
+      <header className="fam-dayhead">
+        <div className="fam-sync" data-testid="sync-bar" data-tone={tone}>
+          <span className="fam-sync-state" role="status" data-testid="sync-status">
+            <span aria-hidden className="fam-dot" />
+            {statusText}
+          </span>
+          <span className="muted" data-testid="last-updated">
+            {sinceOk === null ? "Connecting…" : `Last updated ${ago(sinceOk)}`}
+          </span>
+        </div>
+        {data && (
+          <div role="group" aria-label="Choose a day" className="seg fam-days">
             {dayTabs(data.today).map((t) => (
-              <button
-                key={t.date}
-                onClick={() => choose(t.date)}
-                aria-pressed={(date ?? data.today) === t.date}
-                              >
+              <button key={t.date} onClick={() => choose(t.date)} aria-pressed={(date ?? data.today) === t.date}>
                 {t.label}
               </button>
             ))}
           </div>
+        )}
+      </header>
 
+      {link === "stale" && lastOkAt !== null && (
+        <p role="alert" className="fam-banner" data-tone="bad" data-testid="stale-warning">
+          <Icon name="wifiOff" size={22} />
+          <span>This page cannot reach the server, so what you see may be out of date (last updated {ago(Date.now() - lastOkAt)}). It will refresh by itself when the connection returns.</span>
+        </p>
+      )}
+
+
+      {gate === "consent" && (
+        <div className="fam-panel fam-gate" data-testid="consent-pending-panel">
+          <span className="fam-gate-icon"><Icon name="lock" size={26} /></span>
+          <p className="fam-gate-text" data-testid="consent-pending">
+            <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short">{unnamed ? <><b>Their voice comes first.</b> Their day will appear here once they choose to share it.</> : <><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</>}</span>
+          </p>
+          <ul className="fam-preview" aria-label="What will appear here">
+            <li><Icon name="heart" size={20} /><span><b>Little moments</b> What they choose to share about their day.</span></li>
+            <li><Icon name="pill" size={20} /><span><b>Medicines</b> What they say they took. Reported, never verified until you check.</span></li>
+            <li><Icon name="bell" size={20} /><span><b>Alerts</b> When they ask for their family, it appears here first.</span></li>
+          </ul>
+        </div>
+      )}
+      {gate === "signed_out" && (
+        <p role="alert" className="fam-panel" data-testid="signed-out">
+          This device was signed out. Open the app again to sign in.
+        </p>
+      )}
+      {gate === null && !data && <p className="fam-panel muted fam-loading">Loading {elderName}&apos;s day…</p>}
+
+      {data && (
+        <>
           {data.newSince > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3" style={{ background: "var(--accent-soft)", color: "var(--ink)", borderColor: "var(--lav-2)" }} data-testid="new-updates">
-              <span>
+            <div className="fam-banner" data-tone="info" data-testid="new-updates">
+              <Icon name="chat" size={22} />
+              <span className="flex-1">
                 {data.newSince} new {data.newSince === 1 ? "update" : "updates"} since you last looked
               </span>
-              <button className="btn-secondary min-h-10 py-1 text-sm" onClick={markSeen}>
+              <button className="btn-secondary min-h-11 py-1 text-sm" onClick={markSeen}>
                 Mark as seen
               </button>
             </div>
           )}
 
           {!data.assistantConfigured && (
-            <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="assistant-note">
-              AVoiceAway&apos;s voice and understanding services are not set up on this server, so new reports cannot arrive until they are.
+            <p className="fam-banner" data-tone="warn" data-testid="assistant-note">
+              <Icon name="globe" size={22} />
+              <span>AVoiceAway&apos;s voice and understanding services are not set up on this server, so new reports cannot arrive until they are.</span>
             </p>
           )}
 
-          <section aria-labelledby="summary-heading">
-            <h2 id="summary-heading" className="group-title">
-              {data.date === data.today ? "Today at a glance" : "That day at a glance"}
+          <section aria-labelledby="summary-heading" className="fam-panel fam-summary">
+            <h2 id="summary-heading" className="fam-kicker">
+              {isToday ? "Today at a glance" : "That day at a glance"}
             </h2>
-            <ul className="flex flex-col" data-testid="summary">
+            <ul className="fam-summary-lines" data-testid="summary">
               {data.summary.map((line, i) => (
-                <li key={i} className={i === data.summary.length - 1 ? "eyebrow mt-2" : "sentence"}>
+                <li key={i} className={i === data.summary.length - 1 ? "fam-fine" : "fam-sentence"}>
                   {line}
                 </li>
               ))}
             </ul>
-            <p className="eyebrow mt-3" data-testid="last-conversation">
-              {data.lastConversationAt ? `Last conversation with AVoiceAway: ${new Date(data.lastConversationAt).toLocaleString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}` : "No conversation with AVoiceAway yet."}
-            </p>
+            <dl className="fam-facts">
+              <div>
+                <dt><Icon name="pill" size={18} />Medicine reports</dt>
+                <dd>{data.medications === null ? "Not shared" : slots.length === 0 ? "No medicines listed" : reported === 0 ? `None of ${slots.length} doses reported yet` : <><b>{reported}</b> of {slots.length} doses reported</>}</dd>
+              </div>
+              <div>
+                <dt><Icon name="chat" size={18} />Last conversation</dt>
+                <dd data-testid="last-conversation">{lastTalk ? <>Last conversation with AVoiceAway: <b>{lastTalk}</b></> : "No conversation with AVoiceAway yet."}</dd>
+              </div>
+              <div>
+                <dt><Icon name="heart" size={18} />Little moments</dt>
+                <dd>{data.wellness === null ? "Not shared" : data.wellness.length === 0 ? `None ${isToday ? "yet today" : "that day"}` : <><b>{data.wellness.length}</b> {data.wellness.length === 1 ? "note" : "notes"} {isToday ? "today" : "that day"}</>}</dd>
+              </div>
+            </dl>
           </section>
 
-          <div className="cg-cols">
-            <section aria-labelledby="wellness-heading">
-              <h2 id="wellness-heading" className="group-title mb-3">Little moments</h2>
-              {data.wellness === null ? (
-                <p className="muted" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
-              ) : data.wellness.length === 0 ? (
-                <p className="muted" data-testid="wellness-empty">Nothing mentioned {data.date === data.today ? "yet today" : "that day"}.</p>
-              ) : (
-                <ol className="tl" data-testid="wellness-list">
-                  {data.wellness.map((w) => (
-                    <li key={w.id}>
-                      <time className="font-bold tabular-nums">{w.timeText}</time>
-                      <p className="vc-moment"><small>{KIND_LEAD[w.kind]}</small><span lang="und">{w.label}</span></p>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-            <div><section aria-labelledby="meds-heading">
-              <h2 id="meds-heading" className="group-title mb-3">Medicines</h2>
+          <div className="fam-cols">
+            <section aria-labelledby="meds-heading" className="fam-panel">
+              <h2 id="meds-heading" className="fam-h2">Medicines</h2>
               {data.medications === null ? (
                 <p className="muted" data-testid="medication-hidden">{elderName} has chosen not to share medicine reports.</p>
               ) : data.medications.length === 0 ? (
                 <p className="muted">No medicines are on the list yet.</p>
               ) : (
-                <ul className="flex flex-col gap-4" data-testid="medication-list">
+                <ul className="fam-meds" data-testid="medication-list">
                   {data.medications.map((m) => (
                     <li key={m.id}>
-                      <p className="font-semibold">{m.name}</p>
-                      <p className="text-sm muted">{m.fullName}</p>
-                      <ul className="mt-1 flex flex-col gap-2">
+                      <p className="fam-med-name"><Icon name="pill" size={18} />{m.name}</p>
+                      <p className="fam-med-full">{m.fullName}</p>
+                      <ul className="fam-slots">
                         {m.slots.map((s) => (
                           <SlotRow key={s.slot} name={m.name} slot={s} />
                         ))}
@@ -257,11 +262,40 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
                   ))}
                 </ul>
               )}
+              <p className="note-box fam-note" data-testid="dashboard-note">{data.note}</p>
+              <a className="btn-secondary fam-download" href="/api/care/report?days=7" download data-testid="download-report"><Icon name="download" size={20} />Download 7-day care report</a>
             </section>
-            <p className="note-box mt-4" data-testid="dashboard-note">{data.note}</p>
-            <a className="btn-primary mt-4 w-full" href="/api/care/report?days=7" download data-testid="download-report">Download 7-day care report</a></div>
 
-            
+            <div className="flex flex-col gap-5">
+              <section aria-labelledby="wellness-heading" className="fam-panel">
+                <h2 id="wellness-heading" className="fam-h2">Little moments</h2>
+                {data.wellness === null ? (
+                  <p className="muted" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
+                ) : data.wellness.length === 0 ? (
+                  <p className="fam-empty" data-testid="wellness-empty"><Icon name="heart" size={20} />Nothing mentioned {isToday ? "yet today" : "that day"}. What {elderName} chooses to share about meals, sleep and how they feel appears here, in their words.</p>
+                ) : (
+                  <ol className="fam-tl" data-testid="wellness-list">
+                    {data.wellness.map((w) => (
+                      <li key={w.id}>
+                        <time className="fam-tl-time">{w.timeText}</time>
+                        <p className="vc-moment"><small>{KIND_LEAD[w.kind]}</small><span lang="und">{w.label}</span></p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+
+              <section aria-labelledby="sharing-heading" className="fam-panel" data-testid="sharing-panel">
+                <h2 id="sharing-heading" className="fam-h2">What {elderName} shares</h2>
+                <ul className="fam-perms">
+                  <li data-on={data.sharing.active}><Icon name={data.sharing.active ? "shield" : "lock"} size={20} /><span>Sharing with family</span><b>{data.sharing.active ? "On" : "Off"}</b></li>
+                  <li data-on={data.medications !== null}><Icon name="pill" size={20} /><span>Medicine reports</span><b>{data.medications !== null ? "Shared" : "Not shared"}</b></li>
+                  <li data-on={data.wellness !== null}><Icon name="heart" size={20} /><span>Wellness notes</span><b>{data.wellness !== null ? "Shared" : "Not shared"}</b></li>
+                  <li data-on="false"><Icon name="chat" size={20} /><span>Conversations</span><b>Never shared</b></li>
+                </ul>
+                <p className="fam-fine">{elderName} chooses this on their own phone and can change it at any time.</p>
+              </section>
+            </div>
           </div>
 
           {error && link !== "live" && <p className="text-sm muted">Connection problem: {error}</p>}
@@ -272,29 +306,24 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
 }
 
 function SlotRow({ name, slot }: { name: string; slot: MedicationSlot }) {
-  const tone = "";
-  const bg = slot.state === "reported_taken" ? "var(--ok-bg)" : slot.state === "reported_not_taken" ? "var(--warn-bg)" : "var(--surface)";
   const label =
     slot.state === "reported_taken" ? `Reported taken at ${slot.timeText}` : slot.state === "reported_not_taken" ? `Reported not taken at ${slot.timeText}` : "No report";
-  const icon = slot.state === "reported_taken" ? "✓" : slot.state === "reported_not_taken" ? "✕" : "–";
   return (
-    <li className={`rounded-2xl border p-3 ${tone}`} style={{ background: bg, borderColor: "var(--line)" }} data-testid={`slot-${name}-${slot.slot}`} data-state={slot.state}>
-      <div className="flex items-start justify-between gap-3">
-        <span className="font-medium">
-          {SLOT_LABEL[slot.slot]} <span className="text-sm font-normal muted">· due {slot.dueTime}</span>
-        </span>
-        <span className="text-right font-semibold">
-          <span aria-hidden className="mr-1">{icon}</span>
-          {label}
-        </span>
-      </div>
-      {slot.state === "no_report" && <p className="mt-1 text-sm muted">Not reported. This does not mean it was missed.</p>}
-      {slot.state !== "no_report" && <p className="mt-1 text-sm muted">Told to AVoiceAway by the elder. Not checked.</p>}
-      {slot.history.length > 0 && (
-        <p className="mt-1 text-sm" data-testid={`correction-${name}-${slot.slot}`}>
-          Corrected: {slot.history.map((h) => `${h.status === "taken" ? "taken" : "not taken"} at ${h.timeText}`).join(", then ")}, now {slot.state === "reported_taken" ? "taken" : "not taken"}.
+    <li className="fam-slot" data-testid={`slot-${name}-${slot.slot}`} data-state={slot.state}>
+      <span className="fam-slot-mark" aria-hidden="true"><Icon name={slot.state === "reported_taken" ? "check" : slot.state === "reported_not_taken" ? "x" : "clock"} size={18} /></span>
+      <div className="fam-slot-body">
+        <p className="fam-slot-head">
+          <span>{SLOT_LABEL[slot.slot]} <span className="muted">· due {slot.dueTime}</span></span>
+          <b>{label}</b>
         </p>
-      )}
+        {slot.state === "no_report" && <p className="fam-slot-sub">Not reported. This does not mean it was missed.</p>}
+        {slot.state !== "no_report" && <p className="fam-slot-sub">Told to AVoiceAway by the elder. Not checked.</p>}
+        {slot.history.length > 0 && (
+          <p className="fam-slot-sub" data-testid={`correction-${name}-${slot.slot}`}>
+            Corrected: {slot.history.map((h) => `${h.status === "taken" ? "taken" : "not taken"} at ${h.timeText}`).join(", then ")}, now {slot.state === "reported_taken" ? "taken" : "not taken"}.
+          </p>
+        )}
+      </div>
     </li>
   );
 }

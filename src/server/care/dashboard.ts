@@ -1,10 +1,11 @@
-import { and, asc, count, eq, gt, inArray, max, desc } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, max, desc } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { requireRole, type SessionUser } from "@/server/auth/sessions";
-import { getSharing, requireCareRecordAccess, type Sharing } from "@/server/consent";
+import { getSharing, getWithheld, isWithheld, reportWithheld, requireCareRecordAccess, turnTimes, type Sharing } from "@/server/consent";
 import { AppError } from "@/server/errors";
 import { currentProviderStatus } from "@/server/env";
 import { selectLlm } from "@/server/providers";
+import { elderLabel, UNNAMED_ELDER, UNSET_ELDER_NAME } from "@/server/demo";
 import { displayName, loadMedications } from "./medications";
 import { addDays, localDate, SLOTS, type Slot } from "./time";
 
@@ -104,7 +105,9 @@ export async function getDashboard(actor: SessionUser, opts: { date?: string } =
   const date = opts.date ?? today;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today || date < addDays(today, -6)) throw new AppError(400, "bad_request", "Choose today or one of the last six days.");
   const sharing = await getSharing(actor.householdId);
-  const name = firstName(elder.displayName);
+  const withheld = await getWithheld(actor.householdId);
+  const label = elderLabel(elder);
+  const name = label === UNNAMED_ELDER || label === UNSET_ELDER_NAME ? UNNAMED_ELDER : firstName(label);
 
   let medications: MedicationDay[] | null = null;
   if (sharing.medication) {
@@ -114,7 +117,9 @@ export async function getDashboard(actor: SessionUser, opts: { date?: string } =
       .from(schema.medicationSlots)
       .where(inArray(schema.medicationSlots.medicationId, meds.map((m) => m.id).concat("00000000-0000-0000-0000-000000000000")));
     const r = schema.medicationReports;
-    const reports = await db.select().from(r).where(and(eq(r.householdId, actor.householdId), eq(r.elderId, elder.id), eq(r.localDate, date))).orderBy(asc(r.reportedAt));
+    const allReports = (await db.select().from(r).where(and(eq(r.householdId, actor.householdId), eq(r.elderId, elder.id), eq(r.localDate, date))).orderBy(asc(r.reportedAt)));
+    const written = await turnTimes(allReports.map((x) => x.turnId));
+    const reports = allReports.filter((x) => !reportWithheld(x.reportedAt, x.turnId ? written.get(x.turnId) : undefined, withheld.medication));
     const byId = new Map(reports.map((x) => [x.id, x]));
     medications = meds.map((m) => ({
       id: m.id,
@@ -145,7 +150,7 @@ export async function getDashboard(actor: SessionUser, opts: { date?: string } =
   let wellness: WellnessItem[] | null = null;
   if (sharing.wellness) {
     const w = schema.wellnessEvents;
-    const rows = await db.select().from(w).where(and(eq(w.householdId, actor.householdId), eq(w.elderId, elder.id), eq(w.localDate, date))).orderBy(asc(w.createdAt));
+    const rows = (await db.select().from(w).where(and(eq(w.householdId, actor.householdId), eq(w.elderId, elder.id), eq(w.localDate, date))).orderBy(asc(w.createdAt))).filter((x) => !isWithheld(x.createdAt, withheld.wellness));
     wellness = rows.map((x) => ({ id: x.id, kind: x.kind, label: x.label, at: x.createdAt.toISOString(), timeText: clock(x.createdAt, timeZone) }));
   }
 
@@ -153,10 +158,13 @@ export async function getDashboard(actor: SessionUser, opts: { date?: string } =
   const [cursor] = await db.select().from(schema.eventCursors).where(eq(schema.eventCursors.userId, actor.userId));
   const visibleTypes = [...(sharing.medication ? MED_EVENTS : []), ...(sharing.wellness ? WELLNESS_EVENTS : [])];
   const e = schema.careEvents;
-  const [fresh] = visibleTypes.length
-    ? await db.select({ n: count() }).from(e).where(and(eq(e.householdId, actor.householdId), gt(e.id, cursor?.lastSeenEventId ?? 0), inArray(e.type, visibleTypes)))
-    : [{ n: 0 }];
-  const [last] = await db.select({ at: e.createdAt }).from(e).where(and(eq(e.householdId, actor.householdId), eq(e.type, "voice.turn"))).orderBy(desc(e.id)).limit(1);
+  const freshRows = visibleTypes.length
+    ? await db.select({ type: e.type, at: e.createdAt }).from(e).where(and(eq(e.householdId, actor.householdId), gt(e.id, cursor?.lastSeenEventId ?? 0), inArray(e.type, visibleTypes)))
+    : [];
+  const fresh = { n: freshRows.filter((x) => !isWithheld(x.at, MED_EVENTS.includes(x.type) ? withheld.medication : withheld.wellness)).length };
+  // "Last talked": only a conversation that happened while sharing was on (when it happened is itself private during a withdrawal).
+  const talks = await db.select({ at: e.createdAt }).from(e).where(and(eq(e.householdId, actor.householdId), eq(e.type, "voice.turn"))).orderBy(desc(e.id)).limit(50);
+  const last = talks.find((x) => !isWithheld(x.at, withheld.all));
   const providers = currentProviderStatus();
 
   return {
@@ -165,7 +173,7 @@ export async function getDashboard(actor: SessionUser, opts: { date?: string } =
     timeZone,
     date,
     today,
-    elderName: elder.displayName,
+    elderName: label,
     sharing,
     medications,
     wellness,

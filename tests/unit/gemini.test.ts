@@ -106,3 +106,42 @@ describe("Gemini chat adapter", () => {
     expect(String(err.message)).not.toContain("secret-key-123");
   });
 });
+
+describe("one bounded retry of a transient 429 / 503", () => {
+  const seq = (...rs: (() => Response)[]) => { let i = 0; return fakeFetch(() => rs[Math.min(i++, rs.length - 1)]()); };
+  const busy = (status: number, retryAfter = "0") => () => new Response("{}", { status, headers: { "retry-after": retryAfter } });
+  const ok = () => json(reply("సరే"));
+  it.each([429, 503])("%i then success: one retry, the answer arrives", async (status) => {
+    const { f, calls } = seq(busy(status), ok);
+    expect(await createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).toBe("సరే");
+    expect(calls).toHaveLength(2);
+  });
+  it("repeated failure: exactly two attempts, then the honest error", async () => {
+    const { f, calls } = seq(busy(503));
+    await expect(createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).rejects.toMatchObject({ kind: "unavailable" });
+    expect(calls).toHaveLength(2);
+  });
+  it.each([400, 401, 403, 404, 422, 500])("%i is not retried", async (status) => {
+    const { f, calls } = seq(busy(status));
+    await createGeminiChat({ apiKey: "k", fetch: f }).reply(input).catch(() => {});
+    expect(calls).toHaveLength(1);
+  });
+  it("a Retry-After longer than the patience of a spoken turn is not waited for", async () => {
+    const { f, calls } = seq(busy(429, "30"));
+    await createGeminiChat({ apiKey: "k", fetch: f }).reply(input).catch(() => {});
+    expect(calls).toHaveLength(1);
+  });
+  it("no retry when too little of the deadline remains", async () => {
+    const { f, calls } = seq(busy(429, "1"));
+    await createGeminiChat({ apiKey: "k", fetch: f, timeoutMs: 2000 }).reply(input).catch(() => {});
+    expect(calls).toHaveLength(1);
+  });
+  it("cancelling during the wait stops at once with no second request", async () => {
+    const { f, calls } = seq(busy(429, "2"), ok);
+    const ac = new AbortController();
+    const p = createGeminiChat({ apiKey: "k", fetch: f }).reply({ ...input, signal: ac.signal }).catch((e) => e);
+    setTimeout(() => ac.abort(), 100);
+    expect(await p).toMatchObject({ kind: "aborted" });
+    expect(calls).toHaveLength(1);
+  });
+});

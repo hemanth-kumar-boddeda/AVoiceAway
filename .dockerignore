@@ -3,9 +3,12 @@
 node_modules
 .next
 .env
+_private
+playwright.tmp.config.ts
 .env.*
 playwright-report
 test-results
 docs
 setup-skills.sh
 *.md
+voice-poc

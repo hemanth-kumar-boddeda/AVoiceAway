@@ -14,7 +14,7 @@ const out = process.argv[process.argv.indexOf("--out") + 1];
 if (!out || out.startsWith("--")) throw new Error("--out <file> is required");
 const LOCAL = "http://localhost:3000";
 const CF = process.argv.includes("--cloudflare"); // use cloudflared (trycloudflare.com) instead of ngrok
-const CF_EXE = "C:/Users/RATNAM/cloudflared-tool/cloudflared.exe";
+const CF_EXE = process.env.CLOUDFLARED_PATH || "cloudflared"; // path to the cloudflared binary; default: found on PATH
 const IMAGE = CF ? "cloudflared.exe" : "ngrok.exe";
 let ngrok = null;
 let closing = false;

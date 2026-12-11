@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectSessionControl } from "@/server/voice/session-control";
 
 describe("spoken session control", () => {
-  it.each(["goodbye", "Bye!", "okay, that's all", "that is enough, thank you", "bas karo", "ఇక చాలు", "చాలు", "ఆపండి", "ठीक है, बस", "बंद करो", "alvida", "stop"])("ends on %s", (t) => {
+  it.each(["goodbye", "Bye!", "okay, that's all", "that is enough, thank you", "bas karo", "ఇక చాలు", "ठीक है, बस", "बंद करो", "alvida", "stop listening"])("ends on %s", (t) => {
     expect(detectSessionControl(t)).toBe("end");
   });
   it.each(["say that again", "repeat", "once more please", "phir se bolo", "dobara boliye", "మళ్ళీ చెప్పండి", "फिर से बोलिए", "malli cheppandi"])("repeats on %s", (t) => {

@@ -36,13 +36,13 @@ describe("theme contrast (WCAG 2.2 AA, 4.5:1 for text)", () => {
       expect(low).toEqual([]);
     });
   }
-  it("the default theme is warm ivory with deep plum text", () => {
-    expect(light.paper.toLowerCase()).toBe("#fbf5ea");
-    expect(light.ink.toLowerCase()).toBe("#2b1030");
-    expect(contrast(light.ink, light.paper)).toBeGreaterThan(14);
+  it("the default theme is cool daylight with deep indigo text", () => {
+    expect(light.paper.toLowerCase()).toBe("#f4f5f9");
+    expect(light.ink.toLowerCase()).toBe("#141b3f");
+    expect(contrast(light.ink, light.paper)).toBeGreaterThan(12);
   });
-  it("the optional dark theme uses the near-black #09090F background with warm-white text", () => {
-    expect(dark.paper.toLowerCase()).toBe("#09090f");
+  it("the night theme (elder voice surface, optional family dark mode) is deep indigo with near-white text", () => {
+    expect(dark.paper.toLowerCase()).toBe("#0f1535");
     expect(contrast(dark.ink, dark.paper)).toBeGreaterThan(15);
   });
   it("the Tailwind classes still used in dark are remapped to readable shades", () => {

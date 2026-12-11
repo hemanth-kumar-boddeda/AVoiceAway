@@ -32,10 +32,9 @@ export function CompletePanel({ contacts, elderName, stage = false }: { contacts
     router.refresh();
   }
 
-  return (
-    <section aria-labelledby="complete-heading" className="flex flex-col gap-4" data-testid="complete-panel" data-stage={stage ? "1" : undefined}>
-      <h2 id="complete-heading" className="text-lg">Fill in what {elderName} could not say</h2>
-      <p className="muted">Only after {elderName} has agreed to share. Everything you add is recorded with your name.</p>
+  const intro = <p className="muted">Only after {elderName} has agreed to share. Everything you add is recorded with your name.</p>;
+  const forms = (
+    <>
 
       <form className="flex flex-col gap-3 rounded-2xl border p-4" onSubmit={(e) => { e.preventDefault(); void run(() => post("/api/care/medicines", "POST", { name: med.name, doseText: med.dose, slots, checkedAgainstPrescription: med.checked }), () => { setMed({ name: "", dose: "", checked: false }); setSlots([]); }); }}>
         <h3 className="font-semibold">Add a prescribed medicine</h3>
@@ -68,7 +67,34 @@ export function CompletePanel({ contacts, elderName, stage = false }: { contacts
         <label className="flex items-center gap-2"><input type="checkbox" checked={c.emergency} onChange={(e) => setC({ ...c, emergency: e.target.checked })} />This is an emergency contact</label>
         <button type="submit" className="btn-primary" disabled={busy || !c.name.trim() || !c.phone.trim()}>Save contact</button>
       </form>
-      {err && <p role="alert" className="font-semibold" style={{ color: "var(--bad-ink)" }}>{err}</p>}
+    </>
+  );
+  const failure = err && <p role="alert" className="font-semibold" style={{ color: "var(--bad-ink)" }}>{err}</p>;
+
+  // The recording stage keeps its original open layout (its styles target these direct children).
+  if (stage)
+    return (
+      <section aria-labelledby="complete-heading" className="flex flex-col gap-4" data-testid="complete-panel" data-stage="1">
+        <h2 id="complete-heading" className="text-lg">Fill in what {elderName} could not say</h2>
+        {intro}
+        {forms}
+        {failure}
+      </section>
+    );
+  // On the caregiver's own screen the forms are folded away below the day's status and alerts (finale U3).
+  return (
+    <section aria-labelledby="complete-heading" className="flex flex-col gap-4" data-testid="complete-panel">
+      <details className="complete-details" data-testid="complete-details">
+        <summary className="cursor-pointer py-1">
+          <h2 id="complete-heading" className="inline text-lg">Fill in what {elderName} could not say</h2>
+          <span className="muted mt-0.5 block text-sm font-normal">Add a prescribed medicine or a family phone number</span>
+        </summary>
+        <div className="flex flex-col gap-4 pt-3">
+          {intro}
+          {forms}
+        </div>
+      </details>
+      {failure}
     </section>
   );
 }

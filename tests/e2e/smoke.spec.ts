@@ -1,10 +1,11 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 test.beforeAll(async () => {
   const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   await sql.end();
 });
 
@@ -37,6 +38,7 @@ test("landing renders without keys and says so", async ({ page }) => {
   await expect(page.getByTestId("provider-sarvam")).toHaveCount(0);
   await page.getByTestId("demo-sample").click();
   await expect(page).toHaveURL(/\/caregiver$/);
+  await page.getByText("Advanced settings").click();
   await page.getByText("Service status").click();
   await expect(page.getByTestId("provider-sarvam")).toContainText("SARVAM_API_KEY not set");
   await expect(page.getByTestId("provider-anthropic")).toContainText("ANTHROPIC_API_KEY not set");
@@ -58,6 +60,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   expect((await blocked.json()).error.code).toBe("consent_required");
 
   // Keyless "Check connection" must report 'key not set', never 'verified'.
+  await caregiver.getByText("Advanced settings").click();
   await caregiver.getByRole("button", { name: "Check voice and conversation connections" }).click();
   await expect(caregiver.getByTestId("verify-result")).toContainText("Sarvam (speech): key not set");
   await expect(caregiver.getByTestId("verify-result")).toContainText("Claude (understanding): key not set");
@@ -77,8 +80,12 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   await elder.reload();
   await expect(elder.getByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
   await expect(elder.getByRole("button", { name: "Talk" })).toBeDisabled();
-  await expect(elder.getByTestId("voice-status")).toContainText("SARVAM_API_KEY not set and ANTHROPIC_API_KEY or GEMINI_API_KEY not set");
-  await expect(elder.getByLabel("Or type a message")).toBeDisabled();
+  // The elder is told in plain words; which settings are missing is for the caregiver's Service status, not this screen (finale U2).
+  await expect(elder.getByTestId("voice-status")).toContainText("Voice is not set up yet. For an emergency, use the red Call 112 button below.");
+  await expect(elder.getByTestId("voice-status")).not.toContainText("API_KEY");
+  // Typing cannot work without a conversation key, so it is not offered at all.
+  await expect(elder.getByTestId("type-toggle")).toHaveCount(0);
+  await expect(elder.getByLabel("Or type a message")).toBeHidden();
 
   // Even with no conversation key at all, a typed emergency gets the fixed 112 guidance (it never needed the model).
   const emergency = await elder.request.post("/api/voice/turn", { headers: { origin: BASE_URL, "idempotency-key": "keyless-urgent-1", "content-type": "application/json" }, data: { text: "I have chest pain" } });

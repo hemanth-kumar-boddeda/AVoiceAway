@@ -61,7 +61,7 @@ const feelingText = (l: VoiceLanguage, labels: string[]) =>
     ? `${T(l, "ఈరోజు మీరు చెప్పినవి:", "आज आपने बताया:", "Today you told me:")} ${labels.join(", ")}.`
     : T(l, "ఈరోజు మీరు ఇంకా ఏమీ చెప్పలేదు. ఎలా ఉన్నారో చెప్తారా?", "आज आपने अभी कुछ नहीं बताया। कैसा लग रहा है?", "You haven't told me how you feel today. How are you feeling?");
 
-export async function planMyDaySpeech(actor: SessionUser, ask: MyDayAsk, language: VoiceLanguage, now: Date): Promise<CarePlan> {
+export async function planMyDaySpeech(actor: SessionUser, ask: MyDayAsk, language: VoiceLanguage, now: Date): Promise<CarePlan | null> {
   const db = getDb();
   const day = await getMyDay(actor, now);
   const parts: string[] = [];
@@ -69,12 +69,14 @@ export async function planMyDaySpeech(actor: SessionUser, ask: MyDayAsk, languag
   if (ask.family) {
     const consent = await memoryConsentActive(db, actor.userId);
     const visits = consent ? (await listMemories(db, actor.userId)).filter((m) => m.kind === "visit") : [];
-    parts.push(familyText(language, visits, consent));
+    // No stored plan: not answered here. The model answers from this conversation's own history (short-term context), never from the consented store.
+    if (visits.length) parts.push(familyText(language, visits, consent));
   }
   if (ask.feeling) {
     const w = schema.wellnessEvents;
     const rows = await db.select({ label: w.label }).from(w).where(and(eq(w.householdId, actor.householdId), eq(w.elderId, actor.userId), eq(w.localDate, day.date))).orderBy(asc(w.createdAt));
     parts.push(feelingText(language, [...new Set(rows.map((r) => r.label))]));
   }
+  if (!parts.length) return null;
   return { reply: { text: parts.join(" "), mode: "continue", emotion: "warm" }, outcome: { kind: "answered", detail: { myDay: Object.entries(ask).filter(([, v]) => v).map(([k]) => k) } } };
 }

@@ -3,8 +3,9 @@
 import { words, type Lang } from "./i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScene } from "./scene-art";
+import { Icon } from "../ui/glyph";
 
-type AlertStatus = { id: string; state: string; createdAt: string; text: string } | null;
+type AlertStatus = { id: string; state: string; createdAt: string; text: string; /** The line's own language (the spoken one), so it is shaped with the right font and read in the right voice. */ language?: string } | null;
 
 /**
  * Always on screen, never scrolled away: Call 112 (opens the phone dialer) and the two-tap "alert my family" button.
@@ -14,8 +15,14 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
   const w = words(lang);
   const { setScene } = useScene();
   const [alert, setAlert] = useState<AlertStatus>(null);
+  // Who an alert will reach, shown before the tap. Until the first answer arrives the generic question is shown.
+  const [recipients, setRecipients] = useState<string[] | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  // While a send has just failed, an older alert's calm "acknowledged" or "closed" line and the calm picture must not stay up beside
+  // "Could not raise the alert" (finale U2): only the failure, and any still-open alert, are shown.
+  const failed = useRef(false);
+  failed.current = error;
 
   const bar = useRef<HTMLElement | null>(null);
   const noBtn = useRef<HTMLButtonElement | null>(null);
@@ -41,14 +48,16 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
     try {
       const res = await fetch("/api/alerts/status", { cache: "no-store" });
       if (res.ok) {
-        const next = ((await res.json()) as { alert: AlertStatus }).alert;
+        const body = (await res.json()) as { alert: AlertStatus; recipients?: string[] };
+        const next = body.alert;
         setAlert(next);
+        if (Array.isArray(body.recipients)) setRecipients(body.recipients);
         // The picture follows the real alert: red while it is open, calm once a family member has really acknowledged it.
         // Only a recent alert drives the picture; an old one from an earlier session must not.
         const recent = next ? Date.now() - new Date(next.createdAt).getTime() < 30 * 60_000 : false;
         if (!recent) return;
         if (next?.state === "open" || next?.state === "escalated") setScene("help");
-        else if (next?.state === "acknowledged") setScene("connected");
+        else if (next?.state === "acknowledged" && !failed.current) setScene("connected");
       }
     } catch {
       /* offline: the last good information stays on screen */
@@ -61,16 +70,22 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
     void poll();
     const t = setInterval(() => document.visibilityState === "visible" && void poll(), watching ? 2500 : 8000);
     return () => clearInterval(t);
-  }, [poll, watching]);
+  }, [poll, watching, lang]); // lang: a language change re-reads the line at once
+
+  function fail() {
+    failed.current = true;
+    setError(true);
+    setScene("help");
+  }
 
   async function sendAlert() {
     setConfirming(false);
-    setError(null);
+    setError(false);
     try {
       const res = await fetch("/api/alerts", { method: "POST" });
-      if (!res.ok) setError(w.alertFail);
+      if (!res.ok) fail();
     } catch {
-      setError(w.alertFail); // offline: say it was not sent instead of failing silently
+      fail(); // offline: say it was not sent instead of failing silently
     }
     await poll();
   }
@@ -82,34 +97,37 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
   }
 
   const open = alert && (alert.state === "open" || alert.state === "escalated");
+  const showStatus = alert && (open || !error);
   return (
-    <section ref={bar} className="emergency-bar" aria-label="Emergency" data-testid="alert-section">
-      <div className="emergency-bar-inner flex flex-col gap-2">
-        <div role="status" aria-live="polite">
-          {alert && (
-            <p className="text-base font-semibold leading-snug" data-testid="alert-status">
+    <section ref={bar} className="emergency-bar" aria-label={w.emergencyLabel} data-testid="alert-section">
+      <div className="emergency-bar-inner flex flex-col gap-1.5">
+        <div role="status" aria-live="polite" className="alert-status-wrap" tabIndex={showStatus ? 0 : undefined}>
+          {showStatus && (
+            <p className="alert-status" data-state={alert.state} data-testid="alert-status" lang={alert.language}>
               {alert.text}
             </p>
           )}
         </div>
         {open && (
-          <button type="button" className="btn-secondary min-h-11 py-2 text-base" onClick={() => void closeAlert()} data-testid="alert-close">
+          <button type="button" className="btn-secondary alert-close" onClick={() => void closeAlert()} data-testid="alert-close">
             {w.falseAlarm}
           </button>
         )}
         {error && (
-          <p role="alert" className="text-base" style={{ color: "var(--bad-ink)" }}>
-            {error}
+          <p role="alert" className="alert-fail">
+            {w.alertFail}
           </p>
         )}
         {confirming ? (
-          <div className="flex flex-col gap-2" role="group" aria-labelledby="sos-confirm-q" data-testid="sos-confirm">
-            <p id="sos-confirm-q" className="font-semibold">{w.alertConfirm}</p>
+          <div className="sos-confirm" role="group" aria-labelledby="sos-confirm-q" data-testid="sos-confirm">
+            <span className="sos-confirm-icon"><Icon name="bell" size={24} /></span>
+            <p id="sos-confirm-q" className="sos-confirm-q">{recipients === null ? w.alertConfirm : recipients.length ? w.alertConfirmTo.replace("{names}", recipients.join(", ")) : w.alertConfirmNobody}</p>
             <div className="flex gap-2">
-              <button type="button" className="sos-btn" onClick={() => void sendAlert()} data-testid="sos-yes">
+              <button type="button" className="sos-btn sos-yes" onClick={() => void sendAlert()} data-testid="sos-yes">
+                <Icon name="check" size={22} />
                 {w.yesSend}
               </button>
-              <button ref={noBtn} type="button" className="btn-secondary min-h-14 flex-1" onClick={() => setConfirming(false)}>
+              <button ref={noBtn} type="button" className="sos-btn sos-no" onClick={() => setConfirming(false)}>
                 {w.no}
               </button>
             </div>
@@ -117,10 +135,12 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
         ) : (
           <div className="flex gap-2">
             <a href="tel:112" className="call-btn">
-              {w.call112}
+              <Icon name="phone" size={22} />
+              <span>{w.call112}</span>
             </a>
             <button ref={sosBtn} type="button" className="sos-btn" onClick={() => setConfirming(true)} data-testid="sos">
-              {w.alertFamily}
+              <Icon name="bell" size={22} />
+              <span>{w.alertFamily}</span>
             </button>
           </div>
         )}

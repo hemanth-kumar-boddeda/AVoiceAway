@@ -1,7 +1,8 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./fixtures";
 import { encodeWav16kMono, parseWavInfo } from "../../src/lib/wav";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // Elder microphone client against a FAKE microphone (Chromium test tone) and MOCKED /api/voice/* responses.
 // This verifies recording, WAV conversion, cancellation, retry and error display. It does not test Sarvam or Claude.
@@ -11,7 +12,7 @@ test.use({ baseURL: VOICE_UI_BASE_URL });
 test.beforeEach(async () => {
   // Each test creates its own demo household; clear the demo rate limit so a test run on its own never trips it.
   const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   await sql.end();
 });
 const origin = { origin: VOICE_UI_BASE_URL };
@@ -69,7 +70,7 @@ test("fake mic → stop → uploads a 16 kHz mono WAV with an idempotency key �
   await expect(page.getByTestId("voice-status")).toContainText(/Tap Talk/);
 });
 
-test("a failed send shows the server's message and 'Try again' resends with the SAME idempotency key", async ({ page, browser }) => {
+test("a failed send shows a plain message (not the server's) and 'Try again' resends with the SAME idempotency key", async ({ page, browser }) => {
   await elderPage(page, browser);
   const keys: (string | undefined)[] = [];
   await page.route("**/api/voice/turn", (route) => {
@@ -79,11 +80,19 @@ test("a failed send shows the server's message and 'Try again' resends with the 
   await page.route("**/api/voice/tts**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: silence }));
 
   await page.getByRole("button", { name: "Talk" }).click();
-  await expect(page.getByTestId("voice-error")).toContainText("Sarvam is unavailable (503).", { timeout: 15_000 });
+  // Plain words in the elder's language, never the server's provider text (finale U2).
+  await expect(page.getByTestId("voice-error")).toContainText("AVoiceAway could not answer just now", { timeout: 15_000 });
+  await expect(page.getByTestId("voice-error")).not.toContainText("Sarvam");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("reply")).toHaveText("మంచిది అమ్మా.");
-  expect(keys).toHaveLength(2);
-  expect(keys[0]).toBe(keys[1]);
+  // v6 root cause: the microphone stays open (hands-free) and Chromium's fake mic LOOPS the 7 s fixture, so a fresh utterance can reach
+  // the server every ~7 s. That is a new turn with a new key, not a retry. Stop listening first, then check the retry itself: the failed
+  // request was sent exactly twice with one key, and every other request is a distinct utterance with its own key.
+  await page.getByRole("button", { name: "Stop" }).click();
+  expect(keys.length).toBeGreaterThanOrEqual(2);
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys.filter((k) => k === keys[0])).toHaveLength(2);
+  expect(new Set(keys).size).toBe(keys.length - 1);
 });
 
 test("Stop while thinking aborts the request and shows no reply", async ({ page, browser }) => {
@@ -174,8 +183,19 @@ test("a rate-limited request keeps a Call 112 link right in the error message", 
   await typeIn(page, "hello there, how are you");
   await page.getByRole("button", { name: "Send" }).click();
   const error = page.getByTestId("voice-error");
-  await expect(error).toContainText("Too many voice turns");
+  await expect(error).toContainText("reached its usage limit");
   await expect(error.getByRole("link", { name: /Call 112/ })).toHaveAttribute("href", "tel:112");
+});
+
+test("at the usage limit hands-free listening stops, so nothing more is sent to speech-to-text", async ({ page, browser }) => {
+  await elderPage(page, browser);
+  let sent = 0;
+  await page.route("**/api/voice/turn", (route) => (sent++, json(route, 429, { error: { code: "rate_limited", message: "limit" } })));
+  await page.getByRole("button", { name: "Talk" }).click();
+  await expect(page.getByTestId("voice-error")).toContainText("usage limit", { timeout: 15_000 });
+  await expect(page.getByTestId("talk")).toHaveAttribute("data-session", "off");
+  await page.waitForTimeout(6_000); // the looping fake voice would have been sent again by now
+  expect(sent).toBe(1);
 });
 
 test("silence shows the server's 'did not hear' message without a reply", async ({ page, browser }) => {

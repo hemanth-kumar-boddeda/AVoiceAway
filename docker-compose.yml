@@ -50,7 +50,12 @@ services:
       SARVAM_TTS_MALE_SPEAKER_EN: ${SARVAM_TTS_MALE_SPEAKER_EN:-}
       # Voice per language and voice (model/speaker travel together). Tenglish is spoken with the Telugu voice, Hinglish with the Hindi voice.
       SARVAM_TTS_PROFILES: ${SARVAM_TTS_PROFILES:-te-IN:female=bulbul:v4-flash/kavitha_te_conversation;te-IN:male=bulbul:v3/shubh;hi-IN:female=bulbul:v4-flash/ritu_hi_conversation;hi-IN:male=bulbul:v4-flash/aayan_hi_conversational;en-IN:female=bulbul:v4-flash/simran_en_conversation;en-IN:male=bulbul:v3/shubh}
+      SPOKEN_MODEL_TIMEOUT_MS: ${SPOKEN_MODEL_TIMEOUT_MS:-12000}
       SARVAM_TTS_PACE: ${SARVAM_TTS_PACE:-}
+      # Experiment, off unless VOICE_FAST=1 (docs/voice-ab-test.md).
+      VOICE_FAST: ${VOICE_FAST:-}
+      VOICE_END_SILENCE_MS: ${VOICE_END_SILENCE_MS:-}
+      VOICE_BARGE_HOLD_MS: ${VOICE_BARGE_HOLD_MS:-}
       SARVAM_TTS_TEMPERATURE: ${SARVAM_TTS_TEMPERATURE:-}
       # Speech budget (hard caps counted in Postgres; est. Sarvam cost: TTS Rs 3 per 1000 characters, STT Rs 0.5 per minute). Defaults keep a Rs 40 reserve.
       STT_SECONDS_PER_DAY: ${STT_SECONDS_PER_DAY:-1800}
@@ -75,6 +80,11 @@ services:
       # Optional access gate for a temporary public tunnel (see docs/phase-reports/phone-test-runbook.md). Empty = off.
       ACCESS_GATE_TOKEN: ${ACCESS_GATE_TOKEN:-}
       PUBLIC_DEMO: ${PUBLIC_DEMO:-}
+      # Finale hardening: presenter access (empty = off, and then no real calls), presenter speech reserve, client IP source.
+      PRESENTER_TOKEN: ${PRESENTER_TOKEN:-}
+      PRESENTER_STT_SECONDS_RESERVE: ${PRESENTER_STT_SECONDS_RESERVE:-}
+      PRESENTER_TTS_CHARS_RESERVE: ${PRESENTER_TTS_CHARS_RESERVE:-}
+      CLIENT_IP_SOURCE: ${CLIENT_IP_SOURCE:-}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     restart: unless-stopped

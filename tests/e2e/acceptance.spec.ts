@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // Phase 4 acceptance checks, in real browsers against the production build. Care records that the voice path would write are
 // inserted into PostgreSQL the way the voice path writes them (a row plus a care-feed event in one transaction), because this
@@ -15,7 +16,7 @@ const json = { "content-type": "application/json" };
 const MARK = "B-private-marker-7391"; // text that must never reach another household
 
 test.beforeEach(async () => {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
 });
 test.afterAll(async () => {
   await sql.end();

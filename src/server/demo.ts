@@ -6,6 +6,14 @@ import { appendCareEvent } from "@/server/events";
 export const DEMO_TTL_HOURS = 24;
 /** The elder's stored name in a fresh household, until they say their own during spoken setup. Screens show no name for it. */
 export const UNSET_ELDER_NAME = "Elder (not set up yet)";
+/** Setup was finished without giving a name. */
+export const UNNAMED_ELDER = "Your elder";
+
+/** The name to show for an elder: their own once given, otherwise a label that is true about whether setup is finished. */
+export function elderLabel(u: { displayName: string; preferredName?: string | null; onboardedAt?: Date | null }): string {
+  if (u.displayName !== UNSET_ELDER_NAME) return u.displayName;
+  return u.preferredName ?? (u.onboardedAt ? UNNAMED_ELDER : UNSET_ELDER_NAME);
+}
 /** "fresh": empty household, nobody named, spoken setup from zero. "sample": the populated, clearly labelled synthetic family. */
 export type DemoKind = "fresh" | "sample";
 

@@ -40,6 +40,8 @@ export const households = pgTable("households", {
   // Synthetic demo households are isolated and expire; real households have expires_at = null.
   isSyntheticDemo: boolean("is_synthetic_demo").notNull().default(false),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
+  // Set only when a household is started by the authenticated presenter (server/presenter.ts). Real phone calls require it.
+  presenterAuthorizedAt: timestamp("presenter_authorized_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 

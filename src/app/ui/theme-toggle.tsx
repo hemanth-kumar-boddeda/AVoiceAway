@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from "react";
 
-/** Ivory (default) or dark, remembered on this device. Both are meant to be fully readable. */
+/** Light or dark, remembered on this device. Both are meant to be fully readable. */
 export function ThemeToggle({ label = "Colours", dark = "Dark", light = "Light" }: { label?: string; dark?: string; light?: string }) {
   const [theme, setTheme] = useState<"dark" | "light">("light");
-  useEffect(() => setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light"), []);
+  useEffect(() => {
+    // The elder's screens are night indigo unless "Light" was chosen; the family screens are light unless "Dark" was chosen.
+    const d = document.documentElement;
+    setTheme(d.dataset.theme === "dark" || (document.querySelector(".elder-stage") && d.dataset.elder !== "day") ? "dark" : "light");
+  }, []);
   function choose(t: "dark" | "light") {
     setTheme(t);
     document.documentElement.dataset.theme = t;
+    if (t === "light") document.documentElement.dataset.elder = "day";
+    else delete document.documentElement.dataset.elder;
     try {
       localStorage.setItem("avoiceaway-theme", t);
     } catch {

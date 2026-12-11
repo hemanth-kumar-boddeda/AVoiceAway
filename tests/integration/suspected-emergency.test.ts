@@ -7,6 +7,7 @@ import { resolveSession } from "@/server/auth/sessions";
 import { setConsent } from "@/server/consent";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold } from "@/server/demo";
+import { markPresenterHousehold } from "@/server/presenter";
 import type { VoiceProviders } from "@/server/providers/types";
 import { runVoiceTurn } from "@/server/voice/turn";
 import { URGENT_REPLIES } from "@/server/voice/urgent";
@@ -55,7 +56,8 @@ describe("a garbled but credible emergency", () => {
     await raiseAlert({ householdId: elder.householdId, elderId: elder.userId, source: "spoken", urgentKind: "chest", uncertain: true, now: T0 });
     const sent: string[] = [];
     const tel: Telephony = { configured: true, receipts: false, send: async (m) => (sent.push(m.text), { providerRef: "SM1" }) };
-    await dispatchDue(tel, T0, { TELEPHONY_ALLOW_SYNTHETIC: "1", TELEPHONY_AUTHORIZED_NUMBERS: "+919876500001" });
+    await markPresenterHousehold(elder.householdId);
+    await dispatchDue(tel, T0, { PRESENTER_TOKEN: "synthetic-presenter-token-for-tests-000001", TELEPHONY_ALLOW_SYNTHETIC: "1", TELEPHONY_AUTHORIZED_NUMBERS: "+919876500001" });
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatch(/unclear|not sure/i);
     expect(sent[0]).not.toMatch(/help is (coming|on the way)/i);

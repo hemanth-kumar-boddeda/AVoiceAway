@@ -13,10 +13,13 @@ import { EmergencyBar } from "./emergency-bar";
 import { Onboarding } from "./onboarding";
 import { LangSwitch } from "./lang-switch";
 import { greeting, words } from "./i18n";
+import { voiceTuning } from "@/lib/vad";
 import { VoicePanel } from "./voice-panel";
 import { SceneShell } from "./scene-art";
-import { loadOnboarding } from "@/server/voice/onboarding";
 import { initialScene } from "@/lib/scene";
+import { DocLang } from "./doc-lang";
+import { getMyDay } from "@/server/care/my-day";
+import { Icon } from "../ui/glyph";
 
 export const dynamic = "force-dynamic";
 
@@ -31,36 +34,38 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
   const user = await currentUser("elder");
   if (!user) redirect("/");
   if (user.role !== "elder") redirect("/caregiver");
-  const [overview, persona, setup, lang, proactiveOn] = await Promise.all([
+  const [overview, persona, setup, lang, proactiveOn, day] = await Promise.all([
     getHouseholdOverview(user),
     getPersona(user.userId),
     getSetup(user.userId),
     getUiLanguage(user.userId),
     proactiveEnabled(user.userId),
+    getMyDay(user),
   ]);
-  const ob = await loadOnboarding(user.userId);
-  const scene = initialScene({ onboarded: setup.onboarded, step: ob.state?.step ?? null });
+  // The care glance: the next medicine nobody has reported yet, and whether the day is shared. Both come from stored records only.
+  const next = day.slots.find((s) => s.state === "not_told_yet");
+  const scene = initialScene({ onboarded: setup.onboarded, step: null });
   const w = words(lang);
   const providers = providerStatus();
   const llm = selectLlm();
-  const missing = [!providers.sarvam.configured && "SARVAM_API_KEY not set", !llm.provider && llm.problem].filter(Boolean) as string[];
+  // Which settings are missing is shown to the caregiver (Service status), never on the elder's screen (finale U2).
+  const voiceReady = providers.sarvam.configured && Boolean(llm.provider);
 
   return (
     <div className="elder-stage" lang={lang}>
+      <DocLang lang={lang} />
       <SceneShell initial={scene} lang={lang} stage={stage}>
         <div className="app-top">
           <LangSwitch lang={lang} label={w.langLabel} stage={stage} />
           <Link href="/elder/more" className="menu-btn" data-testid="menu-link">
-            <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M4 7h16M4 12h16M4 17h10" />
-            </svg>
-            {w.menu}
+            <Icon name="menu" size={22} />
+            <span>{w.menu}</span>
           </Link>
         </div>
 
-        {form && !setup.onboarded ? (
+        {form ? (
           <div className="sub-body">
-            <Onboarding language={setup.language} lang={lang} name={user.displayName === UNSET_ELDER_NAME ? "" : user.displayName} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} />
+            <Onboarding language={setup.language} lang={lang} name={setup.name ?? (user.displayName === UNSET_ELDER_NAME ? "" : user.displayName)} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} consentVersion={CARE_SHARING_CONSENT.textVersion} />
           </div>
         ) : (
           <>
@@ -68,10 +73,34 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
               <h1 className="greeting">{greeting(lang, setup.name ?? (user.displayName === UNSET_ELDER_NAME ? null : user.displayName), persona.address)}</h1>
               <p className="greet-sub">{setup.onboarded ? w.howToday : w.setupHint}</p>
             </header>
-            <VoicePanel micAvailable={missing.length === 0} textAvailable={Boolean(llm.provider) && setup.onboarded} missing={missing} lang={lang} onboarding={!setup.onboarded}>
+            <VoicePanel
+              micAvailable={voiceReady}
+              textAvailable={Boolean(llm.provider) && setup.onboarded}
+              lang={lang}
+              onboarding={!setup.onboarded}
+              tuning={voiceTuning(process.env)}
+              glance={setup.onboarded && !stage ? (
+                <nav className="glance" aria-label={w.dayHeading} data-testid="care-glance">
+                  {next && (
+                    <Link href="/elder/day" className="glance-item" data-testid="glance-next">
+                      <Icon name="pill" size={20} />
+                      <span>
+                        <small>{w.glanceNext}</small>
+                        <b lang="und">{next.medication}</b> <span className="glance-time">{next.dueTime}</span>
+                      </span>
+                    </Link>
+                  )}
+                  <Link href="/elder/sharing" className="glance-item" data-on={overview.consentActive} data-testid="glance-privacy">
+                    <Icon name={overview.consentActive ? "share" : "lock"} size={20} />
+                    <span>{overview.consentActive ? w.glanceShared : w.glancePrivate}</span>
+                  </Link>
+                </nav>
+              ) : null}
+            >
               <AlertsPanel proactiveOn={proactiveOn} lang={lang} part="prompts" />
+              {/* On the home screen only while setup is unfinished (a second line here would push the greeting off); the menu always has it. */}
               {!setup.onboarded && (
-                <Link href="/elder?form=1" className="quiet-link" data-testid="setup-form-link">
+                <Link href="/elder?form=1" className="quiet-link manual-link" data-testid="setup-form-link">
                   {w.setupForm}
                 </Link>
               )}
@@ -80,7 +109,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
         )}
 
         <EmergencyBar lang={lang} />
-        <p className="demo-note">Synthetic demo · not a medical or emergency service</p>
+        <p className="demo-note">{w.demoNote}</p>
       </SceneShell>
     </div>
   );

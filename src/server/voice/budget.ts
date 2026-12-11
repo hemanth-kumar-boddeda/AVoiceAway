@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { log } from "@/server/log";
 import { AppError } from "@/server/errors";
 import { spendBudgets } from "@/server/rate-limit";
 import type { SttProvider, TtsProvider } from "@/server/providers/types";
@@ -14,7 +16,28 @@ import type { SttProvider, TtsProvider } from "@/server/providers/types";
  * roughly 0.49 rupees per minute of speech-to-text and 2 rupees per 1,000 characters of Bulbul v4 Flash). The provider returns
  * no cost, so these are limits on usage, and the Sarvam dashboard stays the source of truth for actual spend.
  */
-export type SpeechBudget = { sttSecondsPerDay: number; sttSecondsTotal: number; ttsCharsPerDay: number; ttsCharsTotal: number };
+export type SpeechBudget = {
+  sttSecondsPerDay: number;
+  sttSecondsTotal: number;
+  ttsCharsPerDay: number;
+  ttsCharsTotal: number;
+  /**
+   * Held back for the authenticated presenter (server/presenter.ts). Public visitors may spend only the overall limit minus the
+   * reserve; the presenter may spend anything left under the overall limit. The overall limit is never exceeded by anyone.
+   * Applied to both the daily and the 30-day window. 0 (the default) means no reservation.
+   */
+  presenterSttSecondsReserve?: number;
+  presenterTtsCharsReserve?: number;
+};
+
+/**
+ * Who a speech call is charged to. Public is the default for every code path; presenter is set only by `route()` after it has
+ * verified the presenter cookie, or by the phone-call audio route for a household the presenter started.
+ */
+export type SpeechTier = "public" | "presenter";
+const tierStore = new AsyncLocalStorage<SpeechTier>();
+export const withSpeechTier = <T>(tier: SpeechTier, fn: () => T): T => tierStore.run(tier, fn);
+export const currentSpeechTier = (): SpeechTier => tierStore.getStore() ?? "public";
 
 const DAY = 86_400;
 const TOTAL_WINDOW = 30 * DAY;
@@ -31,6 +54,8 @@ export function budgetFromEnv(env: Record<string, string | undefined> = process.
     sttSecondsTotal: whole(env.STT_SECONDS_TOTAL) ?? DEFAULT_BUDGET.sttSecondsTotal,
     ttsCharsPerDay: whole(env.TTS_CHARS_PER_DAY) ?? DEFAULT_BUDGET.ttsCharsPerDay,
     ttsCharsTotal: whole(env.TTS_CHARS_TOTAL) ?? DEFAULT_BUDGET.ttsCharsTotal,
+    presenterSttSecondsReserve: whole(env.PRESENTER_STT_SECONDS_RESERVE) ?? 0,
+    presenterTtsCharsReserve: whole(env.PRESENTER_TTS_CHARS_RESERVE) ?? 0,
   };
 }
 
@@ -42,20 +67,34 @@ export function wavSeconds(wav: Uint8Array): number {
 const RESTING = "Voice is resting to save credit; please type instead, and replies are shown as text. Call 112 is always available.";
 const exhausted = () => new AppError(429, "speech_budget", RESTING);
 
-/** Charges the daily and the 30-day budget together, all or nothing: a refused call spends neither. */
-async function charge(kind: "stt" | "tts", amount: number, day: number, total: number) {
-  const { allowed } = await spendBudgets(
-    [
-      { key: `speech:${kind}:day`, limit: day, windowSeconds: DAY },
-      { key: `speech:${kind}:total`, limit: total, windowSeconds: TOTAL_WINDOW },
-    ],
-    amount,
-  );
-  if (!allowed) throw exhausted();
+/**
+ * Charges the daily and the 30-day budget together, all or nothing: a refused call spends neither.
+ * Every call is charged to the overall keys (`speech:<kind>:day|total`, the enforceable provider cap). A public call is also
+ * charged to the public allocation (`speech:<kind>:public:day|total`), whose limit is the overall limit minus the presenter
+ * reserve, in the same transaction. So public use can never eat into the reserve, and nobody can pass the overall cap.
+ */
+async function charge(kind: "stt" | "tts", amount: number, day: number, total: number, reserve: number, tier: SpeechTier) {
+  const limits = [
+    { key: `speech:${kind}:day`, limit: day, windowSeconds: DAY },
+    { key: `speech:${kind}:total`, limit: total, windowSeconds: TOTAL_WINDOW },
+  ];
+  if (tier === "public") {
+    limits.push(
+      { key: `speech:${kind}:public:day`, limit: Math.max(0, day - reserve), windowSeconds: DAY },
+      { key: `speech:${kind}:public:total`, limit: Math.max(0, total - reserve), windowSeconds: TOTAL_WINDOW },
+    );
+  }
+  const { allowed } = await spendBudgets(limits, amount);
+  if (!allowed) {
+    log.warn("speech.budget_refused", { kind, tier });
+    throw exhausted();
+  }
 }
 
-export const chargeStt = (seconds: number, b = budgetFromEnv()) => charge("stt", seconds, b.sttSecondsPerDay, b.sttSecondsTotal);
-export const chargeTts = (chars: number, b = budgetFromEnv()) => charge("tts", chars, b.ttsCharsPerDay, b.ttsCharsTotal);
+export const chargeStt = (seconds: number, b = budgetFromEnv(), tier: SpeechTier = currentSpeechTier()) =>
+  charge("stt", seconds, b.sttSecondsPerDay, b.sttSecondsTotal, b.presenterSttSecondsReserve ?? 0, tier);
+export const chargeTts = (chars: number, b = budgetFromEnv(), tier: SpeechTier = currentSpeechTier()) =>
+  charge("tts", chars, b.ttsCharsPerDay, b.ttsCharsTotal, b.presenterTtsCharsReserve ?? 0, tier);
 
 /** Wraps real providers so no code path can reach them without being charged. */
 export function budgetedStt(inner: SttProvider, b?: SpeechBudget): SttProvider {

@@ -11,7 +11,7 @@ export const MODES = ["listen", "continue", "ask", "comfort"] as const;
 export type Mode = (typeof MODES)[number];
 export const EMOTIONS: readonly Emotion[] = ["neutral", "warm", "joy", "amused", "soft", "calm"];
 
-export type StructuredReply = { mode: Mode; emotion: Emotion; text: string; /** The model's care proposal, unvalidated: see care/intent.ts */ care?: unknown };
+export type StructuredReply = { mode: Mode; emotion: Emotion; text: string; /** The model's care proposal, unvalidated: see care/intent.ts */ care?: unknown; /** Other unvalidated proposals: see onboarding.ts and care/spoken-consent.ts */ profile?: unknown; sharing?: unknown; confirm?: unknown; new_medicine?: unknown };
 
 const QUESTION_MARK = /[?？]/;
 const isMode = (v: unknown): v is Mode => typeof v === "string" && (MODES as readonly string[]).includes(v);
@@ -24,9 +24,9 @@ export function parseStructuredReply(raw: string): StructuredReply {
   const end = trimmed.lastIndexOf("}");
   if (start >= 0 && end > start) {
     try {
-      const j = JSON.parse(trimmed.slice(start, end + 1)) as { mode?: unknown; emotion?: unknown; text?: unknown; care?: unknown };
+      const j = JSON.parse(trimmed.slice(start, end + 1)) as { mode?: unknown; emotion?: unknown; text?: unknown; care?: unknown; profile?: unknown; sharing?: unknown; confirm?: unknown; new_medicine?: unknown };
       if (typeof j.text === "string" && stripDirections(j.text)) {
-        return { mode: isMode(j.mode) ? j.mode : "continue", emotion: isEmotion(j.emotion) ? j.emotion : "warm", text: stripDirections(j.text), care: j.care };
+        return { mode: isMode(j.mode) ? j.mode : "continue", emotion: isEmotion(j.emotion) ? j.emotion : "warm", text: stripDirections(j.text), care: j.care, profile: j.profile, sharing: j.sharing, confirm: j.confirm, new_medicine: j.new_medicine };
       }
     } catch {
       /* fall through to plain text */
@@ -53,7 +53,7 @@ export function shapeReply(reply: StructuredReply, previousEndedWithQuestion: bo
   const wantsNoQuestion = reply.mode === "listen" || (previousEndedWithQuestion && reply.mode !== "comfort");
   if (wantsNoQuestion && QUESTION_MARK.test(text)) text = dropQuestions(text) || text;
   const mode: Mode = !QUESTION_MARK.test(text) && reply.mode === "ask" ? "continue" : reply.mode;
-  return { mode, emotion: reply.emotion, text, care: reply.care };
+  return { ...reply, mode, text };
 }
 
 export const endedWithQuestion = (text: string | undefined) => !!text && QUESTION_MARK.test(text.trim().slice(-2));

@@ -1,76 +1,82 @@
 @import "tailwindcss";
 
-/* AVoiceAway design system: Concept A, "Ivory Hearth". Warm ivory surfaces, deep plum type, restrained lavender.
-   Ivory is the default; "html[data-theme=dark]" is an optional night mode with the same structure.
+/* AVoiceAway design system: "Neel & Haldi". Indigo ink (neel, the dye of Indian block-print cotton), turmeric gold (haldi) for the one
+   action that matters, sindoor red only for emergencies. Daylight is the family default; night indigo is the elder's voice surface and the
+   family's optional dark mode. The component layer lives in design-system.css; this file holds the tokens and older screens.
    tests/unit/theme-contrast.test.ts measures every text/background pair below against WCAG 2.2 (4.5:1 text). */
 :root {
   color-scheme: light;
-  --paper: #fbf5ea;
-  --surface: #fffdf8;
-  --surface-2: #fffdf8;
-  --ink: #2b1030;
-  --ink-soft: #5b4363;
-  --line: #e6dccb;
-  --accent: #2b1030;
-  --on-accent: #fbf5ea;
-  --accent-hover: #43204a;
-  --accent-soft: #efe8fb;
-  --accent-text: #5b3fb0;
-  --lav: #cdbdf2;
-  --lav-2: #8e76d6;
-  --apricot: #f2b98b;
-  --danger: #b3261e;
-  --alert: #8a3b00;
+  --paper: #f4f5f9;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --ink: #141b3f;
+  --ink-soft: #565d7c;
+  --line: #e1e3ec;
+  --accent: #2b3990;
+  --on-accent: #ffffff;
+  --accent-hover: #3a4aa8;
+  --accent-soft: #e9ebf7;
+  --accent-text: #2b3990;
+  --lav: #c9cef0;
+  --lav-2: #6e78b8;
+  --apricot: #f2b13a;
+  --haldi: #f2b13a;
+  --on-haldi: #1a1203;
+  --danger: #b8361f;
+  --alert: #9a4a00;
   --on-strong: #ffffff;
-  --bar: #fbf5ea;
-  --chip-bg: #efe8fb;
-  --chip-ink: #3c2a7a;
-  --ok-bg: #e4f1e8;
-  --ok-ink: #1f5a3f;
-  --warn-bg: #fbe8d3;
-  --warn-ink: #7a3400;
-  --bad-bg: #fbdcd9;
-  --bad-ink: #9e1d16;
-  --live-bg: #fff5f4;
-  --note-bg: #efe8fb;
-  --note-ink: #3a2a55;
-  --summary-from: #2b1030;
-  --summary-to: #2b1030;
-  --glow: rgb(142 118 214 / 0.14);
+  --bar: #f4f5f9;
+  --chip-bg: #e9ebf7;
+  --chip-ink: #2b3990;
+  --ok-bg: #e3f2e9;
+  --ok-ink: #1f5c3f;
+  --warn-bg: #fdebd2;
+  --warn-ink: #7a3a00;
+  --bad-bg: #fbe7e3;
+  --bad-ink: #9c1f14;
+  --live-bg: #fff4f2;
+  --note-bg: #e9ebf7;
+  --note-ink: #141b3f;
+  --summary-from: #2b3990;
+  --summary-to: #2b3990;
+  --glow: rgb(43 57 144 / 0.12);
   --bar-h: 5.5rem;
-  --serif: var(--font-serif), "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --sans: var(--font-sans), "Instrument Sans", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Nirmala UI", Roboto, sans-serif;
+  --serif: var(--font-sans), "Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --sans: var(--font-sans), "Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Nirmala UI", Roboto, sans-serif;
 }
+html:not([data-elder="day"]) .elder-stage,
 html[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #09090f;
-  --surface: #14141f;
-  --surface-2: #1d1d2d;
-  --ink: #f5f0e8;
-  --ink-soft: #bcb7cd;
-  --line: #34344c;
-  --accent: #b9a8ff;
-  --on-accent: #0b0a16;
-  --accent-hover: #cfc3ff;
-  --accent-soft: #272248;
-  --accent-text: #cfc4ff;
-  --danger: #c0332b;
-  --alert: #a94a0a;
-  --bar: #09090f;
-  --chip-bg: #272248;
-  --chip-ink: #d8cfff;
-  --ok-bg: #123322;
-  --ok-ink: #8fe6b0;
+  --paper: #0f1535;
+  --surface: #1a2250;
+  --surface-2: #222c5e;
+  --ink: #f4f3fb;
+  --ink-soft: #b5bad8;
+  --line: #313c78;
+  --accent: #f2b13a;
+  --on-accent: #1a1203;
+  --accent-hover: #f7c25e;
+  --accent-soft: #222c5e;
+  --accent-text: #ffd7a0;
+  --lav: #3a4aa8;
+  --lav-2: #8f98d8;
+  --danger: #c63e27;
+  --alert: #9a4a00;
+  --bar: #0f1535;
+  --chip-bg: #2a3570;
+  --chip-ink: #e3e6ff;
+  --ok-bg: #12352b;
+  --ok-ink: #8fe3b8;
   --warn-bg: #3a2610;
   --warn-ink: #ffc98a;
   --bad-bg: #3d1517;
   --bad-ink: #ffb4ab;
   --live-bg: #2a1214;
-  --note-bg: #2a2110;
+  --note-bg: #2e2716;
   --note-ink: #ffdca0;
-  --summary-from: #1f1b3d;
-  --summary-to: #1f1b3d;
-  --glow: rgb(185 168 255 / 0.1);
+  --summary-from: #222c5e;
+  --summary-to: #222c5e;
+  --glow: rgb(242 177 58 / 0.12);
 }
 /* The few Tailwind palette classes still used in markup are remapped for dark, so nothing can be dark-on-dark. */
 html[data-theme="dark"] {
@@ -332,7 +338,7 @@ p {
     radial-gradient(circle at 30% 70%, #e3a6d8 0, transparent 55%),
     radial-gradient(circle at 60% 30%, var(--lav) 0, transparent 60%),
     var(--lav-2);
-  box-shadow: 0 30px 70px -20px rgb(142 118 214 / 0.55), inset 0 -18px 40px rgb(43 16 48 / 0.18);
+  box-shadow: 0 30px 70px -20px rgb(111 143 114 / 0.55), inset 0 -18px 40px rgb(22 52 38 / 0.18);
   animation: orb-breathe 6s ease-in-out infinite;
 }
 .orb-fallback::before,
@@ -341,12 +347,12 @@ p {
   position: absolute;
   inset: -14%;
   border-radius: 9999px;
-  border: 1.5px solid rgb(142 118 214 / 0.35);
+  border: 1.5px solid rgb(111 143 114 / 0.35);
   animation: orb-ring 6s ease-in-out infinite;
 }
 .orb-fallback::after {
   inset: -30%;
-  border-color: rgb(142 118 214 / 0.18);
+  border-color: rgb(111 143 114 / 0.18);
   animation-delay: 1.2s;
 }
 .orb[data-state="listening"] .orb-fallback {
@@ -430,7 +436,7 @@ p {
     height: min(844px, calc(100dvh - 3rem));
     min-height: 0;
     border-radius: 44px;
-    box-shadow: 0 40px 90px -30px rgb(43 16 48 / 0.45), 0 0 0 8px var(--ink);
+    box-shadow: 0 40px 90px -30px rgb(22 52 38 / 0.45), 0 0 0 8px var(--ink);
     overflow: hidden;
   }
   html[data-theme="dark"] .app,
@@ -505,7 +511,7 @@ p {
   color: var(--on-accent);
   font-size: 1.6rem;
   font-weight: 700;
-  box-shadow: 0 14px 30px -12px rgb(43 16 48 / 0.6);
+  box-shadow: 0 14px 30px -12px rgb(22 52 38 / 0.6);
 }
 .talk:hover:not(:disabled) {
   background: var(--accent-hover);
@@ -809,7 +815,7 @@ html[data-theme="dark"] .hero h1 span + span {
   text-align: center;
   border-radius: 42px;
   background: var(--surface);
-  box-shadow: 0 40px 80px -30px rgb(43 16 48 / 0.45), 0 0 0 8px var(--ink);
+  box-shadow: 0 40px 80px -30px rgb(22 52 38 / 0.45), 0 0 0 8px var(--ink);
 }
 .phone-greet {
   font-size: 1.5rem;
@@ -861,58 +867,6 @@ html[data-theme="dark"] .hero h1 span + span {
 .moment p {
   color: var(--ink-soft);
 }
-.judge {
-  display: grid;
-  max-width: 74rem;
-  margin: 0 auto;
-  gap: 1rem;
-  padding: 3rem 1.4rem;
-}
-.judge-box {
-  display: grid;
-  gap: 1.2rem;
-  border-radius: 28px;
-  background: var(--ink);
-  color: var(--paper);
-  padding: 2rem;
-}
-.judge-box h2 {
-  font-size: 2rem;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-}
-.judge-box a {
-  color: inherit;
-}
-.judge-box .btn-primary {
-  background: var(--lav);
-  color: #2b1030;
-}
-.judge-box .btn-primary:hover:not(:disabled) {
-  background: #e0d6f7;
-}
-.judge-box .btn-secondary {
-  background: transparent;
-  color: var(--paper);
-  box-shadow: inset 0 0 0 2px var(--paper);
-}
-.judge-box .btn-secondary:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.12);
-}
-.judge-box .muted {
-  color: var(--paper);
-  opacity: 0.88;
-}
-.pair-details {
-  max-width: 74rem;
-  margin: 0 auto;
-  padding: 0 1.4rem 1.5rem;
-}
-.pair-details > summary {
-  cursor: pointer;
-  min-height: 2.75rem;
-  font-weight: 700;
-}
 .fine {
   max-width: 74rem;
   margin: 0 auto;
@@ -929,11 +883,6 @@ html[data-theme="dark"] .hero h1 span + span {
   .moments {
     grid-template-columns: repeat(3, 1fr);
     gap: 2.4rem;
-  }
-  .judge-box {
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    padding: 2.6rem 3rem;
   }
 }
 
@@ -1011,9 +960,6 @@ html[data-theme="dark"] .hero h1 span + span {
   font-size: 0.97rem;
   color: var(--ink-soft);
 }
-.judge-box [role="alert"] {
-  color: #ffd2cc;
-}
 [hidden] {
   display: none !important;
 }
@@ -1061,6 +1007,14 @@ html[data-theme="dark"] .hero h1 span + span {
 .app-top .seg { flex-wrap: wrap; max-width: 100%; border-radius: 1.6rem; }
 /* With very large text the page scrolls, but the emergency row stays pinned to the bottom of the screen. */
 .emergency-bar { position: sticky; bottom: 0; z-index: 20; }
+/* Finale defect: with an alert status line open the bar grows and used to sit on top of the Talk button on a short phone.
+   Free the room (greeting, footnotes and the demo note step aside while an alert is on screen) and let only the status text scroll,
+   so the Call 112 and alert buttons are never clipped and never covered: the bar stays above the Talk row (z-index 20), not below it. */
+.alert-status-wrap { max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }
+.alert-status-wrap:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.app-fixed:has([data-testid="alert-status"]) .greet,
+.app-fixed:has([data-testid="alert-status"]) .rule-note,
+.app-fixed:has([data-testid="alert-status"]) .demo-note { display: none; }
 @media (max-width: 430px) {
   .app-top .seg button { padding: 0 0.55rem; font-size: 1rem; }
   .app-top .menu-btn { padding: 0 0.7rem; }
@@ -1134,7 +1088,7 @@ summary {
 .vstage { display: flex; pointer-events: none; min-width: 0; padding-inline: 0.25rem; }
 .vtile { margin: 0; display: grid; justify-items: center; gap: 2px; min-width: 56px; animation: vtile-in 0.35s ease both, vtile-float 5s ease-in-out 0.35s infinite; }
 .vtile[data-leaving="true"] { animation: vtile-out 0.3s ease both; }
-.vtile img { display: block; width: clamp(52px, 19vw, 84px); height: clamp(52px, 19vw, 84px); filter: drop-shadow(0 8px 10px rgb(43 16 48 / 0.18)); }
+.vtile img { display: block; width: clamp(52px, 19vw, 84px); height: clamp(52px, 19vw, 84px); filter: drop-shadow(0 8px 10px rgb(22 52 38 / 0.18)); }
 .vtile figcaption { font-size: 0.78rem; line-height: 1.2; font-weight: 600; opacity: 0.85; text-align: center; max-width: 6.2rem; overflow-wrap: normal; }
 .vfam { display: flex; }
 .vfam img { width: clamp(30px, 9vw, 42px); height: clamp(30px, 9vw, 42px); margin-left: -10px; }
@@ -1143,104 +1097,92 @@ summary {
 @keyframes vtile-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes vtile-out { from { opacity: 1; } to { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .vtile, .vtile[data-leaving="true"] { animation: none; } }
-html:not([data-theme="dark"]) .app[data-scene="welcome"] { background-image: linear-gradient(170deg, #e7dcfa 0%, #f3e6ee 55%, #fbeedd 100%); }
-html:not([data-theme="dark"]) .app[data-scene="name"] { background-image: linear-gradient(170deg, #fdf9f1 0%, #fbeee2 100%); }
-html:not([data-theme="dark"]) .app[data-scene="age"] { background-image: linear-gradient(170deg, #fbdcc6 0%, #fbe9dc 100%); }
-html:not([data-theme="dark"]) .app[data-scene="world"] { background-image: linear-gradient(170deg, #cfe3d0 0%, #e6f0e3 100%); }
-html:not([data-theme="dark"]) .app[data-scene="medicines"] { background-image: linear-gradient(170deg, #ddd0f7 0%, #ece4fa 100%); }
-html:not([data-theme="dark"]) .app[data-scene="family"] { background-image: linear-gradient(170deg, #f7e6a8 0%, #f9d9c4 100%); }
-html:not([data-theme="dark"]) .app[data-scene="privacy"] { background-image: linear-gradient(170deg, #fdf9f1 0%, #ece4fa 100%); }
-html:not([data-theme="dark"]) .app[data-scene="companion"] { background-image: linear-gradient(170deg, #e2d6f8 0%, #f8e9b8 100%); }
-html:not([data-theme="dark"]) .app[data-scene="day"] { background-image: linear-gradient(170deg, #fcf2dc 0%, #fdf8ee 100%); }
-html:not([data-theme="dark"]) .app[data-scene="listening"] { background-image: linear-gradient(170deg, #e9e1f7 0%, #f3eefb 100%); }
-html:not([data-theme="dark"]) .app[data-scene="help"] { background-image: linear-gradient(180deg, #f0a49d 0%, #fdf9f1 42%); }
-html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: linear-gradient(170deg, #cfe3d0 0%, #e9f1e5 100%); }
 
 /* ---------- /experience : three synchronized phones (presenter page) ---------- */
 :root{--xp-s:1}
-.xp{--xp-lav:#6b5fb5;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:14px 24px 12px;background:radial-gradient(1200px 500px at 50% -10%,#efe8fb 0,transparent 70%),#fbf5ea;color:#2b1030;font-family:var(--sans)}
+.xp{--xp-lav:#3f6b50;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:14px 24px 12px;background:radial-gradient(1200px 500px at 50% -10%,#e4ebdc 0,transparent 70%),#f8f5ee;color:#163426;font-family:var(--sans)}
 .xp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
 .xp-brand{display:flex;flex-direction:column;gap:2px}
 .xp-word{font:700 1.05rem var(--serif);letter-spacing:.01em}
-.xp-synth{font-size:.78rem;color:#5b4363}
+.xp-synth{font-size:.78rem;color:#526059}
 .xp-head{text-align:center}
 .xp-head h1{font:700 clamp(1.4rem,2.2vw,2rem) var(--serif);margin:0;line-height:1.1}
-.xp-head p{margin:2px 0 0;color:#5b4363;font-size:clamp(.85rem,1.1vw,1rem)}
+.xp-head p{margin:2px 0 0;color:#526059;font-size:clamp(.85rem,1.1vw,1rem)}
 .xp-controls{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.xp-controls button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #cdbdf2;background:#fffdf8;color:#2b1030;font:600 .85rem var(--sans);cursor:pointer}
-.xp-controls button:focus-visible,.xp-go:focus-visible{outline:3px solid #5b3fb0;outline-offset:2px}
+.xp-controls button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #c9d8bf;background:#ffffff;color:#163426;font:600 .85rem var(--sans);cursor:pointer}
+.xp-controls button:focus-visible,.xp-go:focus-visible{outline:3px solid #244a36;outline-offset:2px}
 .xp-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:0;min-height:0}
 .xp-phone-col{display:flex;flex-direction:column;align-items:center;gap:8px}
 .xp-phone{position:relative;flex:none}
-.xp-bezel{transform-origin:0 0;position:absolute;left:0;top:0;padding:9px;border-radius:44px;background:#1d1424;box-shadow:0 18px 40px -18px rgb(43 16 48/.45)}
-.xp-screen{border-radius:36px;overflow:hidden;background:#fbf5ea;position:relative}
-.xp-screen iframe{border:0;display:block;width:100%;height:100%;background:#fbf5ea}
+.xp-bezel{transform-origin:0 0;position:absolute;left:0;top:0;padding:9px;border-radius:44px;background:#1d1424;box-shadow:0 18px 40px -18px rgb(22 52 38/.45)}
+.xp-screen{border-radius:36px;overflow:hidden;background:#f8f5ee;position:relative}
+.xp-screen iframe{border:0;display:block;width:100%;height:100%;background:#f8f5ee}
 .xp-caption{display:flex;flex-direction:column;align-items:center;margin:0;font-size:.9rem}
-.xp-caption span{color:#5b4363;font-size:.78rem}
+.xp-caption span{color:#526059;font-size:.78rem}
 .xp-link{width:56px;flex:none;color:#b9a8ff;align-self:center;opacity:.5;margin-top:-40px}
-.xp-link[data-lit="true"]{color:#5b3fb0;opacity:1}
+.xp-link[data-lit="true"]{color:#244a36;opacity:1}
 .xp-start{flex:1;display:grid;place-items:center;text-align:center}
 .xp-start h2{font:700 1.6rem var(--serif);margin:0 0 8px}
-.xp-start p{max-width:46ch;margin:0 auto 18px;color:#5b4363}
-.xp-go{min-height:56px;padding:0 28px;border-radius:999px;border:0;background:#2b1030;color:#fbf5ea;font:700 1.05rem var(--sans);cursor:pointer}
+.xp-start p{max-width:46ch;margin:0 auto 18px;color:#526059}
+.xp-go{min-height:56px;padding:0 28px;border-radius:999px;border:0;background:#163426;color:#f8f5ee;font:700 1.05rem var(--sans);cursor:pointer}
 .xp-go:disabled,.xp-controls button:disabled{opacity:.6;cursor:progress}
-.xp-error{color:#b3261e;margin-top:10px}
+.xp-error{color:#ad3927;margin-top:10px}
 .xp-pair{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:0 auto 14px;max-width:760px}
-.xp-pair-card{flex:1 1 300px;background:#fffdf8;border:1px solid #e6dccb;border-radius:16px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:10px}
-.xp-pair-card h3{margin:0;font:700 1rem var(--sans);color:#5b4363}
-.xp-pair-card label{display:flex;flex-direction:column;gap:4px;font:600 .9rem var(--sans);color:#5b4363}
+.xp-pair-card{flex:1 1 300px;background:#ffffff;border:1px solid #dcddd3;border-radius:16px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:10px}
+.xp-pair-card h3{margin:0;font:700 1rem var(--sans);color:#526059}
+.xp-pair-card label{display:flex;flex-direction:column;gap:4px;font:600 .9rem var(--sans);color:#526059}
 .xp-pair-card input{min-height:44px;border:1px solid #cdbfa8;border-radius:10px;padding:0 12px;font:500 1.1rem var(--sans);background:#fff}
-.xp-code{margin:0;font:700 1.8rem var(--sans);letter-spacing:.1em;white-space:nowrap;color:#2b1030;text-align:center}
-.xp-ps{height:100%;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:40px 32px;background:#fbf5ea;color:#2b1030;font-family:var(--sans)}
+.xp-code{margin:0;font:700 1.8rem var(--sans);letter-spacing:.1em;white-space:nowrap;color:#163426;text-align:center}
+.xp-ps{height:100%;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:40px 32px;background:#f8f5ee;color:#163426;font-family:var(--sans)}
 .xp-ps-brand{font:700 1.1rem var(--sans);color:#7a6482}
 .xp-ps h2{margin:0;font:700 2.2rem/1.15 var(--sans)}
-.xp-ps p{margin:0;font:500 1.15rem/1.45 var(--sans);color:#5b4363}
-.xp-ps label{display:flex;flex-direction:column;gap:6px;font:600 1.05rem var(--sans);color:#5b4363}
-.xp-ps input{min-height:60px;border:1px solid #cdbfa8;border-radius:14px;padding:0 16px;font:600 1.5rem var(--sans);background:#fff;color:#2b1030}
-.xp-ps input:focus-visible{outline:3px solid #5b3fb0;outline-offset:2px}
+.xp-ps p{margin:0;font:500 1.15rem/1.45 var(--sans);color:#526059}
+.xp-ps label{display:flex;flex-direction:column;gap:6px;font:600 1.05rem var(--sans);color:#526059}
+.xp-ps input{min-height:60px;border:1px solid #cdbfa8;border-radius:14px;padding:0 16px;font:600 1.5rem var(--sans);background:#fff;color:#163426}
+.xp-ps input:focus-visible{outline:3px solid #244a36;outline-offset:2px}
 .xp-ps .xp-code{font-size:2.6rem;padding:18px 0;border:2px dashed #cdbfa8;border-radius:16px;background:#fff}
 .xp-ps .xp-ps-hint{text-align:center}
 .xp-quiet{background:none;border:0;color:#7a6482;text-decoration:underline;font:500 .9rem var(--sans);cursor:pointer;margin-top:4px}
 /* care panel */
-.xp-care{height:100%;overflow-y:auto;padding:22px 16px 14px;background:#fbf5ea;display:flex;flex-direction:column;gap:10px;font-size:.88rem}
+.xp-care{height:100%;overflow-y:auto;padding:22px 16px 14px;background:#f8f5ee;display:flex;flex-direction:column;gap:10px;font-size:.88rem}
 .xp-care header{display:flex;justify-content:space-between;align-items:flex-start}
 .xp-care h2{font:700 1.2rem var(--serif);margin:0}
-.xp-care header p{margin:0;color:#5b4363;font-size:.8rem}
+.xp-care header p{margin:0;color:#526059;font-size:.8rem}
 .xp-live{display:flex;align-items:center;gap:6px;font-size:.78rem;color:#1f5a3f;font-weight:600}
 .xp-live i{width:8px;height:8px;border-radius:50%;background:#2f7a49;animation:xp-blink 1.6s ease-in-out infinite}
-.xp-card{background:#fffdf8;border:1px solid #e6dccb;border-radius:16px;padding:10px 12px}
-.xp-card h3,.xp-stream h3{margin:0 0 6px;font:700 .78rem var(--sans);color:#5b4363}
+.xp-card{background:#ffffff;border:1px solid #dcddd3;border-radius:16px;padding:10px 12px}
+.xp-card h3,.xp-stream h3{margin:0 0 6px;font:700 .78rem var(--sans);color:#526059}
 .xp-row{display:grid;grid-template-columns:70px 1fr 18px;align-items:center;gap:6px;padding:3px 0}
-.xp-row span{color:#5b4363}
+.xp-row span{color:#526059}
 .xp-row b[data-empty="true"]{color:#8a7f90;font-weight:500;font-style:italic}
 .xp-row i{color:#2f7a49;font-style:normal;font-weight:700}
 .xp-chips{display:flex;flex-wrap:wrap;gap:6px}
-.xp-chips span{background:#efe8fb;color:#3c2a7a;border-radius:999px;padding:3px 10px;font-size:.8rem}
-.xp-empty{margin:0;color:#6e6376;font-size:.82rem}
+.xp-chips span{background:#e4ebdc;color:#244a36;border-radius:999px;padding:3px 10px;font-size:.8rem}
+.xp-empty{margin:0;color:#5c6a61;font-size:.82rem}
 .xp-med{margin:2px 0;display:flex;flex-direction:column}
 .xp-med em{font-style:normal;font-size:.78rem;color:#7a3400}
 .xp-med[data-state="verified"] em{color:#1f5a3f}
-.xp-sharing{border-radius:12px;padding:8px 12px;background:#efe8fb;color:#3c2a7a;font-weight:600;font-size:.82rem}
+.xp-sharing{border-radius:12px;padding:8px 12px;background:#e4ebdc;color:#244a36;font-weight:600;font-size:.82rem}
 .xp-sharing[data-on="true"]{background:#e4f1e8;color:#1f5a3f}
 .xp-stream{flex:1;min-height:90px;overflow:hidden}
 .xp-stream ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .xp-stream li{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;animation:xp-in .35s ease-out}
-.xp-stream li i{width:8px;height:8px;border-radius:50%;background:var(--c,#6b5fb5);margin-top:5px;flex:none}
-.xp-note{flex:none;margin:0;color:#6e6376;font-size:.74rem}
+.xp-stream li i{width:8px;height:8px;border-radius:50%;background:var(--c,#3f6b50);margin-top:5px;flex:none}
+.xp-note{flex:none;margin:0;color:#5c6a61;font-size:.74rem}
 /* timeline */
 .xp-loop ol{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:clamp(8px,2.2vw,40px)}
 .xp-loop li{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;opacity:.5;position:relative}
 .xp-loop li[data-lit="true"]{opacity:1}
-.xp-node{grid-row:1/3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid #cdbdf2;font-weight:700;font-size:.82rem;background:#fffdf8}
-.xp-loop li[data-lit="true"] .xp-node{background:#2b1030;color:#fbf5ea;border-color:#2b1030}
+.xp-node{grid-row:1/3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid #c9d8bf;font-weight:700;font-size:.82rem;background:#ffffff}
+.xp-loop li[data-lit="true"] .xp-node{background:#163426;color:#f8f5ee;border-color:#163426}
 .xp-node[data-flash="true"]{animation:xp-flash .8s ease-out}
 .xp-loop b{font-size:.88rem}
-.xp-loop small{color:#5b4363;font-size:.72rem}
-.xp-loop em{position:absolute;top:-8px;right:-10px;font-style:normal;font-size:.68rem;background:#cdbdf2;color:#2b1030;border-radius:999px;padding:0 6px}
-.xp-loop>p{text-align:center;margin:6px 0 0;font-size:.72rem;color:#6e6376}
+.xp-loop small{color:#526059;font-size:.72rem}
+.xp-loop em{position:absolute;top:-8px;right:-10px;font-style:normal;font-size:.68rem;background:#c9d8bf;color:#163426;border-radius:999px;padding:0 6px}
+.xp-loop>p{text-align:center;margin:6px 0 0;font-size:.72rem;color:#5c6a61}
 .xp[data-clean="true"] .xp-controls{display:none}
 @keyframes xp-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes xp-flash{0%{box-shadow:0 0 0 0 rgb(91 63 176/.55)}100%{box-shadow:0 0 0 14px rgb(91 63 176/0)}}
+@keyframes xp-flash{0%{box-shadow:0 0 0 0 rgb(36 74 54/.55)}100%{box-shadow:0 0 0 14px rgb(36 74 54/0)}}
 @keyframes xp-blink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.xp *{animation:none!important}}
 @media (max-width:900px){.xp-top{grid-template-columns:1fr}.xp-stage{flex-direction:column;align-items:center;overflow:auto}.xp-link{display:none}.xp-loop small{display:none}}
@@ -1306,7 +1248,7 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 @media (max-height: 640px) { .center:has([data-testid="reply"]) .orb-stage { width: max(5.5rem, min(40vw, 20dvh, 8rem)); } }
 .orb-row { display: flex; justify-content: center; }
 
-/* ---- Final demonstration: elder name and age reveal, Care Intelligence ledger, caregiver cards. Bricolage Grotesque (--serif) + Instrument Sans (--sans). ---- */
+/* ---- Final demonstration: elder name and age reveal, Care Intelligence ledger, caregiver cards. Atkinson Hyperlegible Next (--serif and --sans). ---- */
 .persona{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 6px;text-align:center}
 .persona-name{font:800 clamp(2rem,9vw,2.8rem)/1 var(--serif);letter-spacing:-.02em;color:var(--ink);display:inline-block}
 .persona-name>span{display:inline-block;opacity:0;transform:translateY(.5em);animation:persona-rise .55s cubic-bezier(.2,.8,.2,1) forwards}
@@ -1315,7 +1257,7 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 @keyframes persona-rise{to{opacity:1;transform:none}}
 @keyframes persona-fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-.ci{--f1:#efe8fb;--f2:#fbf5ea;height:100%;overflow:hidden;padding:22px 18px 12px;display:flex;flex-direction:column;gap:12px;font-family:var(--sans);color:#2b1030;background:linear-gradient(180deg,var(--f1) 0%,var(--f2) 46%);transition:--f1 .6s}
+.ci{--f1:#e4ebdc;--f2:#f8f5ee;height:100%;overflow:hidden;padding:22px 18px 12px;display:flex;flex-direction:column;gap:12px;font-family:var(--sans);color:#163426;background:linear-gradient(180deg,var(--f1) 0%,var(--f2) 46%);transition:--f1 .6s}
 .ci[data-tone="listen"],.ci[data-tone="understand"]{--f1:#e4dcfb}
 .ci[data-tone="confirm"]{--f1:#fbe3b8}
 .ci[data-tone="record"]{--f1:#cfeadb}
@@ -1323,40 +1265,40 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .ci[data-tone="alert"]{--f1:#f6bfb8}
 .ci-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .ci-head h2{font:800 1.35rem/1.1 var(--serif);margin:0;letter-spacing:-.01em}
-.ci-head p{margin:3px 0 0;font-size:.78rem;color:#5b4363}
+.ci-head p{margin:3px 0 0;font-size:.78rem;color:#526059}
 .ci-now{min-height:72px;display:flex;align-items:center}
 .ci-now p{margin:0;font:800 1.7rem/1.08 var(--serif);letter-spacing:-.02em;animation:ci-in .55s cubic-bezier(.2,.8,.2,1)}
 .ci-now p[data-empty="true"]{font-weight:600;font-size:1.3rem;color:#7d6f86}
 .ci-ledger{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
-.ci-line{display:grid;grid-template-columns:22px 1fr;gap:10px;padding-top:9px;border-top:1px solid rgb(43 16 48/.14)}
+.ci-line{display:grid;grid-template-columns:22px 1fr;gap:10px;padding-top:9px;border-top:1px solid rgb(22 52 38/.14)}
 .ci-n{font:700 .74rem var(--sans);color:#7d6f86;padding-top:3px}
-.ci-line small{display:block;font:600 .72rem var(--sans);color:#5b4363;letter-spacing:.01em}
+.ci-line small{display:block;font:600 .72rem var(--sans);color:#526059;letter-spacing:.01em}
 .ci-val{display:block;font:700 1.08rem/1.2 var(--serif);animation:ci-in .55s cubic-bezier(.2,.8,.2,1)}
 .ci-val[data-empty="true"]{font:italic 400 .95rem var(--sans);color:#8a7f90;animation:none}
-.ci-line em{display:block;font:400 .76rem var(--sans);color:#5b4363;font-style:normal;animation:ci-in .7s .15s both}
-.ci-line[data-filled="true"] .ci-n{color:#2b1030}
+.ci-line em{display:block;font:400 .76rem var(--sans);color:#526059;font-style:normal;animation:ci-in .7s .15s both}
+.ci-line[data-filled="true"] .ci-n{color:#163426}
 .ci-meds{margin:0;font:600 .82rem var(--sans);color:#1f5a3f}
-.ci-meds span{font-weight:400;color:#5b4363}
+.ci-meds span{font-weight:400;color:#526059}
 .ci-stream ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
-.ci-stream li{display:flex;gap:8px;align-items:baseline;font-size:.78rem;color:#4a3652;animation:ci-in .4s ease-out}
-.ci-stream li i{width:6px;height:6px;border-radius:50%;background:#6b5fb5;flex:none;transform:translateY(-1px)}
-.ci-stream li[data-tone="ok"] i{background:#2f7a49}.ci-stream li[data-tone="wait"] i{background:#a87000}.ci-stream li[data-tone="alert"] i{background:#b3261e}
+.ci-stream li{display:flex;gap:8px;align-items:baseline;font-size:.78rem;color:#33473b;animation:ci-in .4s ease-out}
+.ci-stream li i{width:6px;height:6px;border-radius:50%;background:#3f6b50;flex:none;transform:translateY(-1px)}
+.ci-stream li[data-tone="ok"] i{background:#2f7a49}.ci-stream li[data-tone="wait"] i{background:#a87000}.ci-stream li[data-tone="alert"] i{background:#ad3927}
 @keyframes ci-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.persona-name>span,.persona-age,.ci *{animation:none!important;opacity:1;transform:none}}
 
 /* Caregiver: medicine verification card, day at a glance, slots, alerts. */
-.vc-card{border-radius:28px;padding:20px;background:linear-gradient(170deg,#fde6bd 0%,#fffdf8 62%);border:1px solid #efd3a0;box-shadow:0 22px 40px -28px rgb(122 52 0/.5)}
+.vc-card{border-radius:28px;padding:20px;background:linear-gradient(170deg,#fde6bd 0%,#ffffff 62%);border:1px solid #efd3a0;box-shadow:0 22px 40px -28px rgb(122 52 0/.5)}
 .vc-kicker{margin:0;font:700 .8rem var(--sans);color:#7a3400}
 .vc-med{margin:0;font:800 2.1rem/1.05 var(--serif);letter-spacing:-.02em;color:var(--ink)}
 .vc-heard{margin:0;font-size:.95rem;color:var(--ink-soft)}
 .vc-card .btn-primary{min-height:56px;font-size:1.05rem}
 [data-testid="summary"] .sentence{font:600 1.15rem/1.4 var(--serif);margin:0 0 6px;color:var(--ink)}
 [data-testid^="slot-"]{border-radius:20px!important;padding:14px 16px!important}
-[data-testid^="slot-"][data-state="reported_taken"]{background:linear-gradient(170deg,#cfeadb,#fffdf8 80%)!important}
-[data-testid^="slot-"][data-state="reported_not_taken"]{background:linear-gradient(170deg,#fde6bd,#fffdf8 80%)!important}
+[data-testid^="slot-"][data-state="reported_taken"]{background:linear-gradient(170deg,#cfeadb,#ffffff 80%)!important}
+[data-testid^="slot-"][data-state="reported_not_taken"]{background:linear-gradient(170deg,#fde6bd,#ffffff 80%)!important}
 [data-testid="alert"]{border-radius:28px!important;animation:ci-in .5s ease-out}
-[data-testid="alert"][data-state="open"]{background:linear-gradient(170deg,#f6bfb8,#fffdf8 70%)!important}
-[data-testid="alert"][data-state="acknowledged"]{background:linear-gradient(170deg,#cfeadb,#fffdf8 70%)!important;border-color:#8fcfa8!important}
+[data-testid="alert"][data-state="open"]{background:linear-gradient(170deg,#f6bfb8,#ffffff 70%)!important}
+[data-testid="alert"][data-state="acknowledged"]{background:linear-gradient(170deg,#cfeadb,#ffffff 70%)!important;border-color:#8fcfa8!important}
 [data-testid="alert-title"]{font-family:var(--serif);font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
 [data-testid="ack"]{min-height:60px;font-size:1.1rem}
 [data-testid="wellness-list"] li p{font-family:var(--serif)}
@@ -1376,7 +1318,7 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 
 /* Presenter camera: the bottom-right corner of /experience is kept empty (the loop strip stops short of it). The dashed guide shows only while controls are visible. */
 .xp-loop{padding-right:260px}
-.xp::after{content:"Presenter camera";position:fixed;right:16px;bottom:14px;width:232px;height:130px;border:1.5px dashed rgb(43 16 48/.3);border-radius:14px;display:grid;place-items:end center;padding-bottom:6px;font:600 .72rem var(--sans);color:rgb(43 16 48/.45);pointer-events:none}
+.xp::after{content:"Presenter camera";position:fixed;right:16px;bottom:14px;width:232px;height:130px;border:1.5px dashed rgb(22 52 38/.3);border-radius:14px;display:grid;place-items:end center;padding-bottom:6px;font:600 .72rem var(--sans);color:rgb(22 52 38/.45);pointer-events:none}
 .xp[data-clean="true"]::after{display:none}
 @media (max-width:900px){.xp-loop{padding-right:0}.xp::after{display:none}}
 
@@ -1386,7 +1328,7 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 [data-stage="1"] .st-short,.app[data-stage="1"] .st-short{display:inline}
 .app[data-stage="1"] .greet-sub,.app[data-stage="1"] .rule-note,.app[data-stage="1"] .demo-note{display:none}
 .page-wide[data-stage="1"] [data-testid="dashboard-note"],.page-wide[data-stage="1"] [data-testid="download-report"],.page-wide[data-stage="1"] [data-testid="assistant-note"],.page-wide[data-stage="1"] [data-testid="reminder-disclosure"],.page-wide[data-stage="1"] [data-testid="phone-details"],.page-wide[data-stage="1"] [aria-label="Choose a day"],.page-wide[data-stage="1"] [data-testid="last-conversation"],.page-wide[data-stage="1"] [data-testid="alerts-panel"]:has([data-testid="no-alerts"]){display:none}
-.page-wide[data-stage="1"] [data-testid="consent-pending"]{border:0;background:linear-gradient(170deg,#efe8fb,#fff7e8);border-radius:28px;padding:34px 24px;font:500 1.15rem/1.4 var(--serif);text-align:left}
+.page-wide[data-stage="1"] [data-testid="consent-pending"]{border:0;background:linear-gradient(170deg,#e4ebdc,#fff7e8);border-radius:28px;padding:34px 24px;font:500 1.15rem/1.4 var(--serif);text-align:left}
 .page-wide[data-stage="1"] [data-testid="consent-pending"] b{display:block;font:800 1.7rem/1.1 var(--serif);margin-bottom:8px;letter-spacing:-.02em}
 .page-wide[data-stage="1"] .group-title{font:700 .8rem var(--sans);text-transform:none;letter-spacing:.02em}
 .page-wide[data-stage="1"] .page-title{font:800 2.4rem/1 var(--serif);letter-spacing:-.025em}
@@ -1403,13 +1345,13 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .xp-head h1{font-size:clamp(1.5rem,2.4vw,2.3rem);letter-spacing:-.02em}
 .xp-head p{font-size:clamp(.9rem,1.15vw,1.1rem)}
 .xp-top{min-height:0}
-.ci{--f1:#5a2d72;background:radial-gradient(120% 55% at 50% 0%,var(--f1) 0%,transparent 70%),linear-gradient(180deg,#2c1238 0%,#1d0b27 100%);color:#fbf5ea;padding:22px 20px 12px}
+.ci{--f1:#5a2d72;background:radial-gradient(120% 55% at 50% 0%,var(--f1) 0%,transparent 70%),linear-gradient(180deg,#2c1238 0%,#1d0b27 100%);color:#f8f5ee;padding:22px 20px 12px}
 .ci[data-tone="listen"],.ci[data-tone="understand"]{--f1:#5b3a9b}
 .ci[data-tone="confirm"]{--f1:#8a5a1f}
 .ci[data-tone="record"]{--f1:#2e7a5a}
 .ci[data-tone="connect"]{--f1:#2f5d9a}
 .ci[data-tone="alert"]{--f1:#a8342c}
-.ci-head p,.ci-line small,.ci-line em,.xp-note,.ci-stream li{color:#cdbdf2}
+.ci-head p,.ci-line small,.ci-line em,.xp-note,.ci-stream li{color:#c9d8bf}
 .ci .xp-live{color:#bdeccf}
 .ci-now p{color:#fffaf0;font-size:1.85rem}
 .ci-now p[data-empty="true"]{color:#a893c4}
@@ -1418,7 +1360,7 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .ci-line[data-filled="true"] .ci-n{color:#fffaf0}
 .ci-line[data-filled="false"]{opacity:.42}
 .ci-val{color:#fffaf0}
-.ci-meds{color:#bdeccf}.ci-meds span{color:#cdbdf2}
+.ci-meds{color:#bdeccf}.ci-meds span{color:#c9d8bf}
 .ci-ledger{gap:7px}
 .xp-stage{margin-right:230px}
 @media (max-width:900px){.xp-stage{margin-right:0}}
@@ -1436,10 +1378,10 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .xp-link{flex:1 1 0;max-width:120px;width:auto;margin-top:-30px}
 .xp-head h1{font-family:var(--serif);font-size:clamp(2.1rem,3.7vw,4.2rem);line-height:1;letter-spacing:-.025em;margin:0}
 .xp-head p{font-size:clamp(.85rem,1.05vw,1.1rem);margin:6px 0 0}
-.xp{background:radial-gradient(120% 80% at 50% 0%,var(--xp-a,#efe6fb) 0%,transparent 60%),radial-gradient(90% 70% at 100% 100%,var(--xp-b,#fbe5d3) 0%,transparent 55%),#fbf5ea;transition:--xp-a .8s}
+.xp{background:radial-gradient(120% 80% at 50% 0%,var(--xp-a,#e4ebdc) 0%,transparent 60%),radial-gradient(90% 70% at 100% 100%,var(--xp-b,#fbe5d3) 0%,transparent 55%),#f8f5ee;transition:--xp-a .8s}
 .xp[data-field="understand"]{--xp-a:#e6dcfa;--xp-b:#f6e6cf}
 .xp[data-field="confirm"]{--xp-a:#f7ecc2;--xp-b:#f7e0d2}
-.xp[data-field="record"]{--xp-a:#d9e8d3;--xp-b:#efe6fb}
+.xp[data-field="record"]{--xp-a:#d9e8d3;--xp-b:#e4ebdc}
 .xp[data-field="connect"]{--xp-a:#d9e8d3;--xp-b:#f9dccb}
 .xp[data-field="alert"]{--xp-a:#f6c9c2;--xp-b:#fbe9dc}
 /* The elder's captions get the space they need: nothing in the stage view scrolls or is cut. */
@@ -1469,14 +1411,14 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 .app[data-stage="1"] .talkwrap{position:relative;z-index:1;background:inherit}
 
 /* Locked language label (recording view): one quiet pill in the elder's own script. */
-.seg-locked{display:inline-flex;align-items:center;padding:.45rem 1rem;border-radius:999px;background:var(--ink);color:var(--paper,#fbf5ea);font-weight:700;font-size:1rem}
+.seg-locked{display:inline-flex;align-items:center;padding:.45rem 1rem;border-radius:999px;background:var(--ink);color:var(--paper,#f8f5ee);font-weight:700;font-size:1rem}
 
 /* Recording view, after consent: the family can add a medicine on the spot; numbers, settings and long explanations stay out of frame. */
 [data-testid="complete-panel"][data-stage="1"] > .muted,
 [data-testid="complete-panel"][data-stage="1"] > form:nth-of-type(2){display:none}
 [data-testid="complete-panel"][data-stage="1"] > h2{font:700 1.15rem/1.2 var(--serif)}
 [data-testid="complete-panel"][data-stage="1"] > form{background:#eef3e8;border-color:#c9d8bf;gap:.55rem;padding:.9rem}
-.ci-x{font-weight:700;color:#cdbdf2}
+.ci-x{font-weight:700;color:#c9d8bf}
 /* One medicine task at a time in frame: while the elder's heard medicine is waiting to be checked, that card is the add-medicine path. */
 .page-wide:has([data-testid="med-draft"]) [data-testid="complete-panel"][data-stage="1"]{display:none}
 
@@ -1507,3 +1449,180 @@ html:not([data-theme="dark"]) .app[data-scene="connected"] { background-image: l
 /* the voice line stays under the orb on the stage, even while a reply is shown */
 .app[data-stage="1"] .center:has([data-testid="reply"]) .wavebars{display:flex;height:2.2rem;gap:5px}
 .app[data-stage="1"] .wavebars span{width:6px}
+
+/* ---- Finale U1 (6 Dec 2026): the elder centre panel never squeezes, clips or hides its own content -------------------------
+   Measured before this block: at 360–412 px phone sizes the 112 guidance was cut off or squeezed to a few pixels, and the
+   microphone and provider error boxes sat behind the Talk button. Rules here apply to the elder app, not to the /experience
+   stage frames (data-stage="1"), which keep their own tuned layout. */
+.app:not([data-stage="1"]) .center > * { flex-shrink: 0; }
+/* One scrolling area only (the panel itself); the reply no longer scrolls inside a box of its own. */
+.app:not([data-stage="1"]) .center .exchange { max-height: none; overflow: visible; }
+.app:not([data-stage="1"]) .center:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 1rem; }
+/* The orb is sized from the panel's real height (cqh), so it gives way when the typing sheet is open or text is large. */
+.app:not([data-stage="1"]) .orb-stage { width: max(5rem, min(66vw, 38cqh, 18rem)); }
+.app:not([data-stage="1"]) .center:has([data-testid="reply"]) .orb-stage { width: max(4rem, min(50vw, 22cqh, 12rem)); }
+.app:not([data-stage="1"]) .center:has([data-testid="reply"][data-len="l"]) .orb-stage,
+.app:not([data-stage="1"]) .center:has([data-testid="fixed-guidance"]) .orb-stage,
+.app:not([data-stage="1"]) .center:has([data-testid="voice-error"]) .orb-stage { width: max(3.25rem, min(30vw, 12cqh, 6.5rem)); }
+.app:not([data-stage="1"]) .center:has([data-testid="voice-error"]) .wavebars { display: none; }
+/* Long replies (the fixed 112 guidance is about 230 characters) use a calmer size so the whole message fits on one screen. */
+.app:not([data-stage="1"]) .center:has([data-testid="reply"]) .exchange [data-testid="reply"][data-len="l"] { font-size: clamp(1.1rem, 4.4vw, 1.3rem); line-height: 1.38; }
+/* Fixed safety guidance is always labelled on screen (the other exchange labels stay hidden once a reply shows). */
+.app:not([data-stage="1"]) .center .exchange [data-testid="fixed-guidance"] { display: inline-block; margin: 0 0 0.5rem; padding: 0.25rem 0.85rem; border-radius: 999px; background: var(--bad-bg); color: var(--bad-ink); font-weight: 700; font-size: 1rem; line-height: 1.35; }
+/* A problem message takes the greeting's room. */
+.app-fixed:not([data-stage="1"]):has([data-testid="voice-error"]) .greet { display: none; }
+.app:not([data-stage="1"]) .alert-box { font-size: 1.05rem; }
+/* When the panel is short, the explanatory note and the long hint step aside before anything important does. */
+@container (max-height: 560px) {
+  .app:not([data-stage="1"]) .rule-note { display: none; }
+}
+@container (max-height: 400px) {
+  .app:not([data-stage="1"]) .st-long { display: none; }
+  .app:not([data-stage="1"]) .st-short { display: inline; }
+}
+/* Telugu and Hindi replies use the bundled Noto faces (the headline face is Latin-only; the fallback broke Telugu shaping). */
+.app:not([data-stage="1"]) .center:has([data-testid="reply"]) .exchange [data-testid="reply"]:lang(te) { font-family: var(--font-telugu), "Noto Sans Telugu", "Nirmala UI", sans-serif; font-weight: 650; letter-spacing: 0; line-height: 1.5; }
+.app:not([data-stage="1"]) .center:has([data-testid="reply"]) .exchange [data-testid="reply"]:lang(hi) { font-family: var(--font-devanagari), "Noto Sans Devanagari", "Nirmala UI", sans-serif; font-weight: 650; letter-spacing: 0; line-height: 1.5; }
+.app:not([data-stage="1"]) .center:has([data-testid="reply"]) .exchange [data-testid="reply"][data-len="l"]:lang(te),
+.app:not([data-stage="1"]) .center:has([data-testid="reply"]) .exchange [data-testid="reply"][data-len="l"]:lang(hi) { font-size: clamp(1.05rem, 4.2vw, 1.2rem); line-height: 1.5; }
+/* Large text or a short phone (set by the voice panel when its content does not fit): the greeting line gives way first. */
+.app-fixed[data-tight]:not([data-stage="1"]) .greet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; } /* visually hidden, still the page heading for screen readers */
+
+/* ---- Finale U2: the SOS confirmation's "Yes, send it" is the filled red action; "No" (which keeps the default focus) stays quiet. ---- */
+.sos-btn.sos-yes {
+  background: var(--danger);
+  color: var(--on-strong);
+  box-shadow: none;
+}
+.sos-btn.sos-yes:hover {
+  background: var(--danger);
+  filter: brightness(1.08);
+}
+
+/* ---- Finale U3: caregiver order, folded forms; /experience readable on a projector (1280×720 and 1920×1080) ---- */
+.complete-details > summary{list-style:none;display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:2px solid var(--line);border-radius:18px;background:var(--surface,transparent)}
+.complete-details > summary::-webkit-details-marker{display:none}
+.complete-details > summary h2::after{content:" ▸";color:var(--ink-soft)}
+.complete-details[open] > summary h2::after{content:" ▾"}
+.complete-details > summary:focus-visible{outline:3px solid var(--focus,#244a36);outline-offset:2px}
+/* Presenter camera corner: outlined only when "Camera space" is on, never as an empty box on the projector. */
+.xp:not([data-cam="true"])::after{display:none}
+/* Care Intelligence: every line readable from the back of a room; inactive lines dimmed, not faded out. */
+.ci-head p{font-size:.95rem}
+.ci-n{font-size:.9rem}
+.ci-ledger{gap:4px;flex:none}
+.ci-line{padding-top:4px}
+.ci-line small{font-size:.95rem;line-height:1.15}
+.ci-val{font-size:1.1rem;line-height:1.15}
+.ci-line em{font-size:.8rem;line-height:1.2}
+/* With every ledger line filled, the event stream (not the ledger) gives up height, so nothing in the ledger is cut. */
+.ci-stream{flex:1 1 0;min-height:0;overflow:hidden}
+.ci-line[data-filled="false"]{opacity:.72}
+.ci-meds{font-size:.95rem}
+.ci-stream li{font-size:.92rem}
+.ci .xp-live{font-size:.9rem}
+.xp-note{font-size:.88rem}
+@media (min-width:901px){
+  .xp-loop li{opacity:.66}
+  .xp-loop b{font-size:1.1rem}
+  .xp-loop small{font-size:.9rem;color:#33473b}
+  .xp-loop>p{font-size:.9rem;color:#33473b}
+}
+.xp-synth{font-size:.9rem}
+.xp-caption{font-size:1rem}
+.ci-now p[data-empty="true"]{color:#d4c6f3}
+/* A shown error replaces the "just speak" hint, which would contradict it (for example with the microphone blocked). */
+.app:not([data-stage="1"]) .center:has([data-testid="voice-error"]) #voice-status{display:none}
+/* Caregiver's own screen: the quiet alerts line stays with the day's status, above the folded-away forms. */
+.page-wide:not([data-stage="1"])>div>section[data-testid="complete-panel"]{order:6}
+.app-fixed[data-tight]:not([data-stage="1"]) .alert-box{padding-top:.7rem;padding-bottom:.7rem}
+
+/* ---- Finale mobile pass ------------------------------------------------------------------------------------------- */
+input[type="checkbox"] { width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--accent); }
+label:has(> input[type="checkbox"]) { min-height: 2.75rem; }
+.manual-link { align-self: center; flex: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 0 1.1rem; font-weight: 600; text-decoration: none; }
+.jump { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.8rem; }
+.jump a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 0.65rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+[id="alerts-heading"], [id="family-day"], [id="complete-heading"], [id="pair-heading"] { scroll-margin-top: 0.75rem; }
+.complete-details summary { min-height: 44px; }
+.xp { overflow-x: clip; }
+@media (max-width: 600px) {
+  .demo-strip { font-size: 0.72rem; line-height: 1.35; }
+  .land-head { padding: 0.7rem 1.1rem; }
+  .land-head .btn-secondary, .phone-wrap { display: none; } /* the hero button below says the same; the drawing only adds scrolling */
+  .hero { gap: 1rem; padding: 0.5rem 1.1rem 1.75rem; }
+  .cta { flex-direction: column; gap: 0.6rem; }
+  .day-in { gap: 1.25rem; padding: 1.75rem 1.1rem; }
+  .moments { gap: 1.1rem; }
+  .page-wide { padding-top: 0.75rem; }
+  .page-wide .page-title { font-size: 1.75rem; overflow-wrap: anywhere; }
+  .fine a { display: inline-block; padding: 0.6rem 0.1rem; }
+}
+@media (max-width: 900px) {
+  .xp { padding-inline: 12px; }
+  .xp-controls { justify-content: center; }
+  .xp-controls button { min-height: 44px; }
+  /* These sit inside a phone drawn at about 0.68 to 0.8 size, so they are made taller to stay about 44px on screen. */
+  .xp-ps input, .xp-ps .xp-go, .xp-ps .xp-quiet, .xp-pair-card .xp-go { min-height: 68px; }
+}
+
+/* ---- Final polish ------------------------------------------------------------------------------------------------- */
+/* A still halo gives the pale orb an edge on ivory; unavailable reads as muted, not as missing. */
+.orb-stage::before { content: ""; position: absolute; inset: 4%; border-radius: 9999px; background: radial-gradient(circle, rgb(111 143 114 / 0.5) 38%, rgb(111 143 114 / 0.22) 56%, transparent 72%); pointer-events: none; }
+.orb-stage[data-disabled="true"] { filter: grayscale(0.35); opacity: 0.85; }
+/* A shorter emergency row; both targets stay well above 44px. */
+.emergency-bar { padding-top: 0.5rem; padding-bottom: calc(0.35rem + env(safe-area-inset-bottom)); }
+.emergency-bar .sos-btn, .emergency-bar .call-btn { min-height: 3.25rem; font-size: 1rem; }
+.emergency-bar [data-testid="alert-close"] { min-height: 2.75rem; padding-block: 0.35rem; }
+.cta .quiet-link { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; }
+@media (max-width: 430px) {
+  .jump { flex-wrap: nowrap; justify-content: space-between; gap: 0.25rem; }
+  .jump a { padding: 0 0.5rem; font-size: 0.85rem; }
+}
+/* On a phone the demo screens are the page itself: no drawn handset, no scaling, no presenter controls unless asked for. */
+@media (max-width: 900px) {
+  .xp:not([data-presenter="true"]) .xp-controls { display: none; }
+  .xp-phone-col { width: 100%; }
+  .xp-phone { width: 100% !important; height: auto !important; }
+  .xp-bezel { position: static; width: 100% !important; height: auto !important; transform: none !important; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  .xp-screen { width: 100% !important; height: auto !important; border-radius: 18px; border: 1px solid #dcddd3; }
+  .xp-screen iframe { width: 100%; height: 800px; } /* PHONE_H: the height the embedded screens are laid out for */
+  .xp-ps { padding: 22px 18px; gap: 14px; }
+  .xp-ps h2 { font-size: 1.6rem; }
+  .xp-ps input, .xp-ps .xp-go, .xp-ps .xp-quiet { min-height: 52px; }
+}
+
+/* ---- Finale pass (2026-12-11): caregiver sections become calm cards with one clear summary. Layout only: no content,
+   data or behaviour changes. The three-phone stage view (data-stage="1") keeps its own layout. ---- */
+.page-wide:not([data-stage="1"]) :is([data-testid="alerts-panel"], section[aria-labelledby="summary-heading"], [data-testid="dashboard"] .cg-cols > *, .page-wide > div > .cg-cols > div) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 2px rgb(22 52 38 / 0.04), 0 10px 28px -20px rgb(22 52 38 / 0.22);
+}
+.page-wide:not([data-stage="1"]) [data-testid="dashboard"] section[aria-labelledby="summary-heading"][aria-labelledby] {
+  background: var(--accent-soft);
+  border-color: transparent;
+  padding: 24px 28px;
+}
+.page-wide:not([data-stage="1"]) [data-testid="summary"] .sentence { font-size: clamp(1.25rem, 3.6vw, 1.6rem); max-width: 40ch; }
+.page-wide:not([data-stage="1"]) .cg-cols { gap: 1.5rem; align-items: start; }
+.page-wide:not([data-stage="1"]) :is([data-testid="dashboard"], [data-testid="alerts-panel"]) p { max-width: 72ch; }
+.page-wide:not([data-stage="1"]) .group-title { letter-spacing: 0.01em; }
+/* Choices read as large selectable rows in the app's own colour, never the browser's default blue. */
+input[type="radio"] { accent-color: var(--accent); }
+fieldset > label:has(> input[type="radio"]) { padding: 6px 12px; margin-inline: -12px; border-radius: 14px; border: 1.5px solid transparent; }
+fieldset > label:has(> input[type="radio"]:checked) { background: var(--accent-soft); border-color: var(--line); font-weight: 600; }
+fieldset > label:has(> input[type="radio"]:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Responsive fixes (no visual change at normal widths): narrow phones and 200% text. */
+main [aria-label="Choose a day"].seg { flex-wrap: wrap; max-width: 100%; border-radius: 1.6rem; }
+main [aria-label="Choose a day"].seg button { white-space: nowrap; padding: 0 0.7rem; }
+@media (max-width: 359px) { main [aria-label="Choose a day"].seg button { padding: 0 0.5rem; font-size: 0.95rem; } }
+
+/* 200% text: long words and button rows wrap instead of widening the page. */
+[data-testid="memory-forget"] { max-width: 100%; white-space: normal; }
+h1, h2 { overflow-wrap: anywhere; }
+.chip { max-width: 100%; white-space: normal; }
+a { overflow-wrap: anywhere; }

@@ -77,8 +77,8 @@ export function AlertsPanel({ proactiveOn, lang = "en-IN", part }: { proactiveOn
     ) : (
       <section className="flex flex-col gap-2" aria-labelledby="initiative-heading">
         <h2 id="initiative-heading" className="text-lg font-bold">{w.remindersHeading}</h2>
-        <label className="flex items-center gap-3 text-lg" data-testid="proactive-toggle">
-          <input type="checkbox" className="h-6 w-6" checked={enabled} onChange={(e) => void toggle(e.target.checked)} />
+        <label className="hit-row text-lg" data-testid="proactive-toggle">
+          <input type="checkbox" className="check-box" checked={enabled} onChange={(e) => void toggle(e.target.checked)} />
           {w.remindToggle}
         </label>
         <p className="muted text-sm" data-testid="reminder-disclosure">

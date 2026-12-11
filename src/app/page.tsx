@@ -1,21 +1,16 @@
 import Link from "next/link";
+import { UNSET_ELDER_NAME } from "@/server/demo";
 import { currentUser } from "@/server/http";
 import { StartDemoButton } from "./ui/actions";
 import { DemoStrip } from "./ui/demo-strip";
+import { Icon } from "./ui/glyph";
 
 export const dynamic = "force-dynamic";
 
 const MOMENTS = [
-  { time: "8:05 am", said: "Nenu morning BP tablet vesukunna.", result: "AVoiceAway asks once. Only after her yes is it recorded, as something she said, never as proof." },
-  { time: "1:30 pm", said: "My grandson is coming on Sunday. Remember that.", result: "It asks before keeping it. She can hear it, change it, or ask it to forget, by voice." },
-  { time: "9:12 pm", said: "Naaku chala bayam ga undi.", result: "It asks what she needs. If she asks for help, her family is alerted, and it says plainly that it cannot call 112 for her." },
-];
-
-const HOW = [
-  { title: "Start as the family", body: "Press Start a fresh experience below. You become the caregiver of a private synthetic household that expires in 24 hours." },
-  { title: "Pair the elder's phone", body: "Create an elder code on the caregiver screen. On a phone or a private window, open Pair a phone and enter it." },
-  { title: "Talk, don't type", body: "On the elder screen tap Talk once and speak in Telugu, Hindi, English, Tenglish or Hinglish. Allow the microphone when asked." },
-  { title: "Watch the family view", body: "After the elder says yes to sharing, the caregiver screen updates with what she reported, and any alert she raised." },
+  { time: "8:05 am", said: "Nenu morning BP tablet vesukunna.", result: "It asks once. Only after her yes is it noted, as something she said." },
+  { time: "1:30 pm", said: "My grandson is coming on Sunday. Remember that.", result: "It asks before keeping it. She can hear it, change it, or ask it to forget." },
+  { time: "9:12 pm", said: "Naaku chala bayam ga undi.", result: "It asks what she needs. If she asks, her family is alerted. It cannot call 112 for her." },
 ];
 
 export default async function Home() {
@@ -27,7 +22,7 @@ export default async function Home() {
       <DemoStrip />
       <header className="land-head">
         <span className="wordmark">AVoiceAway</span>
-        <a className="btn-primary" href="#judge">Try the demo</a>
+        <a className="btn-secondary" href="#start">Try the demo</a>
       </header>
 
       <section className="hero" aria-labelledby="hero-title">
@@ -36,16 +31,15 @@ export default async function Home() {
             <span>Miles apart.</span>
             <span>Still together.</span>
           </h1>
-          <p className="lede mt-5">A voice your mother can simply talk to, and a calm, honest view for the family who lives far away.</p>
+          <p className="lede mt-5">A voice your mother can simply talk to, and a calm, honest view for the family far away.</p>
           <div className="cta">
-            <a className="btn-primary" href="#judge">Start live experience</a>
-            <Link className="btn-secondary" href="/experience">Try interactive demo</Link>
-            <a className="btn-secondary" href="#day">See a day in her life</a>
+            <a className="btn-primary" href="#start">Start live experience</a>
+            <Link className="quiet-link" href="/experience">Try interactive demo</Link>
           </div>
-          <p className="eyebrow mt-4">Telugu · Hindi · English · Tenglish · Hinglish. Synthetic demo household, no real health data.</p>
+          <p className="eyebrow mt-3">Telugu · Hindi · English · Tenglish · Hinglish</p>
           {user && (
             <p className="mt-4 text-lg">
-              This device is signed in as <strong>{user.displayName}</strong>.{" "}
+              This device is signed in as <strong>{user.displayName === UNSET_ELDER_NAME ? "the elder" : user.displayName}</strong>.{" "}
               <Link className="font-semibold underline" href={user.role === "elder" ? "/elder" : "/caregiver"}>
                 Continue
               </Link>
@@ -80,7 +74,7 @@ export default async function Home() {
               />
             </div>
             <p className="mt-2 muted">
-              Or open it on <a className="underline" href="https://youtu.be/2vrjKS6P-3w" target="_blank" rel="noreferrer">YouTube</a>.
+              Or open it on <a className="fine-link" href="https://youtu.be/2vrjKS6P-3w" target="_blank" rel="noreferrer">YouTube</a>.
             </p>
           </details>
         </div>
@@ -101,38 +95,23 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="day" id="how" aria-labelledby="how-title">
-        <div className="day-in">
-          <h2 id="how-title">How to use it, in four steps.</h2>
-          <div className="moments">
-            {HOW.map((s, i) => (
-              <div className="moment" key={s.title}>
-                <time>Step {i + 1}</time>
-                <strong className="block text-lg">{s.title}</strong>
-                <p>{s.body}</p>
-              </div>
-            ))}
+      <section className="roles" id="start" aria-labelledby="start-title">
+        <h2 id="start-title">Who is this phone for?</h2>
+        <p className="muted">A private, synthetic household that expires in 24 hours. No real health data.</p>
+        <div className="role-grid">
+          <div className="role-panel">
+            <Icon name="heart" size={32} />
+            <h3>I am the family</h3>
+            <p>Set up the household, then pair her phone.</p>
+            <StartDemoButton />
           </div>
-          <p className="mt-4">
-            Short on time? <Link className="font-semibold underline" href="/experience">Open the three-phone view</Link>: the elder, Care Intelligence and the family dashboard side by side on one synthetic household.
-          </p>
-        </div>
-      </section>
-
-      <section className="judge" id="judge" aria-labelledby="judge-title">
-        <div className="judge-box">
-          <div>
-            <h2 id="judge-title">Judges: step into the household.</h2>
-            <p className="mt-2 max-w-[46ch] opacity-90">Each path creates a private synthetic household that expires after 24 hours. You become the caregiver, then pair a phone as the elder. Start fresh to hear the spoken setup from an empty profile, or explore a sample family that is already set up. No real health data.</p>
+          <div className="role-panel">
+            <Icon name="device" size={32} />
+            <h3>I am setting up her phone</h3>
+            <p>Enter the one-time code from the family screen.</p>
+            <Link className="btn-primary" href="/pair" data-testid="pair-link">Pair a phone</Link>
           </div>
-          <StartDemoButton />
         </div>
-      </section>
-
-      <section className="pair-details" aria-labelledby="pair-heading">
-        <h2 id="pair-heading" className="text-xl">Already have a code?</h2>
-        <p className="muted mb-3">A family member sets up the elder&apos;s phone with a one-time code from the caregiver&apos;s screen.</p>
-        <Link className="btn-secondary" href="/pair" data-testid="pair-link">Pair a phone</Link>
       </section>
 
       <section className="day" id="privacy" aria-labelledby="privacy-title">
@@ -141,17 +120,17 @@ export default async function Home() {
           <div className="moments">
             <div className="moment">
               <time>Privacy</time>
-              <p>Every demo household is synthetic and private to your browser, and expires after 24 hours. The family sees nothing until the elder says yes. No raw audio is stored. Please do not enter real health details.</p>
+              <p>The family sees nothing until the elder says yes. No raw audio is kept. The text of what is said is saved with the household and processed by outside speech and AI services. Please enter no real health details.</p>
             </div>
             <div className="moment">
               <time>Terms</time>
-              <p>AVoiceAway is a hackathon prototype, not a medical device or an emergency service. It never diagnoses, never advises a dose and never calls 112. In an emergency, call 112 yourself. Voice use is rate-limited and capped per day.</p>
+              <p>A hackathon prototype, not a medical device or an emergency service. It never diagnoses, never advises a dose and never calls 112. In an emergency, call 112 yourself.</p>
             </div>
             <div className="moment">
               <time>Open source</time>
               <p>
                 Code, setup and limits:{" "}
-                <a className="font-semibold underline" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">github.com/hemanth-kumar-boddeda/AVoiceAway</a>
+                <a className="fine-link" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">github.com/hemanth-kumar-boddeda/AVoiceAway</a>
               </p>
             </div>
           </div>
@@ -160,8 +139,8 @@ export default async function Home() {
 
       <footer className="fine">
         Self-reported, never verified. A hackathon prototype, not a medical or emergency service. ·{" "}
-        <a className="underline" href="#privacy">Privacy and terms</a> ·{" "}
-        <a className="underline" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">GitHub</a>
+        <a className="fine-link" href="#privacy">Privacy and terms</a> ·{" "}
+        <a className="fine-link" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
     </>
   );

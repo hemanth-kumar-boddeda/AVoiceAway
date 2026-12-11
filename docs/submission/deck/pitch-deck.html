@@ -53,7 +53,6 @@
   <p style="margin-top:0.35in"><strong>Hemanth Kumar</strong> · Founder</p>
   <div style="position:absolute;right:0.95in;bottom:0.85in;text-align:center">
     <img src="qr-live.svg" alt="QR code to avoiceaway.onrender.com" style="width:1.35in;height:1.35in;display:block;border-radius:10px;border:1px solid var(--line)" />
-    <p class="src" style="margin:0.06in 0 0">Try it live: <strong>avoiceaway.onrender.com</strong></p>
   </div>
   <div class="foot"><span>github.com/hemanth-kumar-boddeda/AVoiceAway · Demo: youtu.be/2vrjKS6P-3w</span><span>Synthetic demonstration: all names and health details are fictional.</span></div>
 </section>
@@ -64,9 +63,8 @@
   <h2>Every day, the same three questions. Did you eat? Did you take your tablet? Are you okay?</h2>
   <div class="grid2">
     <div>
-      <div class="big">149M</div>
-      <p style="font-size:15pt;margin-top:0.1in"><strong>Indians aged 60 and above in 2022</strong>, about one in ten people.</p>
-      <p class="src">Source: UNFPA &amp; IIPS, India Ageing Report 2023.</p>
+      <div class="big">Apart</div>
+      <p style="font-size:15pt;margin-top:0.1in"><strong>Many older parents live alone or far from their children.</strong></p>
       <p style="margin-top:0.25in">Many live in one city while their children work in another. The check-in depends on a phone call that one side is too busy to make, or too tired to take. Most care apps assume English, typing and small screens.</p>
     </div>
     <div>
@@ -89,7 +87,7 @@
         <li><strong>Telugu, Hindi, English, Tenglish, Hinglish</strong>, understood and answered in her language.</li>
         <li><strong>One sentence, separate records.</strong> "I took my morning BP tablet" becomes a medicine report labelled <em>self-reported, not verified</em>.</li>
         <li><strong>The family adds prescriptions once.</strong> The AI never sets a dose, never diagnoses.</li>
-        <li><strong>Help, honestly.</strong> A spoken request for help alerts the family and phones them. She is told when someone has seen it, never that help is on the way. She calls 112 herself; the button is always on screen.</li>
+        <li><strong>Help, honestly.</strong> A spoken request for help alerts the family; a phone call is made only where telephony is configured. She is told when someone has seen it, never that help is on the way. She calls 112 herself; the button is always on screen.</li>
       </ul>
     </div>
   </div>
@@ -99,22 +97,21 @@
 <!-- 4. Proof -->
 <section class="s">
   <p class="k">What is working today</p>
-  <h2>A real conversation becomes a record, and a real call reaches the family.</h2>
+  <h2>A real conversation becomes a record, and the family sees it.</h2>
   <div class="grid2">
     <div>
       <img class="shot" src="../../screenshots/alert-acknowledged.jpg" alt="Family acknowledged the alert" style="margin-bottom:0.12in" />
-      <p class="src">Live demo, 30 Nov 2026: "I have a little pain in my chest" → family alert → real Twilio call to the family phone → press 1 → "Family acknowledged (this is not proof help has arrived)".</p>
+      <p class="src">Recorded earlier, 30 Nov 2026, not today's build: "I have a little pain in my chest" → family alert → real Twilio call to the family phone → press 1 → "Family acknowledged (this is not proof help has arrived)".</p>
     </div>
     <div>
       <table>
         <tr><th>Measured (synthetic data)</th><th>Result</th></tr>
-        <tr><td>Intent correct, 35 labelled utterances</td><td><strong>85.7%</strong> (30 of 35), below our 90% target</td></tr>
-        <tr><td>Server time per voice turn</td><td>median <strong>1.43 s</strong>, p90 2.34 s</td></tr>
-        <tr><td>Record to family screen</td><td>median <strong>1.23 s</strong> (12 updates)</td></tr>
-        <tr><td>Family phone call + press-1 acknowledgement</td><td>verified with a real phone</td></tr>
-        <tr><td>Automated tests</td><td>705 unit, 319 integration, 54 end-to-end: all pass</td></tr>
+        <tr><td>Emergency turn, v4 Flash (synthetic speech, fake microphone)</td><td>first sound <strong>2.96 s</strong> after speech end (one run)</td></tr>
+        <tr><td>Median first sound, same method</td><td>v4 Flash <strong>4.9 s</strong> (n=3); v3 Ritu <strong>7.0 s</strong> (n=7)</td></tr>
+        <tr><td>Family phone call + press-1 acknowledgement</td><td>recorded earlier (30 Nov); not re-run for this release</td></tr>
+        <tr><td>Automated tests</td><td>921 unit, 567 integration, 151 Python: pass (this source)</td></tr>
       </table>
-      <p class="src" style="margin-top:0.12in">Method and raw files: docs/gitbook/evidence.md and docs/phase-reports/. No real elder has used AVoiceAway yet.</p>
+      <p class="src" style="margin-top:0.12in">Measurements use synthetic speech through a fake microphone. No real elder has used AVoiceAway yet. Details: docs/final/FINAL_CLOSURE.md.</p>
     </div>
   </div>
   <div class="foot"><span>AVoiceAway</span><span>4 / 8</span></div>
@@ -127,7 +124,7 @@
   <div class="flow"><span>Elder mic</span><i>→</i><span>Sarvam speech-to-text</span><i>→</i><span>safety rules</span><i>→</i><span>Gemini or Claude</span><i>→</i><span>validated intent</span><i>→</i><span>care rules</span><i>→</i><span>PostgreSQL</span><i>→</i><span>family view · alert · call</span></div>
   <table>
     <tr><th>Dependency</th><th>Used for</th><th>Cost basis</th><th>If it fails</th></tr>
-    <tr><td><strong>Sarvam</strong> saaras v4, bulbul</td><td>Speech in Indian languages, both ways</td><td>Published per-minute and per-character prices (about ₹0.49/min speech-to-text and about ₹2 per 1,000 characters of speech, as noted at build time)</td><td>Reply stays on screen with a clear note; fixed emergency guidance has a stored recording and the phone's own voice</td></tr>
+    <tr><td><strong>Sarvam</strong> saaras v4, bulbul</td><td>Speech in Indian languages, both ways</td><td>Published per-minute and per-character prices (about ₹0.49/min speech-to-text and about ₹2 per 1,000 characters of speech, as noted at build time)</td><td>Reply stays on screen with a clear note; fixed emergency guidance is spoken live or by the phone's own voice, and always shown on screen</td></tr>
     <tr><td><strong>Gemini or Claude</strong></td><td>Natural replies and intent proposals</td><td>Per token; Gemini free tier used only with synthetic data</td><td>Turn fails honestly ("not configured" or unavailable); no guessed record</td></tr>
     <tr><td><strong>ElevenLabs</strong> (optional)</td><td>Alternative voice</td><td>Credit-capped in the database</td><td>Falls back to Sarvam automatically</td></tr>
     <tr><td><strong>Twilio</strong></td><td>Family call with press-1</td><td>Per-minute voice</td><td>Every state shown: pending, accepted, delivered, acknowledged, failed</td></tr>

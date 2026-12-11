@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL, VOICE_UI_BASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
 const origin = { origin: BASE_URL };
@@ -9,7 +10,7 @@ test.afterAll(async () => {
 });
 
 async function pairHousehold(browser: import("@playwright/test").Browser) {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   const caregiverCtx = await browser.newContext();
   expect((await caregiverCtx.request.post(`${BASE_URL}/api/demo`, { headers: origin })).status()).toBe(201);
   const { code } = await (await caregiverCtx.request.post(`${BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } })).json();
@@ -38,23 +39,23 @@ test("the SOS button raises an alert; the caregiver sees its true state, acknowl
   await elder.getByTestId("sos").click();
   await expect(elder.getByTestId("sos-confirm")).toBeVisible();
   await elder.getByTestId("sos-yes").click();
-  await expect(elder.getByTestId("alert-status")).toContainText(/ప్రయత్నంలో ఉన్నాను.*చేరిందో లేదో తెలియదు/);
+  await expect(elder.getByTestId("alert-status")).toContainText(/trying to send the alert.*don't know yet whether it arrived/);
   await expect(elder.getByTestId("alert-status")).toContainText("112");
-  await expect(elder.getByTestId("alert-status")).not.toContainText(/help is (coming|on the way)|సహాయం వస్తోంది(?!ని)/i); // the elder is Telugu-speaking, so the line is in Telugu
+  await expect(elder.getByTestId("alert-status")).not.toContainText(/help is (coming|on the way)/i); // the screen is English, so the line is too
 
   const caregiver = await caregiverCtx.newPage();
   await caregiver.goto(`${BASE_URL}/caregiver`);
   await expect(caregiver.getByTestId("alert")).toBeVisible();
   await expect(caregiver.getByTestId("alert-title")).toContainText("Pressed the alert button");
-  // The page drew it, so the app records the receipt: only then is the in-app notice "Delivered".
+  // The page drew it, so the app records the receipt: only then is the in-app notice counted as delivered.
   await expect(caregiver.getByTestId("delivery").first()).toContainText("In this app");
-  await expect(caregiver.getByTestId("delivery").first()).toContainText("Delivered", { timeout: 15_000 });
+  await expect(caregiver.getByTestId("delivery").first()).toContainText("Shown on their screen", { timeout: 15_000 });
   // No phone provider here, and the page says so instead of implying texts or calls.
   await expect(caregiver.getByTestId("telephony-note")).toContainText("not set up on this server");
 
   await caregiver.getByTestId("ack").click();
   await expect(caregiver.getByTestId("alert-acked")).toContainText("does not mean help is on the way");
-  await expect(elder.getByTestId("alert-status")).toContainText(/అలర్ట్ చూశారు.*సహాయం వస్తోందని దీని అర్థం కాదు/, { timeout: 15_000 });
+  await expect(elder.getByTestId("alert-status")).toContainText(/has seen the alert.*does not mean help is on the way/, { timeout: 15_000 });
 
   const [row] = await sql`select state, acknowledged_by is not null as by from alerts`;
   expect(row).toEqual({ state: "acknowledged", by: true });
@@ -124,4 +125,30 @@ test("a due medicine reminder is created by the scheduler tick with no page open
   await page.goto(`${BASE_URL}/elder/settings`);
   await page.getByTestId("proactive-toggle").getByRole("checkbox").uncheck();
   await expect.poll(async () => (await sql`select count(*)::int as n from consents where kind = 'proactive_off' and revoked_at is null`)[0].n).toBe(1);
+});
+
+// Needs Postgres (run on Windows): the Talk button must stay fully above the emergency bar while an alert status is showing.
+test("on a small phone the Talk button never overlaps the emergency alert status", async ({ browser }) => {
+  test.setTimeout(90_000); // three phone sizes, each with a real SOS press: about 33 s here, over the 30 s default (v6; no assertion changed)
+  const { elderCtx } = await pairHousehold(browser);
+  const cookies = await elderCtx.cookies();
+  for (const [width, height] of [[360, 640], [320, 568], [390, 844]] as const) {
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    await ctx.addCookies(cookies);
+    const page = await ctx.newPage();
+    await page.goto(`${BASE_URL}/elder`);
+    await page.getByTestId("sos").click();
+    await page.getByTestId("sos-yes").click();
+    await expect(page.getByTestId("alert-status")).toBeVisible();
+    const talk = (await page.getByTestId("talk").boundingBox())!;
+    const bar = (await page.getByTestId("alert-section").boundingBox())!;
+    expect(talk.y + talk.height, `${width}x${height}`).toBeLessThanOrEqual(bar.y + 1);
+    // The emergency controls are never clipped or covered: both are fully inside the screen and the status text is reachable by keyboard.
+    for (const box of [await page.getByRole("link", { name: /112/ }).first().boundingBox(), await page.getByTestId("sos").boundingBox()]) {
+      expect(box!.y + box!.height, `${width}x${height}`).toBeLessThanOrEqual(height);
+      expect(box!.y).toBeGreaterThanOrEqual(bar.y - 1);
+    }
+    expect(await page.getByTestId("alert-status").locator("xpath=..").getAttribute("tabindex")).toBe("0");
+    await ctx.close();
+  }
 });

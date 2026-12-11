@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 // Downloadable care report, in a real browser against the production build: permissions, download, mobile layout, print/PDF,
 // a hidden category and household isolation. Care rows are inserted the way the voice path writes them (no AI keys here).
@@ -9,7 +10,7 @@ test.setTimeout(120_000);
 const sql = postgres(E2E_DATABASE_URL, { max: 2, onnotice: () => {} });
 const origin = { origin: BASE_URL };
 test.beforeEach(async () => {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
 });
 test.afterAll(async () => {
   await sql.end();
@@ -46,6 +47,9 @@ test("report: blocked before consent, downloadable after, mobile-safe, printable
 
   // 2. After consent, the caregiver downloads it from the dashboard button.
   expect((await A.elderCtx.request.post(`${BASE_URL}/api/consents`, { headers: origin, data: { granted: true } })).status()).toBe(200);
+  // Records made before the first grant are withheld from family by design (consent windows). This test inserts its rows BEFORE
+  // consent, so start the sharing period a day earlier; the rule itself is covered by tests/integration/consent.test.ts.
+  await sql`update consents set granted_at = now() - interval '1 day' where kind = 'share_care_records_with_caregivers'`;
   const page = await A.caregiverCtx.newPage();
   await page.goto(`${BASE_URL}/caregiver`);
   const link = page.getByTestId("download-report");

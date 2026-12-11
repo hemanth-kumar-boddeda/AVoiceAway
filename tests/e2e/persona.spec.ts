@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import postgres from "postgres";
 import { BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
+import { resetDatabase } from "./db-reset";
 
 const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
 const origin = { origin: BASE_URL };
@@ -9,7 +10,7 @@ test.afterAll(async () => {
 });
 
 test("the elder chooses a man's voice and a family manner, it is remembered after a reload, and a caregiver cannot change it", async ({ browser }) => {
-  await sql`truncate households, rate_limits restart identity cascade`;
+  await resetDatabase(sql);
   const caregiverCtx = await browser.newContext();
   expect((await caregiverCtx.request.post(`${BASE_URL}/api/demo`, { headers: origin })).status()).toBe(201);
   const { code } = await (await caregiverCtx.request.post(`${BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } })).json();

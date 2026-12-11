@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice experiment B</title>
+<link rel="icon" href="data:,">
+<style>
+  body{font:18px/1.45 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:30rem;background:#fff;color:#111}
+  label{display:block;margin:12px 0 4px} select,button{font:inherit;width:100%;min-height:56px;border-radius:10px}
+  button{margin-top:12px;border:2px solid #111;background:#fff;font-weight:600} #talk{background:#0b5d3b;color:#fff;border-color:#0b5d3b}
+  button:disabled{opacity:.4} :focus-visible{outline:4px solid #1a73e8;outline-offset:2px}
+  #sos{display:block;background:#b00020;color:#fff;font-weight:700;text-align:center;padding:16px;border-radius:10px;text-decoration:none}
+  #status{font-weight:700;margin-top:16px} #log{font-size:15px;white-space:pre-wrap} .note{background:#fff3cd;padding:10px;border-radius:8px;font-size:16px}
+</style>
+<h1>Voice experiment B</h1>
+<p class="note" id="note">Test prototype, made-up talk only. It saves no care records and cannot call or message anyone. In a real emergency, dial 112 from your phone.</p>
+<a id="sos" href="tel:112">Call 112</a>
+<label for="language">Language</label>
+<select id="language"><option value="te-IN">తెలుగు / Tenglish</option><option value="hi-IN">हिन्दी / Hinglish</option><option value="en-IN">English</option></select>
+<label for="silence">Wait after you stop speaking</label>
+<select id="silence"><option value="600">600 ms</option><option value="900" selected>900 ms</option><option value="1200">1200 ms</option></select>
+<label for="mode">Transcription mode</label>
+<select id="mode"><option>codemix</option><option>transcribe</option></select>
+<button id="talk">Talk</button>
+<button id="stop" disabled>Stop</button>
+<p id="status" role="status" aria-live="polite">Not connected</p>
+<p id="log"></p>
+<audio id="out" autoplay></audio>
+<script>
+const $ = (id) => document.getElementById(id);
+let pc, mic, audio, session, timers = [];
+
+const status = (t) => { $("status").textContent = t; };
+const PROVIDER = {
+  llm_retry: () => "The AI service is busy (not your network). Trying again…",
+  llm_gave_up: () => "The AI service is busy (not your network). Please say it again.",
+  llm_cut_short: () => "The AI service cut the reply short (not your network).",
+  error: (e) => `Provider problem, not your network: ${e.words?.slice(0, 80)}`,
+};
+const post = (url, body) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
+
+// Timed on the phone itself: end of your voice to first audible reply, and your voice to the reply going quiet.
+function measure(micStream, botStream) {
+  const level = (stream) => {
+    const a = audio.createAnalyser(); a.fftSize = 1024;
+    audio.createMediaStreamSource(stream).connect(a);
+    const buf = new Float32Array(a.fftSize);
+    return () => { a.getFloatTimeDomainData(buf); return Math.sqrt(buf.reduce((s, x) => s + x * x, 0) / buf.length); };
+  };
+  const me = level(micStream), bot = level(botStream);
+  let micPeak = 0, botPeak = 0;
+  timers.push(setInterval(async () => {
+    if (!pc) return;
+    const stats = [...(await pc.getStats()).values()];
+    const find = (f) => stats.find(f) ?? {};
+    const pair = find((s) => s.type === "candidate-pair" && s.nominated && s.state === "succeeded");
+    const at = (id) => find((s) => s.id === id);
+    const rx = find((s) => s.type === "inbound-rtp" && s.kind === "audio");
+    post("/api/client-diag", { ice: pc.iceConnectionState, local: at(pair.localCandidateId).candidateType ?? "none",
+      remote: at(pair.remoteCandidateId).candidateType ?? "none", protocol: at(pair.localCandidateId).protocol ?? "none",
+      sent: find((s) => s.type === "outbound-rtp" && s.kind === "audio").packetsSent ?? 0, received: rx.packetsReceived ?? 0,
+      lost: rx.packetsLost ?? 0, mic_peak: micPeak, bot_peak: botPeak, android: /Android/.test(navigator.userAgent) });
+    micPeak = botPeak = 0;
+  }, 2000));
+  let lastMe = 0, lastBot = 0, botOn = false, waiting = false, cutFrom = 0;
+  timers.push(setInterval(() => {
+    const now = performance.now(), m = me(), b = bot(), mine = m > 0.04, theirs = b > 0.01;
+    micPeak = Math.max(micPeak, m); botPeak = Math.max(botPeak, b);
+    if (theirs) lastBot = now;
+    if (mine) { if (botOn && !cutFrom) cutFrom = now; if (!botOn) waiting = true; lastMe = now; }
+    if (theirs && !botOn) { botOn = true; if (waiting) { post("/api/client-metric", { kind: "heard_response_ms", ms: Math.round(now - lastMe) }); waiting = false; } }
+    if (botOn && now - lastBot > 400) {
+      botOn = false;
+      // Only counts if the reply went quiet soon after you spoke; otherwise it simply finished.
+      if (cutFrom && lastBot - cutFrom < 3000) post("/api/client-metric", { kind: "heard_interrupt_ms", ms: Math.max(0, Math.round(lastBot - cutFrom)) });
+      cutFrom = 0;
+    }
+  }, 20));
+}
+
+async function talk() {
+  $("talk").disabled = true; $("stop").disabled = false; status("Asking for the microphone…");
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    audio = new AudioContext();
+    await audio.resume();
+    navigator.wakeLock?.request("screen").catch(() => {});
+    const mine = pc = new RTCPeerConnection();
+    const channel = pc.createDataChannel("chat");
+    // The server treats a connection without pings as gone.
+    channel.onopen = () => timers.push(setInterval(() => channel.send("ping"), 1000));
+    pc.addTrack(mic.getAudioTracks()[0], mic);
+    pc.ontrack = (e) => { const s = new MediaStream([e.track]); $("out").srcObject = s; measure(mic, s); };
+    let wasConnected = false;
+    pc.onconnectionstatechange = async () => {
+      if (pc !== mine) return;
+      wasConnected ||= pc.connectionState === "connected";
+      status({ connected: "Connected. Speak when ready.", connecting: "Connecting…", failed: "Audio connection failed.", disconnected: "Connection lost", closed: "Stopped" }[pc.connectionState] ?? pc.connectionState);
+      if (pc.connectionState === "failed") post("/api/client-diag", { ice: "failed", local: "none", remote: "none", protocol: "none", sent: 0, received: 0, lost: 0, mic_peak: 0, bot_peak: 0, android: /Android/.test(navigator.userAgent) });
+      if (pc.connectionState === "failed") {
+        // A stopped server looks exactly like a network fault to WebRTC, so ask the server first.
+        const reachable = await fetch("/api/status").then((r) => r.ok, () => false);
+        if (pc !== mine) return;
+        stop(!reachable ? "Cannot reach the test server on the laptop. It may have stopped, or USB was unplugged. This is not a microphone permission problem."
+          : wasConnected ? "The audio link dropped after connecting. Check the Wi-Fi, then press Talk."
+          : "Could not connect audio. Use the same Wi-Fi as the laptop, and on Android allow Chrome the Nearby devices / Local network permission. Then press Talk.");
+      } else if (pc.connectionState === "closed") stop();
+    };
+    await pc.setLocalDescription(await pc.createOffer());
+    await new Promise((done) => {
+      if (pc.iceGatheringState === "complete") return done();
+      pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && done());
+      setTimeout(done, 3000);
+    });
+    status("Connecting…");
+    const res = await post("/api/offer", { sdp: pc.localDescription.sdp, type: "offer", language: $("language").value, silence_ms: Number($("silence").value), mode: $("mode").value });
+    if (!res.ok) throw new Error((await res.json()).detail ?? res.status);
+    const answer = await res.json();
+    if (pc !== mine) return post("/api/stop", { pc_id: answer.pc_id }); // Stop was pressed while connecting
+    session = answer.pc_id;
+    await pc.setRemoteDescription(answer);
+    timers.push(setInterval(async () => {
+      const s = await fetch("/api/status").then((r) => r.json()).catch(() => null);
+      if (!s) return; // the connection state handler reports a server that stays away
+      $("log").textContent = s.events.filter((e) => PROVIDER[e.event] || e.words || e.said || e.ms !== undefined).map((e) => PROVIDER[e.event]?.(e) ?? `${e.event}: ${e.words ?? e.said ?? e.ms + " ms"}`).join("\n");
+      if (s.session !== session) stop();
+    }, 1000));
+  } catch (e) {
+    await stop("Could not start: " + e.message);
+  }
+}
+
+async function stop(message = "Stopped") {
+  const ended = session; session = undefined;
+  timers.forEach(clearInterval); timers = [];
+  const old = pc; pc = undefined;
+  old?.close(); mic?.getTracks().forEach((t) => t.stop()); audio?.close(); audio = undefined;
+  $("talk").disabled = false; $("stop").disabled = true; status(message);
+  if (ended) await post("/api/stop", { pc_id: ended }).catch(() => {}); // the server may be the thing that stopped
+}
+
+fetch("/api/status").then((r) => r.json()).then((s) => {
+  if (s.care) $("note").textContent = "Experimental care mode, made-up data only. What you say is handled and saved by the care app, which uses your saved language. In a real emergency, press Call 112.";
+});
+$("talk").onclick = talk;
+$("stop").onclick = () => stop();
+// Refresh or close: a normal request would be cancelled with the page.
+addEventListener("pagehide", () => session && navigator.sendBeacon("/api/stop", new Blob([JSON.stringify({ pc_id: session })], { type: "application/json" })));
+</script>
+</html>

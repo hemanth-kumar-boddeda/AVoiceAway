@@ -57,7 +57,7 @@ void main(){
   vec3 n = normalize(vN); vec3 v = normalize(vV);
   float ndv = clamp(dot(n, v), 0., 1.);
   float fres = pow(1. - ndv, 2.4);
-  vec3 lav = vec3(.74,.66,.96), peach = vec3(.99,.76,.64), pearl = vec3(.98,.95,.98), rose = vec3(.93,.70,.86);
+  vec3 lav = vec3(.56,.62,.96), peach = vec3(1.,.74,.36), pearl = vec3(.98,.96,.92), rose = vec3(.80,.70,.98);
   // thin-film: hue slides with view angle, local displacement and slow time
   float film = .5 + .5*sin(6.28318*(ndv*.9 + vD*2.2 + uHue + uTime*.02));
   vec3 base = mix(lav, peach, smoothstep(.15,.9, vP.y*.5 + .5 + vD*1.6));
@@ -66,7 +66,7 @@ void main(){
   col = mix(col, pearl, (1.-fres)*.22);
   // soft internal light: a warm core that brightens with energy, seen through the translucent shell
   float core = pow(ndv, 3.5) * (.28 + .30*uEnergy);
-  col += vec3(1.,.92,.84)*core;
+  col += vec3(1.,.88,.62)*core;
   vec3 L = normalize(vec3(-.45,.6,.65));
   float spec = pow(max(dot(reflect(-L, n), v), 0.), 55.);
   col += spec*.42;
@@ -79,9 +79,9 @@ void main(){
 const LOOK: Record<OrbState, { energy: number; gather: number; hue: number; tint: [number, number, number] }> = {
   idle: { energy: 0.14, gather: 0, hue: 0, tint: [1, 1, 1] },
   error: { energy: 0.06, gather: 0.1, hue: 0.9, tint: [1.04, 0.93, 0.92] },
-  listening: { energy: 0.4, gather: 0, hue: 0.12, tint: [1.04, 0.96, 0.94] },
-  thinking: { energy: 0.55, gather: 1, hue: 0.45, tint: [0.94, 0.96, 1.06] },
-  speaking: { energy: 0.5, gather: 0, hue: 0.7, tint: [0.98, 1.03, 0.98] },
+  listening: { energy: 0.4, gather: 0, hue: 0.12, tint: [1.06, 0.98, 0.86] },
+  thinking: { energy: 0.55, gather: 1, hue: 0.45, tint: [0.92, 0.94, 1.1] },
+  speaking: { energy: 0.5, gather: 0, hue: 0.7, tint: [0.96, 1.04, 1.0] },
 };
 
 function webglAvailable(): boolean {
@@ -152,16 +152,20 @@ export function Orb({ state, levelRef, levelsRef }: { state: OrbState; levelRef?
         const scene = new THREE.Scene();
         const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
         cam.position.set(0, 0, 7.4);
-        const geo = new THREE.IcosahedronGeometry(1, 40);
+        const geo = new THREE.IcosahedronGeometry(1, 24);
         const u = {
           uTime: { value: 0 }, uEnergy: { value: LOOK.idle.energy }, uRms: { value: 0 }, uLow: { value: 0 }, uMid: { value: 0 }, uHigh: { value: 0 },
           uGather: { value: 0 }, uHue: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
         };
         const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, transparent: true });
         scene.add(new THREE.Mesh(geo, mat));
+        let sized = 0;
         const size = () => {
           const w = Math.max(64, el.clientWidth);
-          r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          const key = w * (window.devicePixelRatio || 1);
+          if (key === sized) return; // resizing reallocates the drawing buffer, so only when the size (or screen density) changed
+          sized = key;
+          r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // ponytail: 1.5x cap keeps the larger orb smooth on low-end GPUs; raise if edges look soft on 3x screens
           r.setSize(w, w, false);
         };
         const cur = { energy: LOOK.idle.energy, gather: 0, hue: 0, tint: [1, 1, 1], rms: 0, low: 0, mid: 0, high: 0 };

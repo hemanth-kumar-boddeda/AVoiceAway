@@ -70,7 +70,7 @@ try {
   spawnSync("docker", ["compose", "stop", "app"], { stdio: "ignore" });
   let host = null;
   if (CF) {
-    ngrok = spawn("C:/Users/RATNAM/cloudflared-tool/cloudflared.exe", ["tunnel", "--url", LOCAL, "--no-autoupdate"], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    ngrok = spawn(process.env.CLOUDFLARED_PATH || "cloudflared", ["tunnel", "--url", LOCAL, "--no-autoupdate"], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     const seen = (b) => (host ??= String(b).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0] ?? null);
     ngrok.stdout.on("data", seen);
     ngrok.stderr.on("data", seen);

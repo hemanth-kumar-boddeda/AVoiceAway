@@ -1,6 +1,7 @@
 # Render Blueprint: one Docker web service plus one managed Postgres. HTTPS is provided by Render, so the microphone works.
-# Public judge mode: synthetic households only; operational and provider-check routes return 404. Family calls ring ONLY the numbers in
-# TELEPHONY_AUTHORIZED_NUMBERS (the owner's test phone); Twilio's callbacks authenticate themselves (403 without a valid signature/token).
+# Public judge mode: synthetic households only; operational and provider-check routes return 404. Family calls are OFF by default.
+# If turned on by hand, they ring ONLY the numbers in
+# TELEPHONY_AUTHORIZED_NUMBERS (the owner's test phone), and only for households started by the signed-in presenter; Twilio's callbacks authenticate themselves (403 without a valid signature/token).
 # Secrets (sync: false) are typed into the Render dashboard by the owner, never committed.
 services:
   - type: web
@@ -31,7 +32,9 @@ services:
       - key: TELEPHONY_AUTHORIZED_NUMBERS
         sync: false
       - key: TELEPHONY_ALLOW_SYNTHETIC
-        value: "1"
+        value: "0"
+      - key: REAL_HOUSEHOLDS_ENABLED
+        value: "0"
       - key: TWILIO_TWIML_MODE
         value: url
       # The https://<name>.onrender.com address, set after the first deploy so Twilio can reach the callbacks.
@@ -53,6 +56,18 @@ services:
         value: "4500"
       - key: TTS_CHARS_TOTAL
         value: "8500"
+      # Finale hardening. Presenter access: a random secret of 32+ characters, typed on /presenter. Unset = no presenter, no real calls.
+      - key: PRESENTER_TOKEN
+        sync: false
+      # Held back from the caps above for the presenter (both the daily and the 30-day window). Review before deploying.
+      - key: PRESENTER_STT_SECONDS_RESERVE
+        value: "600"
+      - key: PRESENTER_TTS_CHARS_RESERVE
+        value: "3000"
+      # Client IP for per-network rate limits. Left unset (= "none": one shared bucket, not spoofable) until Render's proxy behaviour is
+      # confirmed with /api/presenter/proxy-check; then set, for example, xff:1 (options in .env.example).
+      # - key: CLIENT_IP_SOURCE
+      #   value: none
 
 databases:
   - name: avoiceaway-db

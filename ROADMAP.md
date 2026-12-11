@@ -14,6 +14,11 @@ Deadline: 30 Nov 2026, 11:59 PM IST. One submission. Phase gates are listed belo
 | 8 | Submission: README, demo video, pitch PDF, final checks | **Started 28 Nov, with Phase 7 items still open.** Drafted: judging review and red team, video script (video NOT produced), 12-page pitch PDF, GitBook pages, README judge section, Q&A, pilot, competitive analysis. Blocked: official criteria unverified, Jivna not found, nothing pushed, deployed, uploaded or submitted. See `docs/submission/judging-review.md`. |
 | Optional | **AVoiceAway Vision:** consent-based single-photo description with a multimodal model; synthetic images only; no diagnosis or "you are safe" statements; never delays emergency guidance | Assessed, not scheduled. See the voice-quality plan, section 8. |
 
+## Voice conversation v2 (from 8 Dec 2026, finale 13 Dec)
+Branch `voice-conversation-v2`. `finale` (b52d430) and `voice-experiment` (6cee506) are unchanged checkpoints.
+- Built, stub-tested only: conversation instead of scripted setup, interruption, pause, silence prompt, language hint, spoken medicine drafts.
+- Open: physical Pixel test ([plan](docs/physical-test-plan.md)), native-speaker naturalness of at least 4/5, voice and pace comparison.
+
 ## Round 2 language scope (revised 28 Nov 2026)
 - **Primary, held to the quality bar:** Telugu, Hindi, Tenglish (Telugu-English) and Hinglish (Hindi-English): conversational depth, one consistent female voice, emotional delivery, natural regional pronunciation.
 - **Secondary:** English keeps working as it does today. Nothing existing is removed.

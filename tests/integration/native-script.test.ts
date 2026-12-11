@@ -39,11 +39,14 @@ describe("speech recognition writes medicine names in native script", () => {
     expect(await getDb().select().from(schema.medicationReports)).toHaveLength(0);
   });
 
-  it("a name that matches no alias still reaches the narrow follow-up because the words say 'tablet', and it is confirmed aloud before anything is written", async () => {
+  it("a name that matches no alias still reaches the narrow follow-up because the words say 'tablet', and with several medicines it ASKS which one instead of accepting the model's guess", async () => {
+    // Finale safety batch: "రక్తపోటు" (blood pressure) is not on the list, so only the model inferred "BP tablet". With two medicines
+    // on the list, AVoiceAway asks which one; nothing is proposed or written on the model's guess.
     const e = await elder();
     const p = providers([model("అలాగే."), JSON.stringify({ action: "report_medication", medication: "BP tablet", status: "taken", slot: "morning" })], { text: "నేను ఉదయం రక్తపోటు టాబ్లెట్ వేసుకున్నాను.", languageCode: "te-IN" });
     const out = await spoken(e, p, "ns2");
-    expect(out).toMatchObject({ care: { kind: "confirmation_needed" } });
+    expect(out).toMatchObject({ care: { kind: "clarify", detail: { reason: "which_medicine" } } });
+    expect(await getDb().select().from(schema.pendingCareActions)).toHaveLength(0);
     expect(await getDb().select().from(schema.medicationReports)).toHaveLength(0);
   });
 

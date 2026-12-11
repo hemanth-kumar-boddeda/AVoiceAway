@@ -1,4 +1,5 @@
 import { createAnthropicChat } from "./anthropic";
+import { log } from "@/server/log";
 import { consumeRateLimit } from "@/server/rate-limit";
 import { budgetedStt, budgetedTts } from "@/server/voice/budget";
 import { createElevenLabsTts } from "./elevenlabs";
@@ -70,7 +71,7 @@ export function withTtsFallback(primary: TtsProvider, fallback: TtsProvider): Tt
       return await primary.speak(text, lang, opts);
     } catch (e) {
       if (!recoverable(e)) throw e;
-      console.warn("[tts] first voice engine failed, using the fallback:", (e as ProviderError).kind);
+      log.warn("tts.fallback", { kind: (e as ProviderError).kind });
       return fallback.speak(text, lang, opts);
     }
   };
@@ -79,7 +80,7 @@ export function withTtsFallback(primary: TtsProvider, fallback: TtsProvider): Tt
       if (primary.stream) return await primary.stream(text, lang, opts);
     } catch (e) {
       if (!recoverable(e)) throw e;
-      console.warn("[tts] first voice engine failed, using the fallback:", (e as ProviderError).kind);
+      log.warn("tts.fallback", { kind: (e as ProviderError).kind });
     }
     if (fallback.stream) return fallback.stream(text, lang, opts);
     const { audio, contentType } = await fallback.speak(text, lang, opts);
