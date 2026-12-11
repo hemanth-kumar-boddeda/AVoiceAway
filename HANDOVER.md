@@ -2,6 +2,8 @@
 
 Written 2026-12-11 on the Mac, which is now retired for this project. Nothing below was re-run for this handover. Every result is taken from the project's own ledgers (`docs/final/`) and is labelled as recorded. Anything not listed as verified is unverified.
 
+See also `FINALE_READINESS.md` (judge-view assessment, demo, go/no-go).
+
 ## 1. Exact source version
 
 | Item | Value |
