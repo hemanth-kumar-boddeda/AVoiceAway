@@ -277,7 +277,7 @@ html:not([data-elder="day"]):has(.elder-stage) { background: #101c28; }
 .elder-stage .sos-btn.sos-yes:hover { background: #d44a32; }
 .elder-stage .sos-btn.sos-no { background: transparent; }
 .alert-status { margin: 0; padding: 0.55rem 0.8rem; border-radius: var(--r-sm); background: var(--surface-2); font-size: 0.95rem; font-weight: 700; line-height: 1.4; }
-.alert-status[data-state="open"], .alert-status[data-state="escalated"] { background: var(--live-bg); color: var(--bad-ink); box-shadow: inset 3px 0 0 var(--danger); }
+.alert-status[data-state="open"], .alert-status[data-state="escalated"] { background: var(--live-bg); color: var(--bad-ink); box-shadow: inset 0 0 0 1.5px var(--danger); }
 .alert-status[data-state="acknowledged"] { background: var(--ok-bg); color: var(--ok-ink); }
 .alert-close { min-height: 2.75rem; padding-block: 0.4rem; font-size: 1rem; }
 .alert-fail { margin: 0; color: var(--bad-ink); font-weight: 700; }
@@ -452,7 +452,7 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
 .fam-alerts .fam-h2 { margin-bottom: 0.2rem; }
 .fam-alerts[data-live="true"] { box-shadow: var(--shadow-panel), inset 0 0 0 2px var(--danger); }
 .fam-alert { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.1rem; border-radius: var(--r-row); background: var(--paper); }
-.fam-alert[data-live="true"] { background: var(--live-bg); box-shadow: inset 4px 0 0 var(--danger); }
+.fam-alert[data-live="true"] { background: var(--live-bg); box-shadow: inset 0 0 0 1.5px var(--danger); }
 .fam-alert-title { margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.35; }
 .fam-alert[data-live="true"] .fam-alert-title { color: var(--bad-ink); }
 .fam-deliveries { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.2rem 0 0; padding: 0.6rem 0 0; list-style: none; border-top: 1px solid var(--line); font-size: 0.89rem; }
@@ -635,3 +635,169 @@ html[data-theme="dark"] .fam-side { background: #263a4a; }
 .fam-facts { display: flex; flex-direction: column; gap: 0; margin-top: 1.1rem; border-top: 1px solid var(--line); }
 .fam-facts > div { background: none; border-radius: 0; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
 .fam-facts > div:nth-child(3) { display: none; }
+
+/* ===== Round 4: two homes, one connection (caregiver waiting state) ===== */
+:root { --art-roof: #087cb5; --art-wall-a: #e3f2fc; --art-wall-b: #fff7e8; --art-window: #fff7e8; --art-frame: #cfe4f2; --art-door: #e99276; --art-sari: #e99276; --art-shirt: #087cb5; --art-link: #087cb5; }
+html[data-theme="dark"] { --art-roof: #3b8fb8; --art-wall-a: #203344; --art-wall-b: #2a3a4a; --art-window: #f3d9a0; --art-frame: #6c7f8f; --art-door: #c9765c; --art-link: #90cff2; }
+.art-homes { display: block; width: min(100%, 22rem); height: auto; margin: .25rem auto 0; overflow: visible; }
+.art-homes .art-link { stroke: var(--art-link); stroke-width: 3; stroke-dasharray: 1 9; animation: art-wait 1.8s linear infinite; }
+.art-homes[data-connected="1"] .art-link { stroke-dasharray: none; animation: none; stroke-width: 3.5; }
+@keyframes art-wait { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .art-homes .art-link { animation: none; } }
+.fam-gate-title { margin: 0; text-align: center; font-size: clamp(1.35rem, 4.6vw, 1.8rem); line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+.fam-gate .fam-gate-text { text-align: center; margin-inline: auto; font-size: 1.02rem; color: var(--ink-soft); }
+.fam-stages { list-style: none; margin: 0 0 .75rem; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; }
+.fam-stages li { position: relative; display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; font-size: .85rem; line-height: 1; color: var(--ink-soft); cursor: default; outline-offset: 3px; }
+.fam-stage-dot { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fff; color: var(--accent-text); font-size: .7rem; box-shadow: inset 0 0 0 2px var(--line); }
+.fam-stages li[data-state="done"] { color: var(--ink); }
+.fam-stages li[data-state="done"] .fam-stage-dot { background: #087cb5; color: #fff; box-shadow: none; }
+.fam-stages li[data-state="now"] { color: var(--ink); }
+.fam-stages li[data-state="now"] .fam-stage-dot { box-shadow: inset 0 0 0 2px #087cb5; }
+.fam-stage-tip { position: absolute; left: 0; top: calc(100% + .45rem); z-index: 5; width: max-content; max-width: min(18rem, 80vw); padding: .5rem .65rem; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; font-size: .8rem; line-height: 1.3; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.fam-stages li:hover .fam-stage-tip, .fam-stages li:focus .fam-stage-tip { opacity: 1; }
+.fam-gate-text { margin: 0 0 .75rem; font-size: .98rem; color: var(--ink-soft); }
+/* Identity header: a compact strip, not a poster. */
+.fam-side { padding: .8rem 1rem; border-radius: 22px; gap: .6rem; }
+.fam-side .fam-avatar { width: 2.6rem; height: 2.6rem; font-size: 1.15rem; }
+.fam-side .fam-avatar[data-unnamed="1"] { background: rgb(255 255 255 / .18); color: #fff; }
+.fam-elder { font-size: clamp(1.15rem, 4vw, 1.4rem); }
+@media (min-width: 1180px) {
+  .fam-side { height: auto; min-height: calc(100dvh - 4.5rem); padding: 1.1rem 1rem; gap: 1.1rem; }
+  .fam-house { flex-direction: row; align-items: center; gap: .7rem; }
+  .fam-side .fam-avatar { width: 2.9rem; height: 2.9rem; font-size: 1.2rem; }
+  .fam-elder { font-size: 1.2rem; }
+}
+
+/* ===== Round 4: language doorway ===== */
+.lang-pick { gap: clamp(.6rem, 2.2dvh, 1.25rem); padding-top: .25rem; justify-content: flex-start; }
+.lang-pick .art { width: auto; height: clamp(6.25rem, 23dvh, 12.5rem); max-width: 100%; margin: 0 auto; }
+.lang-pick-title { font-size: clamp(1.45rem, 6.2vw, 1.9rem); }
+.lang-pick-title small { margin-top: .25rem; font-size: clamp(.95rem, 3.6vw, 1.05rem); }
+.lang-pick-list { gap: clamp(.5rem, 1.6dvh, .85rem); }
+.lang-card { min-height: clamp(4rem, 9.5dvh, 4.75rem); padding: .35rem 1.1rem 0.35rem 1.3rem; transition: transform var(--t-base) var(--ease-out), opacity var(--t-base), background-color var(--t-fast); }
+.lang-card-text { display: flex; flex-direction: column; gap: .1rem; text-align: left; min-width: 0; }
+.lang-card-name { font-size: clamp(1.45rem, 6vw, 1.7rem); font-weight: 800; line-height: 1.2; }
+.lang-card-hint { font-size: .85rem; font-weight: 600; color: var(--ink-soft); line-height: 1.25; }
+.lang-card-go { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); flex: none; font-size: 1rem; }
+.lang-card:active:not(:disabled) { transform: scale(.98); transition-duration: 100ms; }
+.lang-card:disabled { opacity: 1; }
+.lang-pick-list[data-busy] .lang-card:not([aria-busy="true"]) { opacity: .4; transform: scale(.96); }
+.lang-pick-list[data-busy] .lang-card[aria-busy="true"] { transform: scale(1.03); box-shadow: inset 0 0 0 2px #087cb5, 0 14px 28px -18px rgb(8 124 181 / .6); }
+.lang-card-wait { width: 1rem; height: 1rem; border-radius: 999px; border: 2.5px solid currentColor; border-right-color: transparent; animation: lang-spin .9s linear infinite; }
+@keyframes lang-spin { to { transform: rotate(360deg); } }
+.art-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: art-sway 6s ease-in-out infinite; }
+.art-sway-b { animation-delay: -2.4s; animation-duration: 7.5s; }
+@keyframes art-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.art-sun { opacity: .35; animation: art-sun 7s ease-in-out infinite; }
+@keyframes art-sun { 0%, 100% { opacity: .22; } 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .art-sway, .art-sun, .lang-card-wait { animation: none; } .lang-card { transition: none; } }
+/* Narrow phones: the two safety buttons share one row instead of stacking, so the dock stays short and never hides a language card. */
+@media (max-width: 400px) {
+  .elder-stage .emergency-bar .flex.gap-2 { flex-wrap: nowrap; }
+  .elder-stage .emergency-bar .sos-btn, .elder-stage .emergency-bar .call-btn { flex: 1 1 0; font-size: .92rem; padding-inline: .5rem; min-height: 3rem; line-height: 1.15; }
+}
+@media (max-width: 340px) { .lang-card-hint { font-size: .78rem; } .lang-card { padding-left: 1rem; } }
+@media (max-height: 620px) {
+  .lang-pick { gap: .45rem; }
+  .lang-pick .art { height: 4.6rem; }
+  .lang-pick-title { font-size: 1.3rem; }
+  .lang-pick-title small { margin-top: .1rem; font-size: .9rem; }
+  .lang-card { min-height: 3.5rem; }
+  .lang-card-name { font-size: 1.35rem; }
+  .lang-card-go { width: 2.1rem; height: 2.1rem; }
+}
+/* No phone mockup: on wide screens the app is a soft panel with a hairline edge, never a bezel. */
+@media (min-width: 700px) {
+  .elder-stage .app, .elder-stage .app-fixed,
+  html[data-elder="day"] .elder-stage .app, html[data-elder="day"] .elder-stage .app-fixed,
+  html[data-theme="dark"] .app, html[data-theme="dark"] .app-fixed {
+    border-radius: 28px;
+    box-shadow: 0 30px 70px -40px rgb(24 48 71 / .35), 0 0 0 1px var(--line);
+  }
+}
+
+/* ===== Round 4: elder home ===== */
+.elder-stage .greet { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; }
+.elder-stage .greet .greet-sub { flex-basis: 100%; }
+.day-glyph { flex: none; width: 2.6rem; height: 2.6rem; }
+.day-rays { transform-origin: 24px 24px; animation: day-turn 40s linear infinite; }
+@keyframes day-turn { to { transform: rotate(360deg); } }
+html[data-theme="dark"] { --glyph-sun: #f3d9a0; --glyph-sun-ray: #c9765c; }
+/* The orb sits above a soft ambient shadow, so it looks suspended. */
+.voice-orb::after { content: ""; position: absolute; left: 50%; bottom: -.4rem; width: 52%; height: .9rem; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(24 48 71 / .22), transparent); filter: blur(3px); pointer-events: none; }
+html[data-theme="dark"] .voice-orb::after, html:not([data-elder="day"]) .elder-stage .voice-orb::after { background: radial-gradient(closest-side, rgb(0 0 0 / .45), transparent); }
+/* Talk: a soft ripple while a session is on (the colour is already steady; the ripple is the only motion). */
+.elder-stage .talk { position: relative; transition: transform 100ms var(--ease-out), background-color var(--t-fast); }
+.elder-stage .talk[data-session="on"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 rgb(8 124 181 / .35); animation: talk-ripple 2.2s var(--ease-out) infinite; pointer-events: none; }
+@keyframes talk-ripple { 0% { box-shadow: 0 0 0 0 rgb(8 124 181 / .35); } 100% { box-shadow: 0 0 0 .9rem rgb(8 124 181 / 0); } }
+/* Four calm destinations under Talk: Talk, My day, Family, More. */
+.elder-nav { grid-template-columns: repeat(4, 1fr); }
+@media (prefers-reduced-motion: reduce) { .day-rays, .elder-stage .talk[data-session="on"]::after { animation: none; } }
+/* Very short phones (320x568 with the nav): a slightly smaller orb so the status line under it is never clipped by the Talk button. */
+.elder-stage .app-fixed[data-tight]:not([data-stage="1"]) .orb-stage { width: 4rem; }
+/* Light mode: the glow behind the orb is clean powder blue, not a grey wash. Scene colours stay a faint tint (help is still the only red). */
+html[data-elder="day"] .elder-stage .app[data-scene] {
+  background:
+    radial-gradient(90% 46% at 50% 40%, color-mix(in srgb, var(--scene) 12%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 60% at 50% 38%, #e3f2fc 0%, transparent 64%),
+    var(--paper);
+}
+
+/* ===== Round 4: caregiver Today. One lead sentence, then calm rows; no eyebrow, no boxed previews. ===== */
+.fam-summary-lines { gap: 0; }
+.fam-summary-lines .fam-sentence { font-size: 1.05rem; line-height: 1.45; font-weight: 500; letter-spacing: 0; max-width: 62ch; padding: .6rem 0; border-top: 1px solid var(--line); }
+.fam-summary-lines .fam-sentence:first-child { font-size: clamp(1.35rem, 4.4vw, 1.75rem); line-height: 1.25; font-weight: 800; letter-spacing: -.015em; max-width: 34ch; padding: 0 0 .85rem; border-top: 0; text-wrap: balance; }
+.fam-summary-lines .fam-fine { padding-top: .8rem; border-top: 1px solid var(--line); margin-top: 0; }
+.fam-facts dd b { font-size: 1.15rem; }
+/* The "new updates" banner keeps its words on one readable line and drops the button below when it must. */
+.fam-banner { flex-wrap: wrap; }
+.fam-banner .flex-1 { flex: 1 1 12rem; min-width: 0; }
+/* Identity: a slim strip on phones (the rail on wide screens keeps its blue). The demo-expiry line is small and muted. */
+@media (max-width: 1179px) {
+  .fam-side { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--line); padding: .6rem .85rem; border-radius: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .75rem; }
+  .fam-side .fam-brand, .fam-side .fam-elder { color: var(--ink); }
+  .fam-side .fam-brand { order: 3; margin-left: auto; font-size: .8rem; font-weight: 700; color: var(--accent-text); }
+  .fam-side .fam-house { flex: 1 1 14rem; min-width: 0; }
+  .fam-side .fam-avatar { width: 2.4rem; height: 2.4rem; font-size: 1.05rem; background: var(--accent-soft); color: var(--accent-text); }
+  .fam-side .fam-avatar[data-unnamed="1"] { background: var(--accent-soft); color: var(--accent-text); }
+  .fam-side .fam-elder { font-size: 1.1rem; }
+  .fam-side .fam-meta { color: var(--ink-soft); font-size: .8rem; margin: .05rem 0 0; }
+  .fam-side .fam-you { display: none; }
+}
+/* Waiting state: what will appear is a plain list with hairlines, not three boxed cards. */
+.fam-gate .fam-preview { display: flex !important; flex-direction: column; gap: 0; width: min(100%, 38rem); margin: .25rem auto 0 !important; }
+.fam-gate .fam-preview li { display: flex; gap: .7rem; align-items: baseline; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: .7rem .1rem; font-size: .98rem; }
+.fam-gate .fam-preview li .icon { flex: none; align-self: center; color: var(--accent-text); }
+.fam-gate .fam-preview b { display: inline; font: 800 1rem/1.3 inherit; margin: 0 .35rem 0 0; }
+/* Hairlines run the full width of the panel; only the lead sentence is held to a reading measure. */
+.fam-summary-lines .fam-sentence:not(:first-child), .fam-summary-lines .fam-fine { max-width: none; }
+@media (max-width: 1179px) { .fam-side .fam-nav { display: none; } }
+@media (max-width: 1179px) { .fam-side { flex-direction: row; } }
+
+/* ---- Round 4 "A little closer": illustration life, editorial picker, calmer caregiver rail ---- */
+:root { --art-glow: #fff3d6; --art-curtain: #f1a58f; --art-blouse: #2f8f8a; }
+html[data-theme="dark"] { --art-glow: #2a3a4a; --art-curtain: #b9634f; --art-blouse: #3aa39d; }
+.art-steam { animation: art-steam 3.6s ease-in-out infinite; transform-box: fill-box; }
+@keyframes art-steam { 0%, 100% { opacity: .25; transform: translateY(2px); } 50% { opacity: .75; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .art-steam { animation: none; opacity: .55; } }
+/* Picker: the illustration leads, choices sit on quiet tonal rows with a single accent edge. */
+.lang-pick .art { height: clamp(7rem, 24dvh, 15rem); }
+.lang-pick-title { letter-spacing: -.02em; text-wrap: balance; }
+.lang-card { border-radius: 20px; box-shadow: inset 0 0 0 1.5px #cfe4f2, 0 8px 20px -16px rgb(24 48 71 / .35); }
+.lang-card:hover:not(:disabled) { box-shadow: inset 0 0 0 2px #087cb5, 0 10px 22px -16px rgb(8 124 181 / .5); }
+.lang-card:focus-visible { outline: 3px solid #087cb5; outline-offset: 3px; }
+/* Caregiver rail: a calm sky panel with ink text, not a heavy saturated block. */
+.fam-side { background: #e3f2fc; color: #183047; box-shadow: none; box-shadow: inset 0 0 0 1px #cfe4f2; }
+html[data-theme="dark"] .fam-side { background: #203344; color: #f5f3ec; box-shadow: none; }
+.fam-side .fam-brand, .fam-side .fam-elder { color: #183047; }
+.fam-side .fam-meta, .fam-side .fam-you { color: #526879; }
+.fam-side .fam-avatar { background: #087cb5; color: #fff; }
+.fam-side .fam-avatar[data-unnamed="1"] { background: #fff; color: #087cb5; }
+.fam-side .fam-nav a { background: transparent; color: #183047; }
+.fam-side .fam-nav a:hover { background: rgb(8 124 181 / .1); }
+.fam-side .fam-nav a .icon { color: #066a99; }
+.fam-side :focus-visible { outline-color: #087cb5 !important; }
+html[data-theme="dark"] .fam-side .fam-brand, html[data-theme="dark"] .fam-side .fam-elder, html[data-theme="dark"] .fam-side .fam-nav a { color: #f5f3ec; }
+html[data-theme="dark"] .fam-side .fam-meta, html[data-theme="dark"] .fam-side .fam-you { color: #bccdd8; }
+html[data-theme="dark"] .fam-side .fam-nav a .icon { color: #90cff2; }
+html[data-theme="dark"] .fam-side .fam-avatar { background: #90cff2; color: #101d2b; }

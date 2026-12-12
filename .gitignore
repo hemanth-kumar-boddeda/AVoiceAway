@@ -63,3 +63,4 @@ audit/timings/cq.jsonl
 audit/cq-allowance.json
 
 .next-exp/
+tools/.household/

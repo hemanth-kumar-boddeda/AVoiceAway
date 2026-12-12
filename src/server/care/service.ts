@@ -128,6 +128,10 @@ function chooseSlot(med: Med, said: Slot | null | undefined, now: Date, tz: stri
   return null;
 }
 
+// The model may guess a time of day; only a time of day the PERSON said counts as her own.
+const SLOT_WORDS = /ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి|\b(?:morning|afternoon|evening|night|noon)\b|सुबह|दोपहर|शाम|रात/iu;
+const NOW_WORDS = /ఇప్పుడే?|ఇప్పుడు|\bnow\b|ippudu|अभी/iu;
+
 export async function planCare(c: Ctx, care: CareIntent | null, clarifyStatus = false): Promise<CarePlan | null> {
   const l = c.language;
   if (clarifyStatus) return clarify(phrases.clarifyStatus(l), { reason: "status" });
@@ -185,6 +189,12 @@ export async function planCare(c: Ctx, care: CareIntent | null, clarifyStatus = 
     const med = m.med;
     const day = care.day ?? "today";
     const date = day === "today" ? today : addDays(today, -1);
+    // "I'm taking it NOW" while the family's list puts this medicine at another time of day: say what the list says, write nothing.
+    const nowSlot = slotForHour(localHourMinute(c.now, c.timeZone).hour);
+    if (care.status === "taken" && day === "today" && !SLOT_WORDS.test(c.transcript.normalize("NFC")) && NOW_WORDS.test(c.transcript.normalize("NFC")) && med.slots.length > 0 && !med.slots.includes(nowSlot)) {
+      const others = meds.filter((o) => o.id !== med.id && o.slots.includes(nowSlot)).map(displayName);
+      return { reply: say(phrases.wrongTime(l, displayName(med), med.slots, nowSlot, others), "continue"), outcome: { kind: "answered", detail: { reason: "wrong_time", medicationId: med.id } } };
+    }
     const slot = chooseSlot(med, care.slot, c.now, c.timeZone, day);
     if (!slot) return clarify(phrases.askSlot(l, displayName(med), med.slots), { reason: "which_slot" });
     const existing = await activeReport(c.db, c, med.id, date, slot);

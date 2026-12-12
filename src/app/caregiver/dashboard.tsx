@@ -1,10 +1,11 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- small decorative WebP illustrations, already sized */
 
-import { ArtFamily } from "@/app/ui/art";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dashboard, MedicationSlot, WellnessItem } from "@/server/care/dashboard";
 import { Icon } from "../ui/glyph";
+import { MedicineForm } from "./contacts-panel";
 
 // How often the page asks "has anything changed?" (a very small request). A change shows up within one poll plus one fetch.
 const POLL_MS = 2000;
@@ -35,7 +36,28 @@ function dayTabs(today: string) {
   ];
 }
 
-export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: string; unnamed?: boolean }) {
+/** Three real stages, as a slim bar: a dot and a title each, details on hover or focus. A stage is "done" only when the application state says so. */
+function ConnectionStages({ paired, setupDone, consent }: { paired: boolean; setupDone: boolean; consent: boolean }) {
+  const stages = [
+    { label: "Device paired", done: paired, tip: paired ? "Her phone is paired to this family screen." : "Waiting for her phone to enter the pairing code." },
+    { label: "Elder setup", done: setupDone, tip: setupDone ? "She has chosen a language and said her name." : "She chooses a language and says her name on her own phone." },
+    { label: "Sharing consent", done: consent, tip: consent ? "She agreed to share medicines and how she feels. She can stop at any time." : "Care records stay private until she agrees. Emergency alerts never wait for this." },
+  ];
+  const current = stages.findIndex((x) => !x.done);
+  return (
+    <ol className="fam-stages" aria-label="Connection progress">
+      {stages.map((x, i) => (
+        <li key={x.label} tabIndex={0} data-state={x.done ? "done" : i === current ? "now" : "next"} aria-current={i === current ? "step" : undefined}>
+          <span className="fam-stage-dot" aria-hidden="true">{x.done ? <Icon name="check" size={12} /> : i + 1}</span>
+          <span className="fam-stage-name">{x.label}</span>
+          <span className="fam-stage-tip" role="tooltip">{x.tip}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function CaregiverDashboard({ elderName, unnamed = false, paired = false, setupDone = false, initial = "?", ageYears = null, language = null }: { elderName: string; unnamed?: boolean; paired?: boolean; setupDone?: boolean; initial?: string; ageYears?: number | null; language?: string | null }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [gate, setGate] = useState<Gate>(null);
   const [link, setLink] = useState<Link>("retrying");
@@ -173,26 +195,21 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
       )}
 
 
+      {(gate === "consent" || data) && <ConnectionStages paired={paired} setupDone={setupDone} consent={gate !== "consent"} />}
       {gate === "consent" && (
-        <div className="fam-panel fam-gate" data-testid="consent-pending-panel">
-          <ArtFamily />
-          <span className="fam-gate-icon"><Icon name="lock" size={26} /></span>
-          <p className="fam-gate-text" data-testid="consent-pending">
-            <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short">{unnamed ? <><b>Their voice comes first.</b> Their day will appear here once they choose to share it.</> : <><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</>}</span>
-          </p>
-          <ul className="fam-preview" aria-label="What will appear here">
-            <li><Icon name="heart" size={20} /><span><b>Little moments</b> What they choose to share about their day.</span></li>
-            <li><Icon name="pill" size={20} /><span><b>Medicines</b> What they say they took. Reported, never verified until you check.</span></li>
-            <li><Icon name="bell" size={20} /><span><b>Alerts</b> When they ask for their family, it appears here first.</span></li>
-          </ul>
-        </div>
+        <p className="fam-panel fam-gate-text" data-testid="consent-pending-panel">
+          <span data-testid="consent-pending">
+            {setupDone ? <>Waiting for {elderName}&apos;s consent. </> : <>The setup happens on {unnamed ? "their" : `${elderName}'s`} own phone: they choose a language, say their name, and decide what to share. </>}
+            Medicines and little moments appear here once they agree. Emergency alerts never wait for this.
+          </span>
+        </p>
       )}
       {gate === "signed_out" && (
         <p role="alert" className="fam-panel" data-testid="signed-out">
           This device was signed out. Open the app again to sign in.
         </p>
       )}
-      {gate === null && !data && <p className="fam-panel muted fam-loading">Loading {elderName}&apos;s day…</p>}
+      {gate === null && !data && <p className="fam-panel muted fam-loading">{unnamed ? "Loading your family’s day…" : <>Loading {elderName}&apos;s day…</>}</p>}
 
       {data && (
         <>
@@ -215,8 +232,16 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
             </p>
           )}
 
-          <section aria-labelledby="summary-heading" className="fam-panel fam-summary" data-pane="today">
-            <h2 id="summary-heading" className="fam-kicker">
+          <section aria-labelledby="summary-heading" className="fam-hero" data-pane="today" data-testid="elder-hero">
+            <div className="fam-hero-id">
+              <span className="fam-hero-avatar" aria-hidden="true" data-live={link === "live" ? "1" : undefined}>{initial}</span>
+              <div className="min-w-0">
+                <p className="fam-hero-name">{unnamed ? "Your family" : elderName}</p>
+                <p className="fam-hero-meta">{[ageYears ? `${ageYears} years` : null, language ? `Speaks ${language}` : null, paired ? "Phone paired" : "No phone paired yet"].filter(Boolean).join(" · ")}</p>
+              </div>
+              <span className="fam-chip" data-on={data.sharing.active}><Icon name={data.sharing.active ? "shield" : "lock"} size={16} />{data.sharing.active ? "Sharing on" : "Sharing off"}</span>
+            </div>
+            <h2 id="summary-heading" className="sr-only">
               {isToday ? "Today at a glance" : "That day at a glance"}
             </h2>
             <ul className="fam-summary-lines" data-testid="summary">
@@ -228,15 +253,21 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
             </ul>
             <dl className="fam-facts">
               <div>
-                <dt><Icon name="pill" size={18} />Medicine reports</dt>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/illustrations/medicine.webp" alt="" width={40} height={40} />
+                <dt>Medicine reports</dt>
                 <dd>{data.medications === null ? "Not shared" : slots.length === 0 ? "No medicines listed" : reported === 0 ? `None of ${slots.length} doses reported yet` : <><b>{reported}</b> of {slots.length} doses reported</>}</dd>
               </div>
               <div>
-                <dt><Icon name="chat" size={18} />Last conversation</dt>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/illustrations/phone.webp" alt="" width={40} height={40} />
+                <dt>Last conversation</dt>
                 <dd data-testid="last-conversation">{lastTalk ? <>Last conversation with AVoiceAway: <b>{lastTalk}</b></> : "No conversation with AVoiceAway yet."}</dd>
               </div>
               <div>
-                <dt><Icon name="heart" size={18} />Little moments</dt>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/illustrations/heart.webp" alt="" width={40} height={40} />
+                <dt>Little moments</dt>
                 <dd>{data.wellness === null ? "Not shared" : data.wellness.length === 0 ? `None ${isToday ? "yet today" : "that day"}` : <><b>{data.wellness.length}</b> {data.wellness.length === 1 ? "note" : "notes"} {isToday ? "today" : "that day"}</>}</dd>
               </div>
             </dl>
@@ -244,7 +275,13 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
 
           <div className="fam-cols">
             <section aria-labelledby="meds-heading" className="fam-panel" data-pane="meds">
-              <h2 id="meds-heading" className="fam-h2">Medicines</h2>
+              <h2 id="meds-heading" className="fam-h2"><img src="/illustrations/medicine.webp" alt="" width={36} height={36} />Medicines</h2>
+              {data.medications !== null && (
+                <details className="add-medicine" data-testid="add-medicine">
+                  <summary className="btn-primary" style={{ display: "inline-flex", cursor: "pointer" }}>Add a medicine</summary>
+                  <div className="pt-3"><MedicineForm /></div>
+                </details>
+              )}
               {data.medications === null ? (
                 <p className="muted" data-testid="medication-hidden">{elderName} has chosen not to share medicine reports.</p>
               ) : data.medications.length === 0 ? (
@@ -270,7 +307,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
 
             <div className="flex flex-col gap-5">
               <section aria-labelledby="wellness-heading" className="fam-panel" data-pane="today">
-                <h2 id="wellness-heading" className="fam-h2">Little moments</h2>
+                <h2 id="wellness-heading" className="fam-h2"><img src="/illustrations/heart.webp" alt="" width={36} height={36} />Little moments</h2>
                 {data.wellness === null ? (
                   <p className="muted" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
                 ) : data.wellness.length === 0 ? (
@@ -280,7 +317,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
                     {data.wellness.map((w) => (
                       <li key={w.id}>
                         <time className="fam-tl-time">{w.timeText}</time>
-                        <p className="vc-moment"><small>{KIND_LEAD[w.kind]}</small><span lang="und">{w.label}</span></p>
+                        <p className="vc-moment" data-kind={w.kind}><small>{KIND_LEAD[w.kind]}</small><span lang="und">{w.label}</span></p>
                       </li>
                     ))}
                   </ol>
@@ -288,7 +325,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
               </section>
 
               <section aria-labelledby="sharing-heading" className="fam-panel" data-pane="sharing" data-testid="sharing-panel">
-                <h2 id="sharing-heading" className="fam-h2">What {elderName} shares</h2>
+                <h2 id="sharing-heading" className="fam-h2"><img src="/illustrations/privacy.webp" alt="" width={36} height={36} />What {elderName} shares</h2>
                 <ul className="fam-perms">
                   <li data-on={data.sharing.active}><Icon name={data.sharing.active ? "shield" : "lock"} size={20} /><span>Sharing with family</span><b>{data.sharing.active ? "On" : "Off"}</b></li>
                   <li data-on={data.medications !== null}><Icon name="pill" size={20} /><span>Medicine reports</span><b>{data.medications !== null ? "Shared" : "Not shared"}</b></li>

@@ -13,13 +13,46 @@ async function post(url: string, method: string, body: unknown) {
   return (json?.error?.message as string | undefined) ?? "Could not save. Check the details and try again.";
 }
 
-/** Caregiver completes what the elder could not say: a prescribed medicine with dose and times, and family or emergency numbers. */
-export function CompletePanel({ contacts, elderName, stage = false }: { contacts: FamilyContact[]; elderName: string; stage?: boolean }) {
+/** Prescribed-medicine form. Lives in the Medicines section; same endpoint as before. Sharing consent is enforced by the server. */
+export function MedicineForm({ id = "add-medicine-form" }: { id?: string }) {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [med, setMed] = useState({ name: "", dose: "", checked: false });
   const [slots, setSlots] = useState<string[]>([]);
+  async function submit() {
+    setBusy(true);
+    setErr(null);
+    const e = await post("/api/care/medicines", "POST", { name: med.name, doseText: med.dose, slots, checkedAgainstPrescription: med.checked });
+    setBusy(false);
+    if (e) return setErr(e);
+    setMed({ name: "", dose: "", checked: false });
+    setSlots([]);
+    router.refresh();
+  }
+  return (
+    <form id={id} data-testid="medicine-form" className="flex flex-col gap-3 rounded-2xl border p-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <h3 className="font-semibold">Add a prescribed medicine</h3>
+        <label className="flex flex-col gap-1"><span>Medicine name</span><input className="field" value={med.name} maxLength={60} onChange={(e) => setMed({ ...med, name: e.target.value })} /></label>
+        <label className="flex flex-col gap-1"><span>Dose, exactly as on the prescription</span><input className="field" value={med.dose} maxLength={80} onChange={(e) => setMed({ ...med, dose: e.target.value })} /></label>
+        <fieldset className="flex flex-wrap gap-3">
+          <legend>Times of day</legend>
+          {SLOTS.map((s) => (
+            <label key={s} className="flex items-center gap-2"><input type="checkbox" checked={slots.includes(s)} onChange={(e) => setSlots((cur) => (e.target.checked ? [...cur, s] : cur.filter((x) => x !== s)))} />{s}</label>
+          ))}
+        </fieldset>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={med.checked} onChange={(e) => setMed({ ...med, checked: e.target.checked })} />I checked the name and dose against the prescription</label>
+        <button type="submit" className="btn-primary" disabled={busy || !med.name.trim() || !med.dose.trim() || slots.length === 0 || !med.checked}>Add to medicine list</button>
+      {err && <p role="alert" className="font-semibold" style={{ color: "var(--bad-ink)" }}>{err}</p>}
+    </form>
+  );
+}
+
+/** Caregiver completes what the elder could not say: family or emergency numbers. */
+export function CompletePanel({ contacts, elderName, stage = false }: { contacts: FamilyContact[]; elderName: string; stage?: boolean }) {
+  const router = useRouter();
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [c, setC] = useState({ name: "", relation: "", phone: "", emergency: false });
 
   async function run(fn: () => Promise<string | null>, after: () => void) {
@@ -35,20 +68,6 @@ export function CompletePanel({ contacts, elderName, stage = false }: { contacts
   const intro = <p className="muted">Only after {elderName} has agreed to share. Everything you add is recorded with your name.</p>;
   const forms = (
     <>
-
-      <form className="flex flex-col gap-3 rounded-2xl border p-4" onSubmit={(e) => { e.preventDefault(); void run(() => post("/api/care/medicines", "POST", { name: med.name, doseText: med.dose, slots, checkedAgainstPrescription: med.checked }), () => { setMed({ name: "", dose: "", checked: false }); setSlots([]); }); }}>
-        <h3 className="font-semibold">Add a prescribed medicine</h3>
-        <label className="flex flex-col gap-1"><span>Medicine name</span><input className="field" value={med.name} maxLength={60} onChange={(e) => setMed({ ...med, name: e.target.value })} /></label>
-        <label className="flex flex-col gap-1"><span>Dose, exactly as on the prescription</span><input className="field" value={med.dose} maxLength={80} onChange={(e) => setMed({ ...med, dose: e.target.value })} /></label>
-        <fieldset className="flex flex-wrap gap-3">
-          <legend>Times of day</legend>
-          {SLOTS.map((s) => (
-            <label key={s} className="flex items-center gap-2"><input type="checkbox" checked={slots.includes(s)} onChange={(e) => setSlots((cur) => (e.target.checked ? [...cur, s] : cur.filter((x) => x !== s)))} />{s}</label>
-          ))}
-        </fieldset>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={med.checked} onChange={(e) => setMed({ ...med, checked: e.target.checked })} />I checked the name and dose against the prescription</label>
-        <button type="submit" className="btn-primary" disabled={busy || !med.name.trim() || !med.dose.trim() || slots.length === 0 || !med.checked}>Add to medicine list</button>
-      </form>
 
       <form className="flex flex-col gap-3 rounded-2xl border p-4" onSubmit={(e) => { e.preventDefault(); void run(() => post("/api/care/contacts", "POST", { name: c.name, relation: c.relation, phone: c.phone, isEmergency: c.emergency }), () => setC({ name: "", relation: "", phone: "", emergency: false })); }}>
         <h3 className="font-semibold">Family and emergency numbers</h3>
@@ -87,7 +106,7 @@ export function CompletePanel({ contacts, elderName, stage = false }: { contacts
       <details className="complete-details" data-testid="complete-details">
         <summary className="cursor-pointer py-1">
           <h2 id="complete-heading" className="inline text-lg">Fill in what {elderName} could not say</h2>
-          <span className="muted mt-0.5 block text-sm font-normal">Add a prescribed medicine or a family phone number</span>
+          <span className="muted mt-0.5 block text-sm font-normal">Add a family phone number</span>
         </summary>
         <div className="flex flex-col gap-4 pt-3">
           {intro}

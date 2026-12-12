@@ -110,7 +110,7 @@ test("pairing flow in the real pages: a code works once, expired and wrong codes
   const second = await (await browser.newContext()).newPage();
   await pair(second, code3, "Meena (synthetic)");
   await expect(second).toHaveURL(/\/caregiver$/);
-  await expect(second.getByText("Meena (synthetic)").first()).toBeVisible();
+  await expect(second.getByText("Meena (synthetic)").first()).toBeAttached() // the phone layout hides the signed-in line (Round 4);
   await expect(second.getByTestId("consent-pending")).toBeVisible();
   await caregiver.reload();
   await caregiver.getByRole("listitem").filter({ hasText: "Meena (synthetic)" }).getByRole("button", { name: "Sign out" }).click();

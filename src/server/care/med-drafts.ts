@@ -48,7 +48,7 @@ export async function confirmDraft(actor: SessionUser, id: string, input: z.infe
     if (same.some((x) => x.name.toLowerCase() === input.name.toLowerCase())) throw new AppError(409, "duplicate_medicine", `${input.name} is already on the medicine list.`);
     const [med] = await tx
       .insert(schema.medications)
-      .values({ householdId: actor.householdId, elderId: draft.elderId, name: input.name, aliases: [...new Set([draft.heardName.toLowerCase(), input.name.toLowerCase()])], doseText: input.doseText })
+      .values({ householdId: actor.householdId, elderId: draft.elderId, name: input.name, aliases: [...new Set([draft.heardName.toLowerCase(), ...aliasesFor(input.name)])], doseText: input.doseText })
       .returning({ id: schema.medications.id });
     await tx.insert(schema.medicationSlots).values(input.slots.map((slot) => ({ medicationId: med.id, slot, dueTime: DEFAULT_DUE[slot] })));
     await tx.update(schema.medicationDrafts).set({ status: "confirmed", resolvedBy: actor.userId, resolvedAt: new Date() }).where(eq(schema.medicationDrafts.id, id));
@@ -68,6 +68,13 @@ export async function dismissDraft(actor: SessionUser, id: string) {
 
 /** A caregiver adds a medicine the elder could not state: same safeguards as confirming a draft (consent, prescription check, no duplicate), audited. */
 export const AddBody = ConfirmBody;
+
+// How the common demo medicines are SAID in Telugu and Hindi, so "షుగర్ టాబ్లెట్" finds "Sugar tablet" however the speech comes back.
+const SPOKEN: [RegExp, string[]][] = [
+  [/\bbp\b|blood pressure|pressure/i, ["బీపీ", "బిపి", "బి పి", "రక్తపోటు", "बीपी", "बी पी", "ब्लड प्रेशर"]],
+  [/sugar|diabet/i, ["షుగర్", "శుగర్", "చక్కెర", "డయాబెటిస్", "शुगर", "मधुमेह"]],
+];
+export const aliasesFor = (name: string): string[] => [name.toLowerCase(), ...SPOKEN.filter(([re]) => re.test(name)).flatMap(([, words]) => words)];
 export async function addMedicineDirect(actor: SessionUser, input: z.infer<typeof ConfirmBody>) {
   requireRole(actor, "caregiver");
   if (!(await hasActiveConsent(actor.householdId))) throw new AppError(403, "consent_required", "Waiting for the elder's consent to share care records.");
@@ -78,7 +85,7 @@ export async function addMedicineDirect(actor: SessionUser, input: z.infer<typeo
     const m = schema.medications;
     const same = await tx.select({ name: m.name }).from(m).where(and(eq(m.householdId, actor.householdId), eq(m.elderId, elder.id), eq(m.active, true)));
     if (same.some((x) => x.name.toLowerCase() === input.name.toLowerCase())) throw new AppError(409, "duplicate_medicine", `${input.name} is already on the medicine list.`);
-    const [med] = await tx.insert(m).values({ householdId: actor.householdId, elderId: elder.id, name: input.name, aliases: [input.name.toLowerCase()], doseText: input.doseText }).returning({ id: m.id });
+    const [med] = await tx.insert(m).values({ householdId: actor.householdId, elderId: elder.id, name: input.name, aliases: aliasesFor(input.name), doseText: input.doseText }).returning({ id: m.id });
     await tx.insert(schema.medicationSlots).values(input.slots.map((slot) => ({ medicationId: med.id, slot, dueTime: DEFAULT_DUE[slot] })));
     await appendCareEvent(tx, { householdId: actor.householdId, actorUserId: actor.userId, type: "medication.added_by_caregiver", payload: { medicationId: med.id } });
     return { medicationId: med.id };

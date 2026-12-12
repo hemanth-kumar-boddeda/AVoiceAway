@@ -1,0 +1,122 @@
+/* =====================================================================================================================
+   Finale sprint: "A little closer". Loaded last. No phone frame, tile shortcuts on the Talk home, an editorial language welcome,
+   and a caregiver hero. Tints are color-mix of the existing tokens, so every surface follows day and night without new colours.
+   ===================================================================================================================== */
+:root {
+  --tint-sky: #e3f2fc;   --tint-ivory: #fff7e8;  --tint-sage: #e3f2e8;  --tint-coral: #fdebe4;
+  --stage-a: #eaf6fd;    --stage-b: #fff7e8;
+}
+html[data-theme="dark"] {
+  --tint-sky: #203344;   --tint-ivory: #2a3138;  --tint-sage: #1f3a30;  --tint-coral: #3b2a2b;
+  --stage-a: #14283a;    --stage-b: #101d2b;
+}
+
+/* ---- No artificial phone frame: the elder app is a calm full-height column on a soft sky stage --------------------- */
+@media (min-width: 700px) {
+  .elder-stage, html[data-elder="day"] .elder-stage { display: block; padding: 0; background: linear-gradient(180deg, var(--stage-a) 0%, var(--stage-b) 140%); }
+  html[data-theme="dark"] .elder-stage { background: linear-gradient(180deg, var(--stage-a), var(--stage-b)); }
+  .elder-stage .app, .elder-stage .app-fixed,
+  html[data-elder="day"] .elder-stage .app, html[data-elder="day"] .elder-stage .app-fixed {
+    height: 100dvh; min-height: 100dvh; max-width: 640px; border-radius: 0; box-shadow: none; overflow: visible;
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line);
+  }
+  .elder-stage .app:has(.lang-pick) { max-width: 1040px; background: transparent; box-shadow: none; }
+}
+@media (min-width: 1100px) { .elder-stage .app, .elder-stage .app-fixed { max-width: 720px; } }
+
+/* ---- Talk home: four shortcut tiles under the orb, each an existing screen --------------------------------------- */
+.elder-stage .glance {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem;
+  background: none; box-shadow: none; overflow: visible; border-radius: 0;
+}
+.tile {
+  display: flex; flex-direction: column; align-items: center; gap: 0.1rem; min-width: 0; min-height: 4.9rem; padding: 0.55rem 0.2rem 0.5rem;
+  border-radius: 18px; text-align: center; text-decoration: none; color: var(--ink); line-height: 1.2;
+  background: var(--tint-sky); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast);
+}
+.tile:nth-child(1) { background: var(--tint-ivory); }
+.tile:nth-child(3) { background: var(--tint-coral); }
+.tile:nth-child(4) { background: var(--tint-sage); }
+.tile:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+.tile:active { transform: scale(0.97); }
+.tile img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.tile b { font-size: 0.92rem; font-weight: 800; overflow-wrap: anywhere; }
+.tile small { display: block; font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); }
+.elder-stage .glance-item { display: none; }
+@media (max-width: 359px) { .tile small { display: none; } .tile { min-height: 4.2rem; } }
+.anchor { display: block; height: 0; scroll-margin-top: 1rem; }
+
+/* ---- Language welcome: an editorial arch, the tagline, three large own-script choices ---------------------------- */
+.lang-pick-art { display: grid; place-items: center; }
+.lang-pick-tag { margin: 0; text-align: center; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); }
+.lang-pick-body { display: flex; flex-direction: column; gap: clamp(0.5rem, 1.8dvh, 1rem); }
+.lang-card-mark {
+  display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 16px; font-size: 1.6rem; font-weight: 800; line-height: 1;
+  background: var(--tint-sky); color: var(--accent-text);
+}
+.lang-card:nth-child(2) .lang-card-mark { background: var(--tint-ivory); }
+.lang-card:nth-child(3) .lang-card-mark { background: var(--tint-sage); }
+.lang-card { justify-content: flex-start; }
+.lang-card .lang-card-text { flex: 1; }
+.lang-card .lang-card-go { margin-left: auto; }
+@media (min-width: 900px) {
+  .lang-pick { flex-direction: row; align-items: center; justify-content: center; gap: 4rem; padding: 2rem; min-height: calc(100dvh - 6rem); }
+  .lang-pick-art { flex: 1 1 52%; }
+  .lang-pick .art { height: auto; width: 100%; max-height: 30rem; }
+  .lang-pick-body { flex: 1 1 42%; max-width: 30rem; }
+  .lang-pick-tag, .lang-pick-title { text-align: left; }
+  .lang-pick-title { font-size: 2.4rem; }
+}
+
+/* ---- Caregiver: identity hero, then distinct compositions per section ------------------------------------------- */
+.fam-hero { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 1rem; padding: clamp(1.1rem, 3vw, 1.75rem); border-radius: 28px; background: linear-gradient(135deg, var(--tint-ivory) 0%, var(--tint-sky) 100%); box-shadow: inset 0 0 0 1px var(--line); }
+.fam-hero-id { display: flex; align-items: center; flex-wrap: wrap; gap: 0.9rem; }
+.fam-hero-avatar { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: 1.5rem; font-weight: 800; box-shadow: 0 0 0 4px var(--surface); }
+html[data-theme="dark"] .fam-hero-avatar { color: #0b1a26; }
+.fam-hero-avatar[data-live="1"]::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 0.95rem; height: 0.95rem; border-radius: 999px; background: #1f9d5c; box-shadow: 0 0 0 3px var(--surface); }
+.fam-hero-name { margin: 0; font-size: 1.35rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.015em; }
+.fam-hero-meta { margin: 0.15rem 0 0; font-size: 0.9rem; color: var(--ink-soft); }
+.fam-chip { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: auto; padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 800; background: var(--surface); color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--line); }
+.fam-chip[data-on="true"] { background: var(--ok-bg); color: var(--ok-ink); box-shadow: none; }
+.fam-hero .fam-sentence { font-size: clamp(1.45rem, 3.4vw, 2.1rem); line-height: 1.2; max-width: 30ch; }
+.fam-hero .fam-facts { margin-top: 0.4rem; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.fam-hero .fam-facts > div { display: grid; grid-template-columns: auto 1fr; column-gap: 0.7rem; align-items: center; background: color-mix(in srgb, var(--surface) 78%, transparent); }
+.fam-hero .fam-facts img { grid-row: span 2; width: 2.5rem; height: 2.5rem; }
+.fam-hero .fam-facts dt { font-size: 0.8rem; }
+.fam-hero .fam-facts dd { margin: 0; }
+.fam-h2 img { width: 2.25rem; height: 2.25rem; }
+.fam-cols > section[data-pane="meds"] { background: linear-gradient(180deg, var(--tint-ivory), var(--surface) 9rem); }
+.fam-cols section[data-pane="sharing"] { background: linear-gradient(180deg, var(--tint-sage), var(--surface) 8rem); }
+.fam-cols section[data-pane="today"] { background: linear-gradient(180deg, var(--tint-coral), var(--surface) 7rem); }
+@media (min-width: 900px) { .fam-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+
+/* Before consent: the two homes are the whole composition. */
+.fam-gate { background: linear-gradient(180deg, var(--tint-sky), var(--tint-ivory)); text-align: center; padding: clamp(1.25rem, 4vw, 2.5rem); }
+.fam-gate .art-homes { width: min(100%, 32rem); height: auto; margin: 0 auto; }
+.fam-gate-title { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+.fam-preview { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; text-align: left; }
+.fam-preview li { display: flex; gap: 0.75rem; align-items: center; background: color-mix(in srgb, var(--surface) 85%, transparent) !important; border: 0 !important; }
+.fam-preview img { width: 2.5rem; height: 2.5rem; flex: none; }
+.fam-preview b { margin-bottom: 0.1rem; }
+
+/* ---- Round-2 fixes from the first screenshots ---- */
+.tile { min-height: 4.3rem; padding: 0.45rem 0.15rem 0.4rem; gap: 0; }
+.tile img { width: 2rem; height: 2rem; }
+.tile b { font-size: 0.82rem; overflow-wrap: normal; word-break: normal; hyphens: none; letter-spacing: 0; }
+.tile small { font-size: 0.72rem; white-space: nowrap; }
+.elder-stage .glance { gap: 0.4rem; }
+@media (max-height: 800px) { .tile small { display: none; } .tile { min-height: 3.6rem; } }
+.elder-stage .talkwrap { padding-bottom: 0.4rem; }
+@media (min-width: 900px) {
+  .elder-stage .lang-pick .lang-pick-art .art { height: auto; width: 100%; max-height: none; }
+  .lang-pick-body { max-width: 36rem; }
+  .lang-pick-art { align-self: center; }
+}
+.lang-card-name { line-height: 1.35; padding-top: 0.15rem; }
+.fam-side [data-testid="elder-identity"] { display: none; }
+.fam-hero .fam-sentence { font-size: 1.05rem; font-weight: 600; max-width: 60ch; }
+.fam-hero .fam-sentence:first-child { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; max-width: 32ch; }
+.fam-hero .fam-summary-lines { gap: 0.5rem; }
+.fam-hero .fam-facts { display: grid; }

@@ -32,9 +32,19 @@
     "**/*.mjs",
     "**/*.ts",
     "**/*.tsx",
+    ".next-exp/types/**/*.ts",
+    ".next-preview/types/**/*.ts",
+    ".next-r10/types/**/*.ts",
+    ".next-r5/types/**/*.ts",
+    ".next-r5b/types/**/*.ts",
+    ".next-r5c/types/**/*.ts",
+    ".next-r6/types/**/*.ts",
+    ".next-r7/types/**/*.ts",
+    ".next-r8/types/**/*.ts",
+    ".next-r9/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-exp/types/**/*.ts"
+    ".next-r11/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

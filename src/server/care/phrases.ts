@@ -48,6 +48,16 @@ export const phrases = {
     T(l, `సరేనండి${addr ? " " + addr : ""}! ఏ మాత్ర వేసుకున్నారు అండి? ${names.join(" లేదా ")}?`, `ठीक है जी! कौन सी दवा ली आपने? ${names.join(" या ")}?`, `Okay! Which one did you take: ${names.join(" or ")}?`),
   askSlot: (l: VoiceLanguage, name: string, slots: Slot[]) =>
     T(l, `${name} ఏ సమయానికి? ${slots.map((s) => SLOT[l][s]).join(" లేదా ")}?`, `${name} किस समय की? ${slots.map((s) => SLOT[l][s]).join(" या ")}?`, `Which time for your ${name}: ${slots.map((s) => SLOT[l][s]).join(" or ")}?`),
+  /** "I'm taking it now" when the family's list says another time of day. Only restates the family's list; it never tells anyone to skip or take a dose. */
+  wrongTime: (l: VoiceLanguage, name: string, slots: Slot[], now: Slot, others: string[]) => {
+    const list = slots.map((s) => SLOT[l][s]).join(", ");
+    return T(
+      l,
+      `${name} ${list} కోసం అని మీ కుటుంబం రాశారు. ఇప్పుడు ${SLOT[l][now]} సమయం${others.length ? `, ${others.join(", ")} వేసుకునే సమయం` : ""}. సందేహంగా ఉంటే మీ కుటుంబాన్ని లేదా డాక్టర్‌ని అడగండి.`,
+      `आपके परिवार ने लिखा है कि ${name} ${list} के लिए है। अभी ${SLOT[l][now]} का समय है${others.length ? `, ${others.join(", ")} लेने का समय है` : ""}। शक हो तो परिवार या डॉक्टर से पूछ लीजिए।`,
+      `Your family wrote that ${name} is for the ${list}. It's ${SLOT[l][now]} now${others.length ? `, time for your ${others.join(", ")}` : ""}. If you're unsure, please ask your family or your doctor.`,
+    );
+  },
   clarifyStatus: (l: VoiceLanguage) => T(l, "వేసుకున్నారా, వేసుకోలేదా? ఒకసారి స్పష్టంగా చెప్పండి.", "ली या नहीं ली? एक बार साफ़ बताइए।", "Did you take it or not? Please tell me clearly."),
   tooOld: (l: VoiceLanguage) => T(l, "ఈ రోజు లేదా నిన్నటి గురించి మాత్రమే రాయగలను.", "सिर्फ़ आज या कल की बात ही लिखी जा सकती है जी।", "I can only note today or yesterday."),
   noMedicines: (l: VoiceLanguage) => T(l, "మీ మందుల జాబితాలో ఇంకా ఏమీ లేదు. కుటుంబ సభ్యులు చేర్చాలి.", "आपकी दवाओं की सूची में अभी कुछ नहीं है। परिवार का कोई सदस्य जोड़ सकता है।", "I don't have any medicines on your list yet. A family member can add them."),

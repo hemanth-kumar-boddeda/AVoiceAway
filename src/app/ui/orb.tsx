@@ -57,7 +57,7 @@ void main(){
   vec3 n = normalize(vN); vec3 v = normalize(vV);
   float ndv = clamp(dot(n, v), 0., 1.);
   float fres = pow(1. - ndv, 2.4);
-  vec3 lav = vec3(.56,.62,.96), peach = vec3(1.,.74,.36), pearl = vec3(.98,.96,.92), rose = vec3(.80,.70,.98);
+  vec3 lav = vec3(.52,.78,.94), peach = vec3(1.,.96,.86), pearl = vec3(.98,.97,.94), rose = vec3(.74,.70,.90); // ocean blue, cream, pearl, muted lavender
   // thin-film: hue slides with view angle, local displacement and slow time
   float film = .5 + .5*sin(6.28318*(ndv*.9 + vD*2.2 + uHue + uTime*.02));
   vec3 base = mix(lav, peach, smoothstep(.15,.9, vP.y*.5 + .5 + vD*1.6));
@@ -66,12 +66,12 @@ void main(){
   col = mix(col, pearl, (1.-fres)*.22);
   // soft internal light: a warm core that brightens with energy, seen through the translucent shell
   float core = pow(ndv, 3.5) * (.28 + .30*uEnergy);
-  col += vec3(1.,.88,.62)*core;
+  col += vec3(1.,.96,.84)*core;
   vec3 L = normalize(vec3(-.45,.6,.65));
   float spec = pow(max(dot(reflect(-L, n), v), 0.), 55.);
   col += spec*.42;
   col *= uTint;
-  float alpha = mix(.90, .70, fres);
+  float alpha = mix(.93, .74, fres); // frosted: mostly opaque in the middle, glassier at the rim
   gl_FragColor = vec4(col, alpha);
 }`;
 

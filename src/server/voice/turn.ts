@@ -20,10 +20,10 @@ import { givesDiagnosis, givesMedicationDirective, isMedicationAdviceRequest, no
 import { loadMedications, mentionsMedication } from "@/server/care/medications";
 import { myDayAsk, planMyDaySpeech } from "@/server/care/my-day-speech";
 import { planSettings, settingsAsk } from "@/server/care/settings-speech";
-import { declinedFields, planProfile, PROFILE_FIELDS, type ProfilePlan } from "./onboarding";
+import { AGE_QUESTION, declinedFields, planProfile, PROFILE_FIELDS, type ProfilePlan } from "./onboarding";
 import { hasActiveConsent } from "@/server/consent";
 import { MEDICINE_PENDING, planMedicineAnswer, planMedicineDraft } from "@/server/care/spoken-medicine";
-import { answerTo, isCareRecord, planSharingAnswer, planSharingRequest, SHARE_PENDING, shouldAskShare, soundsLikeRefusal, withShareAsk } from "@/server/care/spoken-consent";
+import { answerTo, isCareRecord, looksLikeShareRequest, planSharingAnswer, planSharingRequest, SHARE_PENDING, shouldAskShare, soundsLikeRefusal, withShareAsk } from "@/server/care/spoken-consent";
 import { inVoice, inVoiceByScript } from "./voice-grammar";
 import { sceneForTurn, type Scene } from "@/lib/scene";
 import { visualsForTurn, type VisualId } from "@/lib/visuals";
@@ -267,7 +267,7 @@ export async function runVoiceTurn(args: {
     const dayAsk = myDayAsk(transcript);
     if (dayAsk && !dayAsk.overview) dayPlan = await planMyDaySpeech(actor, dayAsk, careLanguage, now);
     // lastSaid (read above) is the previous thing AVoiceAway said: what a short "no" is a no to.
-    const profileArgs = { actor, transcript, lastAsked: pending ? "" : (lastSaid?.text ?? ""), stored: elder.voiceOnboarding };
+    const profileArgs = { actor, transcript, lastAsked: pending ? "" : (lastSaid?.text ?? ""), stored: elder.voiceOnboarding, hasName: Boolean(elder.preferredName) };
     // Works without the model too: a refusal of an optional question is remembered whatever happens next.
     profilePlan = planProfile({ ...profileArgs, proposal: null });
     // "Goodbye" or "say that again": whole short utterances only, never while a plain yes/no answer is awaited.
@@ -473,8 +473,8 @@ ${replyDirective(language)}` }],
     } else if (pending?.kind === SHARE_PENDING && said) {
       asked = planSharingAnswer(sharingCtx, pending, said === "no" ? "no" : "unclear");
       confirmed = Boolean(asked);
-    } else if (parsed.sharing === "start" || parsed.sharing === "stop") {
-      asked = planSharingRequest(sharingCtx, parsed.sharing, await hasActiveConsent(actor.householdId));
+    } else if ((parsed.sharing === "start" && (looksLikeShareRequest(transcript) || !(await hasActiveConsent(actor.householdId)))) || parsed.sharing === "stop" || (!pending && looksLikeShareRequest(transcript) && !(await hasActiveConsent(actor.householdId)))) {
+      asked = planSharingRequest(sharingCtx, parsed.sharing === "stop" ? "stop" : "start", await hasActiveConsent(actor.householdId));
       confirmed = asked.outcome.kind === "confirmation_needed";
     } else if (draft) {
       asked = draft;
@@ -516,6 +516,12 @@ ${replyDirective(language)}` }],
   const f = profilePlan?.fields;
   const skipped = declinedFields((f?.voiceOnboarding ?? elder.voiceOnboarding) as unknown);
   const profileSettled = Boolean(f && Object.keys(f).length && (f.preferredName ?? elder.preferredName ?? skipped.includes("name")) && (f.ageYears ?? elder.ageYears ?? skipped.includes("age")));
+  // The name was just saved and the age is neither known nor declined: ask it now (fixed words), so the order is name, age, then the sharing question.
+  if (!carePlan && !urgent.urgent && f?.preferredName && !(f.ageYears ?? elder.ageYears) && !skipped.includes("age")) {
+    reply = AGE_QUESTION[language ?? languageFromRomanized(transcript) ?? "en-IN"];
+    mode = "ask";
+    emotion = "warm";
+  }
   if (!carePlan && profileSettled && !urgent.urgent && (await shouldAskShare(actor, now))) carePlan = { outcome: { kind: "answered", detail: { sharing: "ask", when: "profile" } } };
   if (!urgent.urgent && (isCareRecord(carePlan) || carePlan?.outcome.detail?.when === "profile") && (await shouldAskShare(actor, now))) {
     const before = carePlan!;

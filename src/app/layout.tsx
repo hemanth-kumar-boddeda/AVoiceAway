@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./design-system.css";
+import "./finale.css";
 import { SwRegister } from "./ui/sw-register";
 
 // "Neel & Haldi" design system: one family, Atkinson Hyperlegible Next (designed by the Braille Institute for low-vision readers), for

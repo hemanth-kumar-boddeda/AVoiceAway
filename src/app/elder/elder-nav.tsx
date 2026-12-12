@@ -13,7 +13,8 @@ export function ElderNav({ lang }: { lang: Lang }) {
   const items = [
     { href: "/elder", id: "talk", label: w.talk, icon: "mic", on: path === "/elder" },
     { href: "/elder/day", id: "day", label: w.dayHeading, icon: "calendar", on: path === "/elder/day" },
-    { href: "/elder/more", id: "more", label: w.navMore, icon: "menu", on: path.startsWith("/elder/") && path !== "/elder/day" },
+    { href: "/elder/sharing", id: "family", label: w.navFamily, icon: "heart", on: path === "/elder/sharing" },
+    { href: "/elder/more", id: "more", label: w.navMore, icon: "menu", on: path.startsWith("/elder/") && path !== "/elder/day" && path !== "/elder/sharing" },
   ] as const;
   return (
     <nav className="elder-nav" aria-label={w.navLabel} data-testid="elder-nav">

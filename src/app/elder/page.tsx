@@ -19,6 +19,7 @@ import { initialScene } from "@/lib/scene";
 import { DocLang } from "./doc-lang";
 import { getMyDay } from "@/server/care/my-day";
 import { Icon } from "../ui/glyph";
+import { DayGlyph } from "../ui/art";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,9 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
   const next = day.slots.find((s) => s.state === "not_told_yet");
   const scene = initialScene({ onboarded: setup.onboarded, step: null });
   const w = words(lang);
+  // The household clock (India), not the server's: the sun shows from 6 in the morning to 7 in the evening.
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(new Date())) % 24;
+  const night = hour < 6 || hour >= 19;
   // First run: nothing is said, and no language assumed, until the elder has picked one.
   const pickLanguage = !setup.onboarded && !setup.languageChosen && !form && !stage;
 
@@ -73,24 +77,37 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
         ) : (
           <>
             <header className="greet">
+              <DayGlyph night={night} />
               <h1 className="greeting">{greeting(lang, setup.name ?? (user.displayName === UNSET_ELDER_NAME ? null : user.displayName), persona.address)}</h1>
               <p className="greet-sub">{setup.onboarded ? w.howToday : w.setupHint}</p>
             </header>
             <VoicePanel
               glance={setup.onboarded && !stage ? (
                 <nav className="glance" aria-label={w.dayHeading} data-testid="care-glance">
-                  {next && (
-                    <Link href="/elder/day" className="glance-item" data-testid="glance-next">
-                      <Icon name="pill" size={20} />
-                      <span>
-                        <small>{w.glanceNext}</small>
-                        <b lang="und">{next.medication}</b> <span className="glance-time">{next.dueTime}</span>
-                      </span>
-                    </Link>
-                  )}
-                  <Link href="/elder/sharing" className="glance-item" data-on={overview.consentActive} data-testid="glance-privacy">
-                    <Icon name={overview.consentActive ? "share" : "lock"} size={20} />
-                    <span>{overview.consentActive ? w.glanceShared : w.glancePrivate}</span>
+                  {/* Each tile opens an existing screen; the small line under it is read from stored records only. */}
+                  <Link href="/elder/day#medicines" className="tile" data-testid={next ? "glance-next" : "tile-meds"}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/illustrations/medicine.webp" alt="" width={44} height={44} />
+                    <b>{w.tileMeds}</b>
+                    <small lang="und">{next ? `${w.tileNext} ${next.dueTime}` : w.tileOpen}</small>
+                  </Link>
+                  <Link href="/elder/day" className="tile" data-testid="tile-day">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/illustrations/sun.webp" alt="" width={44} height={44} />
+                    <b>{w.dayHeading}</b>
+                    <small>{w.tileOpen}</small>
+                  </Link>
+                  <Link href="/elder/day#feeling" className="tile" data-testid="tile-well">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/illustrations/heart.webp" alt="" width={44} height={44} />
+                    <b>{w.tileWell}</b>
+                    <small>{w.tileOpen}</small>
+                  </Link>
+                  <Link href="/elder/sharing" className="tile" data-on={overview.consentActive} data-testid="glance-privacy">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/illustrations/home.webp" alt="" width={44} height={44} />
+                    <b>{w.tileFamily}</b>
+                    <small>{overview.consentActive ? w.tileShared : w.tileSharedOff}</small>
                   </Link>
                 </nav>
               ) : null}
