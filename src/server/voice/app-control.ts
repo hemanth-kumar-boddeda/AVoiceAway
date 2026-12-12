@@ -13,7 +13,7 @@ export type AppControl =
 
 const MAX_WORDS = 7;
 const norm = (t: string) => t.toLowerCase().normalize("NFC").replace(/[.,!?;:"'`’“”()\-–—।]/g, " ").replace(/\s+/g, " ").trim();
-const POLITE = /\b(please|ok|okay|now|ji|kindly|chupinchu|chupinchandi|kholo|kholiye|karo|kijiye|cheyyi|cheyyandi|open|show|go to|take me to|take me|switch to|turn on|put on)\b|దయచేసి|చూపించు|చూపించండి|తెరవండి|తెరువు|చేయండి|చేయి|खोलो|खोलिए|दिखाओ|दिखाइए|कीजिए|करो|जाओ|जाइए/giu;
+const POLITE = /\b(can you|could you|will you|make it|ippudu|ippude|abhi|ki vellu|ki velli|ki vellandi|ki teesukelli|ki po|ko jao|par chalo|pe chalo|please|ok|okay|now|ji|kindly|chupinchu|chupinchandi|kholo|kholiye|karo|kijiye|cheyyi|cheyyandi|open|show|go to|take me to|take me|switch to|turn on|put on)\b|దయచేసి|చూపించు|చూపించండి|తెరవండి|తెరువు|చేయండి|చేయి|खोलो|खोलिए|दिखाओ|दिखाइए|कीजिए|करो|जाओ|जाइए/giu;
 
 const DAY = /\b(my day|today'?s plan|today plan|aaj ka din|mera din|nenu ee roju|naa roju)\b|నా రోజు|ఈ రోజు ప్లాన్|మై డే|मेरा दिन|आज का दिन|माय डे/iu;
 const MORE = /\b(more|menu|settings|options)\b|మరిన్ని|మెనూ|సెట్టింగ్స్|సెట్టింగులు|మోర్|और|मेन्यू|सेटिंग्स?/iu;

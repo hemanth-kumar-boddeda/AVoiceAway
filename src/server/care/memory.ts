@@ -32,6 +32,16 @@ const LIST = /what do you (remember|know) about me|what (have|did) i (told|asked
 const FORGET = /(?<!don'?t |do not |never )\bforget (about |my |that |what |everything|all)|delete (what|my|everything|all)|stop remembering|మర్చిపో(?!\s*వద్దు)|మరచిపో(?!\s*వద్దు)|తొలగించు|भूल\s*जा|भुला\s*दो|हटा\s*दो/iu;
 const ALL = /everything|all (of )?(it|that|my)|అన్నీ|सब(\s|$)|సర్వం/iu;
 
+// "Actually her name is Padma, not Lakshmi": a correction counts as a memory request only when it is about something already stored.
+const CORRECT = /\b(actually|no no|correction|i meant|kaadu|kadu|nahin nahin|daraasal)\b|కాదు|दरअसल|गलत|नहीं नहीं/iu;
+export const isMemoryCorrection = (transcript: string, stored: { label: string; value: string }[]) => {
+  const t = transcript.normalize("NFC");
+  if (!CORRECT.test(t) || mentionsHealth(t)) return false;
+  const said = new Set(tokens(t));
+  return stored.some((m) => [...tokens(m.label), ...tokens(m.value)].some((w) => said.has(w)));
+};
+export const mayBeMemoryCorrection = (transcript: string) => CORRECT.test(transcript.normalize("NFC"));
+
 export const isMemoryRequest = (transcript: string) => {
   const t = transcript.normalize("NFC");
   return LIST.test(t) || FORGET.test(t) || (REMEMBER.test(t) && !/[?？]\s*$/.test(t.trim()));
@@ -74,6 +84,7 @@ export async function extractMemory(chat: ChatProvider, transcript: string, sign
       '"my grandson Ravi is coming on Sunday, remember" -> {"op":"remember","kind":"visit","label":"Ravi visit","value":"Ravi is coming on Sunday"}',
       '"నా కూతురు పేరు ప్రియ, గుర్తుంచుకో" -> {"op":"remember","kind":"family","label":"కూతురు","value":"ప్రియ"}',
       '"मैं रोज़ सुबह सैर पर जाती हूँ, याद रखना" -> {"op":"remember","kind":"routine","label":"सुबह की सैर","value":"रोज़ सुबह सैर"}',
+      '"actually my daughter is Padma, not Lakshmi" (when they had said Lakshmi) -> {"op":"remember","kind":"family","label":"daughter","value":"Padma"}',
       '"remember my BP tablet" -> {"op":"none"}',
     ].join("\n"),
     messages: [{ role: "user", content: transcript }],

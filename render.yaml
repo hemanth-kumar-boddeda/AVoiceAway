@@ -46,7 +46,7 @@ services:
         sync: false
       # Same voices as docker-compose.yml.
       - key: SARVAM_TTS_PROFILES
-        value: te-IN:female=bulbul:v4-flash/kavitha_te_conversation;te-IN:male=bulbul:v3/shubh;hi-IN:female=bulbul:v4-flash/ritu_hi_conversation;hi-IN:male=bulbul:v4-flash/aayan_hi_conversational;en-IN:female=bulbul:v4-flash/simran_en_conversation;en-IN:male=bulbul:v3/shubh
+        value: te-IN:female=bulbul:v3/roopa;te-IN:male=bulbul:v3/shubh;hi-IN:female=bulbul:v4-flash/ritu_hi_conversation;hi-IN:male=bulbul:v4-flash/aayan_hi_conversational;en-IN:female=bulbul:v4-flash/simran_en_conversation;en-IN:male=bulbul:v3/shubh
       # Hard speech budget for a public URL (counted in Postgres).
       - key: STT_SECONDS_PER_DAY
         value: "1800"

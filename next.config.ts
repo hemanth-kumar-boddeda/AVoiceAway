@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Lets a second build (tests, experiments) sit beside the running one without overwriting it: NEXT_DIST_DIR=.next-exp npm run build.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // postgres.js must stay a runtime require so the standalone trace keeps it intact.
   serverExternalPackages: ["postgres"],

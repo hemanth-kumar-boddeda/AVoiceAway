@@ -23,6 +23,7 @@ type Pending = { key: string; body: BodyInit; headers?: Record<string, string>; 
 
 const START_TIMEOUT_MS = 10_000; // no sound this long after asking: treat the stream as failed and fetch the whole clip
 const RESUME_DELAY_MS = 600; // after a reply ends, wait for the room to settle before listening again, so the tail of the reply is never heard as speech
+const SLOW_MS = 4000; // after this long without a reply the screen says it is still working
 const MAX_TURNS_PER_SESSION = 100; // a long chat pauses itself; nothing keeps listening or spending without limit
 const MAX_QUIET_IN_A_ROW = 3; // three "nothing clear heard" answers in a row end the session instead of looping
 const MAX_ERRORS_IN_A_ROW = 3;
@@ -80,6 +81,13 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
   // Keep a copy of any APPROVED stored emergency recording while online (nothing is generated; with none approved, nothing is kept).
   useEffect(() => void prefetchEmergencyAudio(["te-IN", "hi-IN", "en-IN"]), []);
   const [typing, setTyping] = useState(false);
+  // A turn that is slow gets one visible, announced status change (no spoken filler); the timings below are unaffected by it.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (phase !== "thinking") return setSlow(false);
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [phase]);
 
   const session = useRef<MicSession | null>(null);
   const activeRef = useRef(false);
@@ -90,6 +98,7 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
   const seq = useRef(0); // a reply whose number is no longer current is stale and never played
   const awaiting = useRef(false); // true while the conversation reply is still being made
   const unheard = useRef(false); // the last reply was talked over before it finished
+  const resumedUnheard = useRef(false); // the reply was cut off by the page being hidden: carried into the next session
   const quiet = useRef({ prompted: false, skip: 0 });
   const [canReplay, setCanReplay] = useState(false);
   // Real connection state from the browser; the banner appears and clears as it changes. Nothing is retried on the elder's behalf.
@@ -360,6 +369,13 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
         // A spoken screen or theme command: the reply is spoken first, then the browser does what was asked.
         const ui = data.ui as { kind?: string; to?: string; mode?: string } | null | undefined;
         if (ui?.kind === "theme" && (ui.mode === "system" || ui.mode === "light" || ui.mode === "dark")) applyTheme(ui.mode);
+        if (document.visibilityState === "hidden") {
+          // Nobody is looking: keep the reply for Play again instead of speaking into an empty room.
+          lastTurn.current = data.turnId;
+          setCanReplay(true);
+          setNotice(w.pausedBackground);
+          return;
+        }
         if (data.control === "repeat" && lastTurn.current) {
           if (micAvailable) await speak(lastTurn.current, ctrl.signal);
         } else if (micAvailable) await speak(data.turnId, ctrl.signal, emergency);
@@ -433,7 +449,8 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
     stopPlayback();
     streak.current = { quiet: 0, errors: 0, turns: 0 };
     quiet.current = { prompted: false, skip: 0 };
-    unheard.current = false;
+    unheard.current = resumedUnheard.current;
+    resumedUnheard.current = false;
     if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === "undefined") {
       setError(textAvailable ? w.noRecord : w.noRecordNoType);
       if (textAvailable) setTyping(true);
@@ -567,12 +584,26 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
   // session is ended openly instead of pretending, and the elder taps Talk again when back.
   useEffect(() => {
     if (!active) return;
-    const onHide = () => document.visibilityState === "hidden" && endSession(w.endedBackground);
+    const onHide = () => {
+      if (document.visibilityState !== "hidden") return;
+      // A reply still being made is kept: only the microphone closes. The stored turn finishes on the server and is shown, not spoken, until the person is back.
+      if (awaiting.current) {
+        unheard.current = true;
+        resumedUnheard.current = true;
+        closeSession();
+        setActive(false);
+        setHeard(false);
+        setNotice(w.pausedBackground);
+        return;
+      }
+      if (phaseRef.current === "speaking") resumedUnheard.current = true; // cut off mid-reply: a later "yes" must not confirm it
+      endSession(w.endedBackground);
+    };
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
-  }, [active, endSession, w]);
+  }, [active, closeSession, endSession, w]);
 
-  return { w, lang, micAvailable, textAvailable, phase, active, heard, error, notice, exchange, speechNote, pending, canReplay, online, typing, setTyping, levels, level, send, unlockAudio, stopPlayback, onTalk, replay, stopEverything, sceneSink, panelMounted, setPanelMounted };
+  return { w, lang, slow, micAvailable, textAvailable, phase, active, heard, error, notice, exchange, speechNote, pending, canReplay, online, typing, setTyping, levels, level, send, unlockAudio, stopPlayback, onTalk, replay, stopEverything, sceneSink, panelMounted, setPanelMounted };
 }
 
 export type VoiceSession = ReturnType<typeof useEngine>;

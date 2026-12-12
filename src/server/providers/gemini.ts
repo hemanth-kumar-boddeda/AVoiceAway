@@ -8,12 +8,12 @@ import { ProviderError, type ChatProvider } from "./types";
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export type ThinkingLevel = "MINIMAL" | "LOW" | "MEDIUM" | "HIGH";
-type Options = { apiKey: string; fetch?: typeof fetch; model?: string; timeoutMs?: number; baseUrl?: string; thinkingLevel?: ThinkingLevel; /** A second identical request is sent if the first has not answered by then; the first answer wins. 0 = off. */ hedgeAfterMs?: number };
+type Options = { apiKey: string; fetch?: typeof fetch; model?: string; timeoutMs?: number; baseUrl?: string; thinkingLevel?: ThinkingLevel; /** A second identical request is sent if the first has not answered by then; the first answer wins. 0 = off. */ hedgeAfterMs?: number; /** Most hedge requests started per minute (the free tier allows about 15 requests a minute in all). Default 5. */ hedgeMaxPerMinute?: number };
 
 type Part = { text?: string; thought?: boolean };
 type Candidate = { content?: { parts?: Part[] }; finishReason?: string };
 
-export function createGeminiChat({ apiKey, fetch: rawFetch = fetch, model = DEFAULT_GEMINI_MODEL, timeoutMs = 20_000, baseUrl = "https://generativelanguage.googleapis.com", thinkingLevel = "MINIMAL", hedgeAfterMs = 0 }: Options): ChatProvider {
+export function createGeminiChat({ apiKey, fetch: rawFetch = fetch, model = DEFAULT_GEMINI_MODEL, timeoutMs = 20_000, baseUrl = "https://generativelanguage.googleapis.com", thinkingLevel = "MINIMAL", hedgeAfterMs = 0, hedgeMaxPerMinute = 5 }: Options): ChatProvider {
   // Optional call log (GEMINI_CALL_LOG=path): one JSON line per request with its status and duration, so a stalled or refused call is visible.
   const logFile = process.env.GEMINI_CALL_LOG;
   const f: typeof fetch = !logFile ? rawFetch : (async (url, init) => {
@@ -64,6 +64,16 @@ export function createGeminiChat({ apiKey, fetch: rawFetch = fetch, model = DEFA
       throw new ProviderError("gemini", "unavailable", "Gemini returned no text.");
   };
   if (!(hedgeAfterMs > 0)) return { reply: once };
+  // Quota protection: one hedge in flight at a time, and a per-minute cap, so a slow spell cannot double the request rate.
+  let hedging = false;
+  const stamps: number[] = [];
+  const mayHedge = () => {
+    const now = Date.now();
+    while (stamps.length && now - stamps[0] > 60_000) stamps.shift();
+    if (hedging || stamps.length >= hedgeMaxPerMinute) return false;
+    stamps.push(now);
+    return true;
+  };
   return {
     // Tail latency, not the average, is what an older person waits through: in the 2026-12-11 session 1 call in 5 took 5 to 9 s against a 1.5 s median.
     // Calls are independent, so a second request started after hedgeAfterMs usually beats a slow first one. The loser is cancelled.
@@ -75,13 +85,16 @@ export function createGeminiChat({ apiKey, fetch: rawFetch = fetch, model = DEFA
       const late = new Promise<"late">((r) => (timer = setTimeout(() => r("late"), hedgeAfterMs)));
       const early = await Promise.race([first.then(() => "done" as const, () => "done" as const), late]);
       clearTimeout(timer);
-      if (early === "done") return first;
+      if (early === "done" || !mayHedge()) return first;
+      hedging = true;
       const second = run(1);
       const wins = (p: Promise<string>, other: number) => p.then((v) => (stop[other].abort(), v));
       try {
         return await Promise.any([wins(first, 1), wins(second, 0)]);
       } catch (e) {
         throw (e as AggregateError).errors?.[0] ?? e;
+      } finally {
+        hedging = false;
       }
     },
   };

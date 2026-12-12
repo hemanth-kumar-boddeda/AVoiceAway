@@ -171,6 +171,25 @@ describe("hedged request (tail latency)", () => {
     expect(await createGeminiChat({ apiKey: "k", fetch: f, hedgeAfterMs: 200 }).reply(input)).toBe("quick");
     expect(calls).toHaveLength(1);
   });
+  it("hedges at most hedgeMaxPerMinute times per minute, so a slow spell cannot spend the free-tier quota twice over", async () => {
+    const { f, count } = slowThenFast();
+    const chat = createGeminiChat({ apiKey: "k", fetch: f, hedgeAfterMs: 30, hedgeMaxPerMinute: 1 });
+    await chat.reply(input); // first call is slow: hedged (2 requests), the fast second wins
+    expect(count()).toBe(2);
+    const slowAgain = (() => { let n = 0; return ((_u: unknown, init?: RequestInit) => { n++; return new Promise<Response>((r, no) => { const t = setTimeout(() => r(json(reply("slow"))), 120); init?.signal?.addEventListener("abort", () => { clearTimeout(t); no(new DOMException("aborted", "AbortError")); }); }); }) as unknown as typeof fetch; })();
+    let calls = 0;
+    const counting = ((u: unknown, init?: RequestInit) => { calls++; return slowAgain(u as never, init); }) as unknown as typeof fetch;
+    const guarded = createGeminiChat({ apiKey: "k", fetch: counting, hedgeAfterMs: 30, hedgeMaxPerMinute: 0 });
+    expect(await guarded.reply(input)).toBe("slow");
+    expect(calls).toBe(1);
+  });
+  it("never runs more than one hedge at a time", async () => {
+    let calls = 0;
+    const f = ((_u: unknown, init?: RequestInit) => { calls++; return new Promise<Response>((r, no) => { const t = setTimeout(() => r(json(reply("ok"))), 150); init?.signal?.addEventListener("abort", () => { clearTimeout(t); no(new DOMException("aborted", "AbortError")); }); }); }) as unknown as typeof fetch;
+    const chat = createGeminiChat({ apiKey: "k", fetch: f, hedgeAfterMs: 30, hedgeMaxPerMinute: 100 });
+    await Promise.all([chat.reply(input), chat.reply(input), chat.reply(input)]);
+    expect(calls).toBe(4); // three first requests, one hedge
+  });
   it("is off by default", async () => {
     const { f, count } = slowThenFast();
     expect(await createGeminiChat({ apiKey: "k", fetch: f }).reply(input)).toBe("slow");

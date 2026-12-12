@@ -21,6 +21,7 @@ const FILLER = /\b(ok|okay|thanks|thank you|please|now|sare|sari|theek hai|thik 
 const END = [
   "bye", "bye bye", "goodbye", "good bye", "stop listening", "that s all", "thats all", "that is all", "that s enough", "thats enough", "that is enough",
   "i am done", "i m done", "end", "end conversation", "end the conversation", "see you later", "talk later", "talk to you later", "go to sleep", "no more",
+  "i m done talking", "i am done talking", "that s it", "that s it for today", "inka matladanu", "ika matladanu", "ippatiki chaalu", "ippatiki chalu",
   "alvida", "bas", "bas karo", "bas itna hi", "bas itna", "band karo", "baad mein baat karenge", "phir baat karenge", "phir milte hain",
   "chalu ika", "chaalu ika", "ika chaalu", "aapesi", "malli matladatanu", "tarvata matladatanu", "tarvata matladadam", "velthanu", "velli vastanu",
   "अलविदा", "बस", "बस करो", "बस इतना ही", "बंद करो", "बाद में बात करेंगे", "फिर बात करेंगे", "फिर मिलते हैं", "बाय", "बाय बाय",

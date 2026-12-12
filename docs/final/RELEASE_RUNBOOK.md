@@ -6,7 +6,8 @@ Rollback archive (never overwritten): `<archive-dir>/AVoiceAway-source-mac-v6.zi
 
 | Role | Engine | Port | How it differs |
 |---|---|---|---|
-| **Primary** | Stable **v4 Flash** | 3002 | `SARVAM_TTS_PROFILES` from `docker-compose.yml` (Telugu female = `bulbul:v4-flash/kavitha_te_conversation`). Median first sound 4.94 s (n=3). |
+| **Primary** | v4 Flash for Hindi/English, **Roopa** (`bulbul:v3/roopa`) for Telugu female | 3002 | `SARVAM_TTS_PROFILES` default in `docker-compose.yml` and `render.yaml` (changed 2026-12-12: Telugu female = `bulbul:v3/roopa`; Telugu male `v3/shubh`, Hindi and English voices unchanged). Latency of the Roopa profile is not yet measured live (the 4.94 s v4 figure was for kavitha). |
+| **Rollback** | Stable v4 Flash profile | any | Set `SARVAM_TTS_PROFILES` to the `# ROLLBACK (stable v4 Flash)` line in `.env.example` (Telugu female = `bulbul:v4-flash/kavitha_te_conversation`), restart. Checked by `tests/unit/voice-config.test.ts`. Median first sound 4.94 s (n=3). |
 | **Fallback** | Stable **v3 Ritu** | 3000 | Default TTS `bulbul:v3` / Ritu. Median first sound 7.02 s (n=7). The only engine with emergency, alert and barge-in run live. |
 | Not on stage | Natural (voice-poc) | 3230 | Deferred until after the hackathon. Do not start it. |
 
@@ -90,3 +91,7 @@ A full 5-minute demo costs roughly 120 to 250 TTS characters per reply and 5 to 
 
 ## 11. Freeze
 No source change after v7. If a physical check fails, switch engine or demo scene per section 8; do not patch.
+
+
+## Voice overrides (checked 2026-12-12)
+No `SARVAM_TTS_*`, `TTS_PROVIDER` or `VOICE_CHOICE_FILE` is set in the Windows `.env` or the shell, so the compose/render default (Roopa) applies. `VOICE_CHOICE_FILE` is a listening-test hook that overrides the Telugu woman on every reply; leave it unset. If Roopa fails the live test, use the rollback row above.

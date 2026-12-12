@@ -8,7 +8,6 @@ import { route, sessionFromRequest } from "@/server/http";
 import { getProviders, requireConfigured } from "@/server/providers";
 import { spokenNumbers, stripDirections } from "@/server/voice/speech";
 import { runVoiceTurn } from "@/server/voice/turn";
-import { detectSuspectedUrgent, detectUrgent } from "@/server/voice/urgent";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +25,7 @@ export const POST = route(async (req) => {
 
   let input: { wav: Uint8Array } | { text: string; spoken?: boolean };
   if ((req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
-    requireConfigured(["sarvam", "llm"]);
+    requireConfigured(["sarvam"]); // speech recognition needs its provider; the model key is checked only when a turn reaches the model
     const file = (await req.formData()).get("audio");
     if (!(file instanceof File) || file.size === 0 || file.size > MAX_BODY_BYTES) throw new AppError(400, "bad_audio", "Send a WAV recording in the 'audio' field.");
     const wav = new Uint8Array(await file.arrayBuffer());
@@ -39,8 +38,7 @@ export const POST = route(async (req) => {
     input = { wav };
   } else {
     const { text, spoken } = TextBody.parse(await req.json());
-    // An emergency is answered with fixed guidance and never touches the model, so it must not be refused for a missing key.
-    if (!detectUrgent(text).urgent && !(spoken && detectSuspectedUrgent(text).suspected)) requireConfigured(["llm"]);
+    // No key check here: emergencies, app commands, goodbye, settings and yes/no answers are code, and the model call fails with not_configured only when a turn really needs it.
     input = { text, spoken };
   }
 

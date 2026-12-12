@@ -18,17 +18,22 @@ const TODAY = /today|aaj|ee\s?roju|ఈ\s?రోజు|आज/iu;
 const MEDS = /medicines?|medication|tablets?|pills?|dawai|dawa|davai|mandulu|mandu|మందు\w*|టాబ్లెట్\w*|మాత్ర\w*|दवा\w*|गोली/iu;
 const ASK = /\b(what|which|list|tell|schedule|plan|left|pending|next|have)\b|\bem[iu]?\b|\byem[iu]\b|\bev[iu]\b|ఏ\b|ఏవి|ఏమి|ఏమిటి|చెప్పు|क्या|कौन|कितनी|बताओ|बताइए|batao|kya\b/iu;
 const STATEMENT = /\b(took|taken|had|ate|finished)\b|vesukunna|vesukunanu|వేసుకున్న|వేసుకోలేదు|ले ली|खा ली|नहीं ली|नहीं खाई/iu;
-const DAY = /\bmy day\b|\bmy schedule\b|schedule for today|today'?s (schedule|plan)|నా రోజు|నా షెడ్యూల్|मेरा दिन|मेरा शेड्यूल|aaj ka din|naa roju/iu;
+const DAY = /\bmy day\b|\bmy schedule\b|schedule for today|today'?s (schedule|plan)|నా రోజు|నా షెడ్యూల్|मेरा दिन|मेरा शेड्यूल|aaj ka din|mera din|naa roju|nā roju/iu;
 const FAMILY = /who('?s| is| will be)? (coming|visiting)|anyone (coming|visiting)|any visitors?|ఎవరు వస్తున్నారు|ఎవరైనా వస్తున్నారా|कौन आ रहा|कोई आ रहा|koi aa raha|evaru vastunnaru/iu;
 const FEELING = /how (have|am|was) i (been )?feeling today|what did i tell you (about how i feel )?today|ఈరోజు నేను ఏమి చెప్పాను|आज मैंने क्या बताया|aaj maine kya bataya/iu;
 
-export type MyDayAsk = { schedule: boolean; family: boolean; feeling: boolean };
+/** overview: they asked to SEE or hear about their day as a whole ("show my day"), not about medicines: the screen opens and fixed words say so, whatever else is open. */
+/** Asking to SEE something ("show", "open"), as opposed to asking to be told. */
+const SHOW = /\b(show|open|display|chupinchu\w*|chupinchandi|dikha\w*|khol\w*|go to|take me)\b|చూపించ\w*|తెరవ\w*|తెరువ\w*|दिखा\w*|खोल\w*/iu;
+
+export type MyDayAsk = { schedule: boolean; family: boolean; feeling: boolean; overview: boolean };
 export function myDayAsk(transcript: string): MyDayAsk | null {
   const t = transcript.normalize("NFC");
   const schedule = DAY.test(t) || (TODAY.test(t) && MEDS.test(t) && ASK.test(t) && !STATEMENT.test(t));
   const family = FAMILY.test(t);
   const feeling = FEELING.test(t);
-  return schedule || family || feeling ? { schedule, family, feeling } : null;
+  const overview = DAY.test(t) && SHOW.test(t) && !MEDS.test(t) && !family && !feeling;
+  return schedule || family || feeling ? { schedule, family, feeling, overview } : null;
 }
 
 const SLOT = { morning: ["ఉదయం", "सुबह", "Morning"], afternoon: ["మధ్యాహ్నం", "दोपहर", "Afternoon"], evening: ["సాయంత్రం", "शाम", "Evening"], night: ["రాత్రి", "रात", "Night"] } as const;

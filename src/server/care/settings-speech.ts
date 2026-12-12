@@ -21,8 +21,8 @@ const MALE = /\b(male|man'?s|men'?s|man|gents?|boy)\b|మగ\s?(వారి\s?)
 const FEMALE = /\b(female|woman'?s|women'?s|woman|lady|ladies|girl)\b|ఆడ\s?(వారి\s?)?గొంత\w*|స్త్రీ\w*|మహిళ\w*|औरत|महिला|लड़की/iu;
 const VOICE_WORD = /\b(voice|awaaz|avaz)\b|గొంత\w*|స్వరం|आवाज़?|आवाज/iu;
 const SLOW = /\b(slow\w*|nemmadi\w*|dheer\w*|dhire|dhime)\b|నెమ్మది\w*|మెల్లగా|धीरे|धीमे|धीमी/iu;
-const FAST = /\b(fast\w*|quick\w*|tez|jaldi|vegam\w*|tondar\w*|jaldhi)\b|వేగంగా|తొందరగా|త్వరగా|जल्दी|तेज़|तेज/iu;
-const NORMAL = /normal (speed|pace)|usual (speed|pace)|సాధారణ వేగం|సాధారణంగా మాట్లాడ\w*|सामान्य (गति|रफ़्तार)|सामान्य तरह/iu;
+const FAST = /\b(fast\w*|quick\w*|tez|jaldi|vegam\w*|tondar\w*|jaldhi|speed ga|speedga)\b|వేగంగా|తొందరగా|త్వరగా|ఫాస్ట్\w*|స్పీడ్\s?గా|స్పీడుగా|जल्दी|तेज़|तेज/iu;
+const NORMAL = /normal(ly| speed| pace| ga|ga)?\b|usual (speed|pace)|సాధారణ వేగం|సాధారణంగా మాట్లాడ\w*|మామూలు\w*|యథావిధిగా|नॉर्मल|सामान्य (गति|रफ़्तार)|सामान्य तरह|सामान्य गति|आम तरह|पहले जैसे/iu;
 const SPEED_WORD = /\b(speak|talk|speed|pace|matlad\w*|cheppa\w*|bol\w*)\b|వేగం|మాట్లాడ\w*|చెప్ప\w*|गति|रफ़्तार|बोल\w*|बात/iu;
 const FIRST_PERSON_STATEMENT = /^(i|we)\s+(speak|talk|know|like|only|can)\b/iu;
 

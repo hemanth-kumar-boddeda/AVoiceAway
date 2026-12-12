@@ -29,7 +29,7 @@ import { sceneForTurn, type Scene } from "@/lib/scene";
 import { visualsForTurn, type VisualId } from "@/lib/visuals";
 import { GENTLE_PACE, soundsLow } from "./situation";
 import { detectSessionControl, GOODBYE, NOTHING_TO_REPEAT, type SessionControl } from "./session-control";
-import { isMemoryRequest, listMemories, memoryConsentActive, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
+import { isMemoryCorrection, isMemoryRequest, mayBeMemoryCorrection, listMemories, memoryConsentActive, memoryPromptLines, planMemoryConfirmation, planMemoryRequest } from "@/server/care/memory";
 import { expireOpenPending, getOpenPending, loadCareContext, planCare, planConfirmation, planWellness, type CareOutcome, type CarePlan } from "@/server/care/service";
 import { dispatchDue, raiseAlert, type Raised } from "@/server/alerts/service";
 import { telephonyFromEnv } from "@/server/alerts/telephony";
@@ -37,12 +37,16 @@ import { detectAmbiguousDistress, detectSuspectedUrgent, detectUrgent, isUrgentR
 import { readStoredClip } from "./voice-cache";
 import { overusedWords, recentOpeners } from "./habits";
 import { appControlReply, detectAppControl, type AppControl } from "./app-control";
+import { naturalTelugu } from "./telugu-style";
 
 export type { VoiceProviders };
 
 // Enough for a natural back-and-forth, but only the current conversation: after 3 quiet hours earlier chat is not carried over.
 const HISTORY_TURNS = 12;
 const HISTORY_WINDOW_MS = 3 * 3_600_000;
+const EARLIER_TURNS = 80;
+// "Do you remember my name", in the ways people say it (Telugu, Hindi, English, romanized).
+export const ASKS_NAME = /\b(my name|who am i|naa peru|na peru|mera naam|meri pehchaan)\b|నా పేరు|నేను ఎవరు|మీకు గుర్తు|నీకు గుర్తు|मेरा नाम|मैं कौन/iu;
 // Scripts of languages this app does not speak (Kannada, Tamil, Malayalam, Bengali and so on): a sign that speech-to-text misheard.
 const OTHER_SCRIPT = /[\u0980-\u0BFF\u0C80-\u0D7F]/;
 const SAY_AGAIN: Record<VoiceLanguage, string> = {
@@ -95,6 +99,18 @@ async function findReplay(elderId: string, idempotencyKey: string) {
     replayed: true,
     latencyMs: (assistantTurn.latencyMs ?? {}) as Latency,
   };
+}
+
+/** What the elder said earlier in this conversation, older than the recent turns: session working memory (names, family, plans they stated). Read from the conversation itself, never stored as a memory, gone after the same quiet period as the history. */
+async function loadEarlierSaid(elderId: string): Promise<string[]> {
+  const rows = await getDb()
+    .select({ role: schema.conversationTurns.role, text: schema.conversationTurns.text })
+    .from(schema.conversationTurns)
+    .where(and(eq(schema.conversationTurns.elderId, elderId), gt(schema.conversationTurns.createdAt, new Date(Date.now() - HISTORY_WINDOW_MS))))
+    .orderBy(desc(schema.conversationTurns.createdAt))
+    .offset(HISTORY_TURNS)
+    .limit(EARLIER_TURNS);
+  return rows.reverse().filter((r) => r.role === "elder").map((r) => r.text.slice(0, 200));
 }
 
 async function loadHistory(elderId: string): Promise<ChatMessage[]> {
@@ -230,24 +246,27 @@ export async function runVoiceTurn(args: {
     mode = "comfort";
     emotion = "calm";
   } else {
-    const household = await db.query.households.findFirst({ where: (h, { eq }) => eq(h.id, actor.householdId) });
+    // Independent reads, none of them inside the write transaction: fetched together (same rows as before, only the waiting overlaps).
+    const [household, persona, [lastSaid], meds] = await Promise.all([
+      db.query.households.findFirst({ where: (h, { eq }) => eq(h.id, actor.householdId) }),
+      getPersona(actor.userId),
+      db.select({ text: schema.conversationTurns.text }).from(schema.conversationTurns).where(and(eq(schema.conversationTurns.elderId, actor.userId), eq(schema.conversationTurns.role, "assistant"))).orderBy(desc(schema.conversationTurns.createdAt)).limit(1),
+      loadMedications(db, actor.householdId, actor.userId),
+    ]);
     // Language of the fixed care sentences: the detected language, else romanized Telugu or Hindi typed in Latin letters, else English.
     const careLanguage: VoiceLanguage = language ?? languageFromRomanized(transcript) ?? "en-IN";
-    const persona = await getPersona(actor.userId);
     voicePref = persona.voice;
     const careCtx = { address: addressWord(persona.address), db, householdId: actor.householdId, elderId: actor.userId, timeZone: household?.timezone ?? "Asia/Kolkata", now, language: careLanguage, transcript };
     const answer = !pending ? null : pending.kind === "memory" ? answerTo("memory", transcript) : pending.kind === SHARE_PENDING ? answerTo("share", transcript) : detectConfirmation(transcript);
     const sharingCtx = { actor, language: careLanguage, now };
     const dayAsk = myDayAsk(transcript);
-    if (dayAsk) dayPlan = await planMyDaySpeech(actor, dayAsk, careLanguage, now);
-    // The previous thing AVoiceAway said: what a short "no" is a no to.
-    const [lastSaid] = await db.select({ text: schema.conversationTurns.text }).from(schema.conversationTurns).where(and(eq(schema.conversationTurns.elderId, actor.userId), eq(schema.conversationTurns.role, "assistant"))).orderBy(desc(schema.conversationTurns.createdAt)).limit(1);
+    if (dayAsk && !dayAsk.overview) dayPlan = await planMyDaySpeech(actor, dayAsk, careLanguage, now);
+    // lastSaid (read above) is the previous thing AVoiceAway said: what a short "no" is a no to.
     const profileArgs = { actor, transcript, lastAsked: pending ? "" : (lastSaid?.text ?? ""), stored: elder.voiceOnboarding };
     // Works without the model too: a refusal of an optional question is remembered whatever happens next.
     profilePlan = planProfile({ ...profileArgs, proposal: null });
     // "Goodbye" or "say that again": whole short utterances only, never while a plain yes/no answer is awaited.
     control = !pending || !answer ? detectSessionControl(transcript) : null;
-    const meds = await loadMedications(db, actor.householdId, actor.userId);
     const named = mentionsMedication(meds, transcript);
     const askAgain: CarePlan = { reply: { text: lastSaid?.text ?? SAY_AGAIN[careLanguage], mode: "ask", emotion: "warm" }, outcome: { kind: "clarify", detail: { reason: "unheard_question" } } };
     const needsHearing = pending?.kind === "medication_report" || pending?.kind === "memory" || pending?.kind === SHARE_PENDING || pending?.kind === MEDICINE_PENDING;
@@ -309,6 +328,12 @@ export async function runVoiceTurn(args: {
         },
       };
       ({ text: reply, mode, emotion } = carePlan.reply!);
+    } else if (dayAsk?.overview && !isMedicationAdviceRequest(transcript, named)) {
+      // "Show my day", in any wording: the My Day screen opens with fixed words. Never the medicine list, and an open question does not block it (it just closes unanswered, nothing is recorded).
+      uiControl = { kind: "navigate", to: "day" };
+      dayPlan = null;
+      carePlan = { reply: { text: appControlReply(uiControl, careLanguage), mode: "continue", emotion: "warm" }, outcome: { kind: "ignored", detail: { reason: "app_control", what: "day" } } };
+      ({ text: reply, mode, emotion } = carePlan.reply!);
     } else if (!pending && (uiControl = detectAppControl(transcript))) {
       // "Open My Day", "go back", "dark mode", "what can you do": a bounded command, fixed words, only the screen changes. Ordinary sentences never reach this.
       carePlan = { reply: { text: appControlReply(uiControl, careLanguage), mode: "continue", emotion: "warm" }, outcome: { kind: "ignored", detail: { reason: "app_control", what: uiControl.kind } } };
@@ -317,7 +342,7 @@ export async function runVoiceTurn(args: {
       // "Speak in Hindi", "use a man's voice", "speak slower": changes how AVoiceAway sounds, applied at once, no model call.
       carePlan = planSettings(settingsAsk(transcript)!, actor.userId, careLanguage);
       ({ text: reply, mode, emotion } = carePlan.reply!);
-    } else if (isMemoryRequest(transcript) && pending?.kind !== SHARE_PENDING) {
+    } else if ((isMemoryRequest(transcript) || (mayBeMemoryCorrection(transcript) && isMemoryCorrection(transcript, await listMemories(db, actor.userId)))) && pending?.kind !== SHARE_PENDING) {
       // Remember, list or forget what the elder chose to share: closed list, health refused, every change waits for a yes.
       carePlan = await planMemoryRequest(careCtx, transcript, chat, signal);
       ({ text: reply, mode, emotion } = carePlan.reply!);
@@ -330,16 +355,18 @@ export async function runVoiceTurn(args: {
       carePlan = dayPlan;
       ({ text: reply, mode, emotion } = carePlan.reply!);
     } else {
-    const history = await loadHistory(actor.userId);
+    const [history, care, memory, toKnow, earlierSaid] = await Promise.all([loadHistory(actor.userId), loadCareContext(db, careCtx), memoryPromptLines(db, actor.userId), missingToKnow(db, actor.userId), loadEarlierSaid(actor.userId)]);
     const declined = declinedFields(elder.voiceOnboarding);
     const known = { name: elder.preferredName, age: elder.ageYears };
     const promptArgs = {
       elderName: elder.preferredName ?? elder.displayName,
       language,
       firstTurn: history.length === 0,
-      care: await loadCareContext(db, careCtx),
+      care,
       persona,
-      memory: await memoryPromptLines(db, actor.userId),
+      memory,
+      earlierSaid,
+      recallName: ASKS_NAME.test(transcript),
       profile: { unknown: PROFILE_FIELDS.filter((f) => !known[f] && !declined.includes(f)), declined },
       pendingQuestion: pending?.kind === "memory" || pending?.kind === SHARE_PENDING ? lastSaid?.text : undefined,
       // The conversation's own habits are shown to the model, so repetition is corrected where it starts rather than hidden afterwards.
@@ -348,7 +375,7 @@ export async function runVoiceTurn(args: {
     };
     args.progress && (args.progress.stage = "llm");
     const raw = await chat.reply({
-      system: buildSystemPrompt({ ...promptArgs, gentle: soundsLow(transcript), getToKnow: await missingToKnow(db, actor.userId) }),
+      system: buildSystemPrompt({ ...promptArgs, gentle: soundsLow(transcript), getToKnow: toKnow }),
       messages: [...history, { role: "user", content: `${transcript}
 
 ${replyDirective(language)}` }],
@@ -471,7 +498,7 @@ ${replyDirective(language)}` }],
         carePlan = { outcome: { kind: "advice_declined" } };
       } else {
         // Only the system may say something was noted or saved, and only after it was. Drop any such claim the model made.
-        reply = removeSaveClaims(reply, careLanguage).text;
+        reply = naturalTelugu(removeSaveClaims(reply, careLanguage).text);
         if (carePlan?.appendNote) reply = `${reply} ${carePlan.appendNote}`;
         // Never leave the person believing something was saved when the check that would have saved it failed.
         else if (wellnessCheckFailed && !carePlan) reply = `${reply} ${phrases.couldNotNote(careLanguage)}`;

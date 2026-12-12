@@ -49,13 +49,16 @@ services:
       SARVAM_TTS_MALE_SPEAKER_HI: ${SARVAM_TTS_MALE_SPEAKER_HI:-}
       SARVAM_TTS_MALE_SPEAKER_EN: ${SARVAM_TTS_MALE_SPEAKER_EN:-}
       # Voice per language and voice (model/speaker travel together). Tenglish is spoken with the Telugu voice, Hinglish with the Hindi voice.
-      SARVAM_TTS_PROFILES: ${SARVAM_TTS_PROFILES:-te-IN:female=bulbul:v4-flash/kavitha_te_conversation;te-IN:male=bulbul:v3/shubh;hi-IN:female=bulbul:v4-flash/ritu_hi_conversation;hi-IN:male=bulbul:v4-flash/aayan_hi_conversational;en-IN:female=bulbul:v4-flash/simran_en_conversation;en-IN:male=bulbul:v3/shubh}
+      SARVAM_TTS_PROFILES: ${SARVAM_TTS_PROFILES:-te-IN:female=bulbul:v3/roopa;te-IN:male=bulbul:v3/shubh;hi-IN:female=bulbul:v4-flash/ritu_hi_conversation;hi-IN:male=bulbul:v4-flash/aayan_hi_conversational;en-IN:female=bulbul:v4-flash/simran_en_conversation;en-IN:male=bulbul:v3/shubh}
       SPOKEN_MODEL_TIMEOUT_MS: ${SPOKEN_MODEL_TIMEOUT_MS:-12000}
       SARVAM_TTS_PACE: ${SARVAM_TTS_PACE:-}
       # Experiment, off unless VOICE_FAST=1 (docs/voice-ab-test.md).
       VOICE_FAST: ${VOICE_FAST:-}
       VOICE_END_SILENCE_MS: ${VOICE_END_SILENCE_MS:-}
       VOICE_BARGE_HOLD_MS: ${VOICE_BARGE_HOLD_MS:-}
+      # Experiment B (docs/voice-perf-ab.md): empty = built-in defaults (hedge after 2500 ms, at most 5 hedges a minute).
+      GEMINI_HEDGE_MS: ${GEMINI_HEDGE_MS:-}
+      GEMINI_HEDGE_MAX_PER_MIN: ${GEMINI_HEDGE_MAX_PER_MIN:-}
       SARVAM_TTS_TEMPERATURE: ${SARVAM_TTS_TEMPERATURE:-}
       # Speech budget (hard caps counted in Postgres; est. Sarvam cost: TTS Rs 3 per 1000 characters, STT Rs 0.5 per minute). Defaults keep a Rs 40 reserve.
       STT_SECONDS_PER_DAY: ${STT_SECONDS_PER_DAY:-1800}

@@ -44,7 +44,7 @@ function WaveBars({ levels, live, reduced }: { levels: React.MutableRefObject<Au
  * listening and speaking while the elder moves between screens; this only draws it and reports that it is on screen. */
 export function VoicePanel({ glance, children }: { /** The small care summary under the orb, shown only at rest. */ glance?: React.ReactNode; children?: React.ReactNode }) {
   const v = useVoice();
-  const { w, micAvailable, textAvailable, phase, active, heard, error, notice, exchange, speechNote, pending, canReplay, online, typing, setTyping, levels, level, send, unlockAudio, stopPlayback, onTalk, replay } = v;
+  const { w, slow, micAvailable, textAvailable, phase, active, heard, error, notice, exchange, speechNote, pending, canReplay, online, typing, setTyping, levels, level, send, unlockAudio, stopPlayback, onTalk, replay } = v;
   const { show } = useScene();
   const { sceneSink, setPanelMounted } = v;
   useEffect(() => {
@@ -114,7 +114,7 @@ export function VoicePanel({ glance, children }: { /** The small care summary un
   const status = {
     idle: micAvailable ? <><span className="st-long">{w.statusIdle}</span><span className="st-short">{w.statusIdleShort}</span></> : `${w.voiceNeeds} ${w.voiceOffHelp}`,
     listening: heard ? w.statusHeard : w.statusListening,
-    thinking: w.statusThinking,
+    thinking: slow ? w.statusSlow : w.statusThinking,
     speaking: w.statusSpeaking,
   }[phase];
   const busy = phase !== "idle";

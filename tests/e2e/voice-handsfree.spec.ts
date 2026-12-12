@@ -278,3 +278,52 @@ test("silence gets one spoken prompt, then listening stops without another", asy
   expect(prompts).toBe(1);
   expect(turns).toBe(0);
 });
+
+test("a slow turn shows one announced status change, and a brief window switch keeps the turn and never speaks while hidden", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  // The fake microphone loops speech, which would interrupt (barge in on) a pending reply: it is muted once the turn is on its way.
+  await page.addInitScript(() => {
+    const md = navigator.mediaDevices;
+    const original = md.getUserMedia.bind(md);
+    md.getUserMedia = async (constraints) => {
+      const ctx = new AudioContext();
+      const gain = ctx.createGain();
+      (window as unknown as { __gain: GainNode }).__gain = gain;
+      const out = ctx.createMediaStreamDestination();
+      ctx.createMediaStreamSource(await original(constraints)).connect(gain).connect(out);
+      return out.stream;
+    };
+  });
+  await pairedElder(page, browser);
+  let turnRequests = 0;
+  let ttsWhileHidden = 0;
+  let aborted = 0;
+  await page.route("**/api/voice/turn", async (route) => {
+    turnRequests++;
+    await page.evaluate(() => ((window as unknown as { __gain: GainNode }).__gain.gain.value = 0));
+    await new Promise((r) => setTimeout(r, 6500)); // slower than the 4 s "still working" status
+    return json(route, turnBody(1));
+  });
+  page.on("requestfailed", (r) => r.url().includes("/api/voice/turn") && aborted++);
+  await page.route("**/api/voice/tts**", (route) => {
+    void page.evaluate(() => document.visibilityState).then((v) => v === "hidden" && ttsWhileHidden++).catch(() => undefined);
+    return route.fulfill({ status: 200, contentType: "audio/wav", body: silence });
+  });
+  await page.getByRole("button", { name: "Talk" }).click();
+  await expect(page.getByTestId("voice-status")).toContainText(/Still working/i, { timeout: 15_000 }); // role=status, so it is announced once
+  // Away and back while the reply is still being made.
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.getByTestId("session-note")).toContainText(/microphone is off/i);
+  await expect(page.getByTestId("reply")).toContainText("Reply 1", { timeout: 15_000 });
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(turnRequests).toBe(1); // not cancelled, not re-sent
+  expect(aborted).toBe(0);
+  expect(ttsWhileHidden).toBe(0);
+  await expect(page.getByTestId("replay")).toBeVisible(); // resumption is explicit: Play again, or Talk
+});

@@ -18,7 +18,7 @@ const givenName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim() 
  */
 export type CarePromptContext = { medLines: string[]; reportLines: string[]; wellnessLines: string[] };
 
-export function buildSystemPrompt({ elderName, language, firstTurn = false, care, persona: chosen, memory = [], gentle = false, getToKnow = [], profile, pendingQuestion, overused = [], lastAsked = false }: { /** Words and openers this conversation has already leaned on: the model is told to rest them. */ overused?: string[]; /** The previous reply ended with a question. */ lastAsked?: boolean; elderName: string; /** Optional facts not yet known, and those the person declined. */ profile?: { unknown: string[]; declined: string[] }; /** The yes/no question the system asked just before this message. */ pendingQuestion?: string; gentle?: boolean; /** Kinds of everyday information not yet known (family, interests, routine): at most one is gently asked about. */ getToKnow?: string[]; language: VoiceLanguage | null; firstTurn?: boolean; care?: CarePromptContext; persona?: Partial<Persona>; /** Things the elder asked to be remembered; empty unless their memory consent is active. */ memory?: string[] }) {
+export function buildSystemPrompt({ elderName, language, firstTurn = false, care, persona: chosen, memory = [], gentle = false, getToKnow = [], profile, pendingQuestion, overused = [], lastAsked = false, earlierSaid = [], recallName = false }: { /** The elder is asking whether AVoiceAway remembers their name or who they are: only then is the known name given, so it cannot become a verbal tic. */ recallName?: boolean; /** What the elder said earlier in THIS conversation (older than the recent turns), so names and facts they stated can be recalled. Session memory only: never stored. */ earlierSaid?: string[]; /** Words and openers this conversation has already leaned on: the model is told to rest them. */ overused?: string[]; /** The previous reply ended with a question. */ lastAsked?: boolean; elderName: string; /** Optional facts not yet known, and those the person declined. */ profile?: { unknown: string[]; declined: string[] }; /** The yes/no question the system asked just before this message. */ pendingQuestion?: string; gentle?: boolean; /** Kinds of everyday information not yet known (family, interests, routine): at most one is gently asked about. */ getToKnow?: string[]; language: VoiceLanguage | null; firstTurn?: boolean; care?: CarePromptContext; persona?: Partial<Persona>; /** Things the elder asked to be remembered; empty unless their memory consent is active. */ memory?: string[] }) {
   const persona: Persona = { ...DEFAULT_PERSONA, ...chosen };
   const name = elderName === UNSET_ELDER_NAME ? "" : givenName(elderName);
   return [
@@ -40,6 +40,7 @@ export function buildSystemPrompt({ elderName, language, firstTurn = false, care
     firstTurn && name
       ? `- This is the start of the conversation. You may use their name, ${name}, at most once, warmly. Do not repeat the same phrase, opener or advice in this conversation; vary your words.`
       : "- Do not address them by name in this reply. Do not repeat the same phrase, opener or advice you already used in this conversation; vary your words.",
+    ...(name && !firstTurn && recallName ? [`- They are asking whether you remember their name. If they ask whether you remember their name, say yes and use it: ${name}.`] : []),
     ...(gentle ? ["- Their own words suggest they may be tired, low, worried or uncomfortable (judged only from what they said, never from their voice). Keep this reply to one or two short, slow, gentle sentences, with no jokes and no list. Do not name a feeling they did not say."] : []),
     ...(getToKnow.length && !gentle ? [`- Only if the moment is relaxed, you may gently ask ONE optional question to get to know them better, about one of: ${getToKnow.join(", ")}. Never insist, never ask if they seem busy or unwell, and if they answer, tell them they can say \"remember that\" if they want you to keep it.`] : []),
     "- Spoken Telugu as at home (చేశారా, తిన్నారా, బాగుంది, ఏం కూర, ఇంకేంటి), not written or news Telugu (చేసినారా, ఉత్తమం, ఆహారం స్వీకరించారా). Keep everyday English words in English. The polite మీరు verb ending (-ారు) is already respectful: do NOT also add అండి, గారు or అమ్మా to every sentence. Use them rarely, only where a person truly would.",
@@ -105,6 +106,13 @@ export function buildSystemPrompt({ elderName, language, firstTurn = false, care
     ...(memory.length
       ? ["WHAT THEY ASKED YOU TO REMEMBER (their own words; use naturally, for example a family member's name, never list them, never add to them yourself):", ...memory.map((m) => `- ${m}`), ""]
       : []),
+    ...(earlierSaid.length
+      ? ["WHAT THEY SAID EARLIER IN THIS CONVERSATION (their own words, oldest first; recall names and facts from here when they ask or it fits; never invent anything that is not here or above):", ...earlierSaid.map((m) => `- ${m}`), ""]
+      : []),
+    "WHAT YOU CANNOT DO",
+    "- You cannot sing, hum or play music. If asked, say so lightly and offer to talk about the song, who they loved it from or which film it was in. Never claim to be singing.",
+    "- You do not know new film releases or anything recent. Say so plainly, never name a release you are not sure exists, and ask about the films and actors they already love.",
+    "",
     "NEVER",
     "- Diagnose, name an illness, say or suggest what causes a symptom, or link a symptom to a medicine (never \"maybe the tablet is making you tired\").",
     "- Advise a dose, or tell them to start, stop, skip or change a medicine.",
@@ -125,7 +133,7 @@ function styleLines({ style, address }: Persona): string[] {
       ? "- The person has asked to be called అమ్మా (amma) in Telugu. Use అమ్మా warmly and naturally, in some replies and not every sentence. In Hindi use जी and आप, and you may add माँ जी."
       : address === "nanna"
         ? "- The person has asked to be called నాన్నగారు (nannagaru) in Telugu. Use నాన్నగారు respectfully and naturally, in some replies and not every sentence. In Hindi use जी and आप, and you may add पिता जी."
-        : "- Address the person respectfully. In Telugu use మీరు and the polite ending అండి, with గారు after their name (for example \"[పేరు] గారు\"). Do not call them అమ్మా or నాన్నా unless they ask.";
+        : "- Address the person respectfully. In Telugu use మీరు in plain everyday speech. A polite అండి is natural now and then (సరేనండి, నాకు ఇంకా తెలియదండి) but not on every sentence, and never end a sentence with గారూ. Use గారు only straight after a name, and rarely. Natural: \"సరేనండి.\", \"అర్థమైంది.\", \"చెప్పండి, ఏం చేద్దాం?\", \"ఈరోజు మందులు వేసుకున్నారా?\". If they say how you should speak (less polite, shorter, no అండి), do exactly that from then on. Do not call them అమ్మా or నాన్నా unless they ask.";
   return [
     form,
     "- Hindi: always use आप and जी (for example \"आप कैसे हैं जी?\"), never तू or तुम.",

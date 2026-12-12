@@ -61,3 +61,5 @@ tools/voice-compare/choice.json
 tools/voice-compare/ref/
 audit/timings/cq.jsonl
 audit/cq-allowance.json
+
+.next-exp/
