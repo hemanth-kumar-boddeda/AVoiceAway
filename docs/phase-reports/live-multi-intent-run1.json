@@ -1,0 +1,204 @@
+{
+ "ranAt": "2026-12-12T19:26:12.437Z",
+ "build": "r11 (hzxh-Pj1kkMGwl5eIdcMe)",
+ "llm": "gemini (live)",
+ "results": [
+  {
+   "id": "en medicine+symptom",
+   "say": "I took my BP tablet this morning but I feel dizzy",
+   "yes": "yes",
+   "expectMed": [
+    "BP:morning:taken"
+   ],
+   "expectWell": [
+    "symptom"
+   ],
+   "ok": false,
+   "turns": [
+    {
+     "you": "I took my BP tablet this morning but I feel dizzy",
+     "status": 200,
+     "reply": "Did you take it or not? Please tell me clearly.",
+     "kind": "clarify"
+    },
+    {
+     "you": "yes",
+     "status": 200,
+     "reply": "కొంచెం పడుకుని విశ్రాంతి తీసుకోండి.",
+     "kind": null
+    }
+   ],
+   "meds": [],
+   "well": []
+  },
+  {
+   "id": "te medicine+symptom",
+   "say": "ఈ రోజు ఉదయం BP టాబ్లెట్ వేసుకున్నాను, కానీ తల తిరుగుతోంది",
+   "yes": "అవును",
+   "expectMed": [
+    "BP:morning:taken"
+   ],
+   "expectWell": [
+    "symptom"
+   ],
+   "ok": true,
+   "turns": [
+    {
+     "you": "ఈ రోజు ఉదయం BP టాబ్లెట్ వేసుకున్నాను, కానీ తల తిరుగుతోంది",
+     "status": 200,
+     "reply": "ఈ ఉదయం BP tablet వేసుకున్నారని రాసుకోమంటారా? మిగతా విషయం కూడా రాసుకున్నాను.",
+     "kind": "confirmation_needed"
+    },
+    {
+     "you": "అవును",
+     "status": 200,
+     "reply": "సరేనండి, గుర్తు పెట్టుకున్నాను. మీ మందుల గురించి, మీ ఆరోగ్యం గురించి మీరు నాకు చెప్పినవి మీ కుటుంబంతో పంచుకోవచ్చా అండి? మీరు ఎప్పుడైనా ఆపమని చెప్పవచ్చు. అవునా, కాదా?",
+     "kind": "recorded"
+    }
+   ],
+   "meds": [
+    "BP:morning:taken"
+   ],
+   "well": [
+    "symptom"
+   ]
+  },
+  {
+   "id": "hi medicine+symptom",
+   "say": "मैंने सुबह की BP की गोली ली लेकिन सिर में दर्द है",
+   "yes": "हाँ",
+   "expectMed": [
+    "BP:morning:taken"
+   ],
+   "expectWell": [
+    "symptom"
+   ],
+   "ok": true,
+   "turns": [
+    {
+     "you": "मैंने सुबह की BP की गोली ली लेकिन सिर में दर्द है",
+     "status": 200,
+     "reply": "आज सुबह की BP tablet ले ली, ऐसा लिख लूँ? बाकी बात भी मैंने लिख ली है।",
+     "kind": "confirmation_needed"
+    },
+    {
+     "you": "हाँ",
+     "status": 200,
+     "reply": "ठीक है जी, लिख लिया। आपने मुझे अपनी दवाओं और सेहत के बारे में जो बताया, क्या वह आपके घर वालों को दिखाया जाए जी? आप कभी भी रोकने को कह सकते हैं। हाँ या नहीं?",
+     "kind": "recorded"
+    }
+   ],
+   "meds": [
+    "BP:morning:taken"
+   ],
+   "well": [
+    "symptom"
+   ]
+  },
+  {
+   "id": "en two medicines",
+   "say": "I took my BP tablet and my sugar tablet this morning",
+   "yes": "yes",
+   "expectMed": [
+    "BP:morning:taken",
+    "sugar:morning:taken"
+   ],
+   "expectWell": [],
+   "ok": false,
+   "turns": [
+    {
+     "you": "I took my BP tablet and my sugar tablet this morning",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    },
+    {
+     "you": "yes",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    },
+    {
+     "you": "yes",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    },
+    {
+     "you": "yes",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    }
+   ],
+   "meds": [],
+   "well": []
+  },
+  {
+   "id": "en taken + not taken",
+   "say": "I took my BP tablet this morning but I did not take my sugar tablet",
+   "yes": "yes",
+   "expectMed": [
+    "BP:morning:taken"
+   ],
+   "expectNot": [
+    "sugar:morning:taken"
+   ],
+   "expectWell": [],
+   "ok": false,
+   "turns": [
+    {
+     "you": "I took my BP tablet this morning but I did not take my sugar tablet",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    },
+    {
+     "you": "yes",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    },
+    {
+     "you": "yes",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    },
+    {
+     "you": "yes",
+     "status": 200,
+     "reply": "Okay! Which one did you take: BP tablet or sugar tablet?",
+     "kind": "clarify"
+    }
+   ],
+   "meds": [],
+   "well": []
+  },
+  {
+   "id": "en meal+sleep+symptom",
+   "say": "I slept badly, had two idlis, and my knee hurts",
+   "yes": "yes",
+   "expectMed": [],
+   "expectWell": [
+    "sleep",
+    "meal",
+    "symptom"
+   ],
+   "ok": false,
+   "turns": [
+    {
+     "you": "I slept badly, had two idlis, and my knee hurts",
+     "status": 200,
+     "reply": "Two idlis is light, and poor sleep makes everything feel a bit heavier today... how is your knee feeling right now? May your family see what you tell me about your medicines and how you feel? You can stop this any time. Yes or no?",
+     "kind": "noted"
+    }
+   ],
+   "meds": [],
+   "well": [
+    "meal",
+    "sleep"
+   ]
+  }
+ ]
+}
