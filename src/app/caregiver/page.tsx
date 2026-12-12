@@ -8,6 +8,7 @@ import { listContacts } from "@/server/care/contacts";
 import { hasActiveConsent } from "@/server/consent";
 import { CaregiverTabs } from "./mobile-tabs";
 import { AlertsPanel } from "./alerts-panel";
+import { SosBanner } from "./sos-banner";
 import { DraftsPanel } from "./drafts-panel";
 import { CompletePanel } from "./contacts-panel";
 import { CaregiverDashboard } from "./dashboard";
@@ -39,7 +40,8 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
   return (
     <>
       {!stage && <DemoStrip />}
-      <div className="fam" data-stage={stage ? "1" : undefined}>
+      {!stage && <SosBanner />}
+      <div className="fam" data-stage={stage ? "1" : undefined} data-view={stage ? undefined : "today"}>
         {/* Household identity and the page map. On a phone this is the top of the page; from 1180 px it is a fixed sidebar. */}
         <aside className="fam-side" aria-label="Household">
           <p className="fam-brand">AVoiceAway</p>
@@ -47,6 +49,11 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
             <span className="fam-avatar" aria-hidden="true">{initial}</span>
             <div className="min-w-0">
               <h1 className="fam-elder">{stage ? (unnamed ? "The family day" : `${overview.elderName}’s day`) : overview.elderName}</h1>
+              {!stage && !unnamed && (
+                <p className="fam-meta" data-testid="elder-identity">
+                  {[overview.ageYears ? `${overview.ageYears} years` : null, overview.language ? `Speaks ${overview.language}` : null, devices.some((d) => d.role === "elder" && !d.revokedAt) ? "Phone paired" : "No phone paired yet"].filter(Boolean).join(" · ")}
+                </p>
+              )}
               {overview.isSyntheticDemo && !stage && <p className="fam-meta">{overview.name} · demo expires {expires} IST</p>}
             </div>
           </div>
@@ -65,12 +72,12 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
         <div className="fam-main">
           {/* Alerts and medicine checks first (finale U3), then the day. */}
           <AlertsPanel />
-          <DraftsPanel drafts={drafts} elderName={overview.elderName} />
+          <div className="contents" data-pane="meds"><DraftsPanel drafts={drafts} elderName={overview.elderName} /></div>
           <CaregiverDashboard elderName={overview.elderName} unnamed={unnamed} />
 
-          {shared && <CompletePanel contacts={contacts} elderName={overview.elderName} stage={stage} />}
+          {shared && <div className="contents" data-pane="sharing"><CompletePanel contacts={contacts} elderName={overview.elderName} stage={stage} /></div>}
 
-          <section className="fam-settings" aria-labelledby="settings-heading" hidden={stage}>
+          <section className="fam-settings" data-pane="devices" aria-labelledby="settings-heading" hidden={stage}>
             <h2 id="settings-heading" className="fam-h2">Devices and settings</h2>
             <div className="fam-grid-2">
               <div className="fam-panel flex flex-col gap-5">

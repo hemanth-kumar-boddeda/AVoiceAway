@@ -213,7 +213,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
             </p>
           )}
 
-          <section aria-labelledby="summary-heading" className="fam-panel fam-summary">
+          <section aria-labelledby="summary-heading" className="fam-panel fam-summary" data-pane="today">
             <h2 id="summary-heading" className="fam-kicker">
               {isToday ? "Today at a glance" : "That day at a glance"}
             </h2>
@@ -241,7 +241,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
           </section>
 
           <div className="fam-cols">
-            <section aria-labelledby="meds-heading" className="fam-panel">
+            <section aria-labelledby="meds-heading" className="fam-panel" data-pane="meds">
               <h2 id="meds-heading" className="fam-h2">Medicines</h2>
               {data.medications === null ? (
                 <p className="muted" data-testid="medication-hidden">{elderName} has chosen not to share medicine reports.</p>
@@ -267,7 +267,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
             </section>
 
             <div className="flex flex-col gap-5">
-              <section aria-labelledby="wellness-heading" className="fam-panel">
+              <section aria-labelledby="wellness-heading" className="fam-panel" data-pane="today">
                 <h2 id="wellness-heading" className="fam-h2">Little moments</h2>
                 {data.wellness === null ? (
                   <p className="muted" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
@@ -285,7 +285,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
                 )}
               </section>
 
-              <section aria-labelledby="sharing-heading" className="fam-panel" data-testid="sharing-panel">
+              <section aria-labelledby="sharing-heading" className="fam-panel" data-pane="sharing" data-testid="sharing-panel">
                 <h2 id="sharing-heading" className="fam-h2">What {elderName} shares</h2>
                 <ul className="fam-perms">
                   <li data-on={data.sharing.active}><Icon name={data.sharing.active ? "shield" : "lock"} size={20} /><span>Sharing with family</span><b>{data.sharing.active ? "On" : "Off"}</b></li>

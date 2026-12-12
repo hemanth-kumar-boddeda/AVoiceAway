@@ -2,6 +2,7 @@ import { getDb } from "@/server/db";
 import { hasActiveConsent } from "@/server/consent";
 import type { SessionUser } from "@/server/auth/sessions";
 import { elderLabel } from "@/server/demo";
+import { LANGUAGE_NAMES, type VoiceLanguage } from "@/server/voice/language";
 
 /** Non-medical household facts both roles may see: names, demo status, consent state. */
 export async function getHouseholdOverview(actor: SessionUser) {
@@ -17,6 +18,8 @@ export async function getHouseholdOverview(actor: SessionUser) {
     expiresAt: household.expiresAt,
     // A fresh demonstration household starts with a placeholder name; once the elder has given their own name, that is what the family sees.
     elderName: elderLabel(elder),
+    ageYears: elder.ageYears,
+    language: LANGUAGE_NAMES[elder.preferredLanguage as VoiceLanguage] ?? null,
     consentActive: await hasActiveConsent(actor.householdId),
   };
 }

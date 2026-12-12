@@ -90,7 +90,7 @@ test("an emergency typed to the voice screen raises an alert with no model or vo
 test("a caregiver saves their own number in international format only", async ({ browser }) => {
   const { caregiverCtx } = await pairHousehold(browser);
   const page = await caregiverCtx.newPage();
-  await page.goto(`${BASE_URL}/caregiver`);
+  await page.goto(`${BASE_URL}/caregiver#alerts-heading`);
   await page.getByTestId("phone-details").locator("summary").click();
   await page.getByTestId("phone-input").fill("9876543210");
   await page.getByTestId("phone-save").click();

@@ -51,7 +51,7 @@ test("report: blocked before consent, downloadable after, mobile-safe, printable
   // consent, so start the sharing period a day earlier; the rule itself is covered by tests/integration/consent.test.ts.
   await sql`update consents set granted_at = now() - interval '1 day' where kind = 'share_care_records_with_caregivers'`;
   const page = await A.caregiverCtx.newPage();
-  await page.goto(`${BASE_URL}/caregiver`);
+  await page.goto(`${BASE_URL}/caregiver#meds-heading`);
   const link = page.getByTestId("download-report");
   await expect(link).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);

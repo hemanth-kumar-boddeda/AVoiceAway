@@ -62,8 +62,10 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   await caregiver.goto("/");
   await caregiver.getByTestId("demo-sample").click();
   await expect(caregiver).toHaveURL(/\/caregiver$/);
+  await caregiver.evaluate(() => (location.hash = "pair-heading")); // the Devices view
   await caregiver.getByRole("button", { name: /Pair Lakshmi/ }).click();
   const code = (await caregiver.getByTestId("invite-code-elder").textContent())!.trim();
+  await caregiver.evaluate(() => (location.hash = "family-day")); // back to Today
 
   const elder = await (await browser.newContext()).newPage();
   await elder.goto("/pair");
@@ -110,7 +112,9 @@ test("elder and caregiver sessions: consent, live updates, corrections, sharing 
   await expect(elder.getByTestId("share-wellness")).not.toBeChecked();
   await within(caregiver, () => expect(caregiver.getByTestId("wellness-hidden")).toBeVisible(), "hiding wellness notes");
   await expect(caregiver.getByTestId("wellness-list")).toHaveCount(0);
+  await caregiver.evaluate(() => (location.hash = "meds-heading")); // medicines have their own view
   await expect(caregiver.getByTestId("slot-BP tablet-morning")).toBeVisible(); // medicines are still shared
+  await caregiver.evaluate(() => (location.hash = "family-day"));
   await elder.getByTestId("share-wellness").click();
   await expect(elder.getByTestId("share-wellness")).toBeChecked();
   await within(caregiver, () => expect(caregiver.getByTestId("wellness-list")).toContainText("headache"), "sharing wellness notes again");

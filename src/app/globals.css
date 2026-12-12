@@ -40,6 +40,14 @@
   --summary-from: #2b3990;
   --summary-to: #2b3990;
   --glow: rgb(43 57 144 / 0.12);
+  /* Caregiver card tints: a colour to fade from, and the card edge. Dark mode below swaps all of them so text on a card always has contrast. */
+  --tint-alert: #f6bfb8;
+  --tint-ok: #cfeadb;
+  --tint-warn: #fde6bd;
+  --tint-end: #ffffff;
+  --tint-ok-edge: #8fcfa8;
+  --tint-warn-edge: #efd3a0;
+  --tint-kicker: #7a3400;
   --bar-h: 5.5rem;
   --serif: var(--font-sans), "Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, sans-serif;
   --sans: var(--font-sans), "Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Nirmala UI", Roboto, sans-serif;
@@ -77,6 +85,13 @@ html[data-theme="dark"] {
   --summary-from: #222c5e;
   --summary-to: #222c5e;
   --glow: rgb(242 177 58 / 0.12);
+  --tint-alert: #5a1f22;
+  --tint-ok: #12402f;
+  --tint-warn: #4a3412;
+  --tint-end: #1a2250;
+  --tint-ok-edge: #2f7a58;
+  --tint-warn-edge: #7a5a1a;
+  --tint-kicker: #ffd7a0;
 }
 /* The few Tailwind palette classes still used in markup are remapped for dark, so nothing can be dark-on-dark. */
 html[data-theme="dark"] {
@@ -1287,18 +1302,18 @@ summary {
 @media (prefers-reduced-motion:reduce){.persona-name>span,.persona-age,.ci *{animation:none!important;opacity:1;transform:none}}
 
 /* Caregiver: medicine verification card, day at a glance, slots, alerts. */
-.vc-card{border-radius:28px;padding:20px;background:linear-gradient(170deg,#fde6bd 0%,#ffffff 62%);border:1px solid #efd3a0;box-shadow:0 22px 40px -28px rgb(122 52 0/.5)}
-.vc-kicker{margin:0;font:700 .8rem var(--sans);color:#7a3400}
+.vc-card{border-radius:28px;padding:20px;background:linear-gradient(170deg,var(--tint-warn) 0%,var(--tint-end) 62%);border:1px solid var(--tint-warn-edge);box-shadow:0 22px 40px -28px rgb(122 52 0/.5)}
+.vc-kicker{margin:0;font:700 .8rem var(--sans);color:var(--tint-kicker)}
 .vc-med{margin:0;font:800 2.1rem/1.05 var(--serif);letter-spacing:-.02em;color:var(--ink)}
 .vc-heard{margin:0;font-size:.95rem;color:var(--ink-soft)}
 .vc-card .btn-primary{min-height:56px;font-size:1.05rem}
 [data-testid="summary"] .sentence{font:600 1.15rem/1.4 var(--serif);margin:0 0 6px;color:var(--ink)}
 [data-testid^="slot-"]{border-radius:20px!important;padding:14px 16px!important}
-[data-testid^="slot-"][data-state="reported_taken"]{background:linear-gradient(170deg,#cfeadb,#ffffff 80%)!important}
-[data-testid^="slot-"][data-state="reported_not_taken"]{background:linear-gradient(170deg,#fde6bd,#ffffff 80%)!important}
+[data-testid^="slot-"][data-state="reported_taken"]{background:linear-gradient(170deg,var(--tint-ok),var(--tint-end) 80%)!important}
+[data-testid^="slot-"][data-state="reported_not_taken"]{background:linear-gradient(170deg,var(--tint-warn),var(--tint-end) 80%)!important}
 [data-testid="alert"]{border-radius:28px!important;animation:ci-in .5s ease-out}
-[data-testid="alert"][data-state="open"]{background:linear-gradient(170deg,#f6bfb8,#ffffff 70%)!important}
-[data-testid="alert"][data-state="acknowledged"]{background:linear-gradient(170deg,#cfeadb,#ffffff 70%)!important;border-color:#8fcfa8!important}
+[data-testid="alert"][data-state="open"]{background:linear-gradient(170deg,var(--tint-alert),var(--tint-end) 70%)!important;color:var(--ink)}
+[data-testid="alert"][data-state="acknowledged"]{background:linear-gradient(170deg,var(--tint-ok),var(--tint-end) 70%)!important;border-color:var(--tint-ok-edge)!important;color:var(--ink)}
 [data-testid="alert-title"]{font-family:var(--serif);font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
 [data-testid="ack"]{min-height:60px;font-size:1.1rem}
 [data-testid="wellness-list"] li p{font-family:var(--serif)}
@@ -1687,3 +1702,15 @@ a { overflow-wrap: anywhere; }
 /* Large text: the two emergency buttons stack instead of squeezing a word into one letter per line or running off the screen. */
 .emergency-bar .flex.gap-2 { flex-wrap: wrap; }
 .emergency-bar .sos-btn, .emergency-bar .call-btn { flex: 1 1 8rem; min-width: 0; overflow-wrap: break-word; }
+
+/* Caregiver views: one destination at a time. A live alert (and the SOS banner) is visible in every view. */
+.fam[data-view="today"] [data-pane]:not([data-pane="today"]):not([data-live="true"]),
+.fam[data-view="alerts"] [data-pane]:not([data-pane="alerts"]),
+.fam[data-view="meds"] [data-pane]:not([data-pane="meds"]):not([data-live="true"]),
+.fam[data-view="sharing"] [data-pane]:not([data-pane="sharing"]):not([data-live="true"]),
+.fam[data-view="devices"] [data-pane]:not([data-pane="devices"]):not([data-live="true"]){display:none!important}
+.fam-nav a[aria-current]{background:var(--accent-soft);color:var(--ink);font-weight:700}
+.sos-banner{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:.9rem;padding:.8rem 1rem;background:var(--danger);color:#fff;box-shadow:0 8px 24px -10px rgb(0 0 0/.5)}
+.sos-banner p{margin:0;flex:1;display:flex;flex-direction:column;gap:.15rem;font-size:.95rem}
+.sos-banner .btn-primary{background:#fff;color:var(--danger);border:0;min-height:44px;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.sos-banner{animation:ci-in .3s ease-out}}

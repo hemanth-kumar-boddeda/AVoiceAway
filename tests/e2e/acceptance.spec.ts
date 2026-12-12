@@ -78,6 +78,7 @@ test("pairing flow in the real pages: a code works once, expired and wrong codes
   };
 
   // A fresh code pairs the elder once...
+  await caregiver.evaluate(() => (location.hash = "pair-heading")); // the Devices view
   await caregiver.getByRole("button", { name: /Pair Lakshmi/ }).click();
   const code1 = (await caregiver.getByTestId("invite-code-elder").textContent())!.trim();
   const elder = await (await browser.newContext()).newPage();
@@ -89,6 +90,7 @@ test("pairing flow in the real pages: a code works once, expired and wrong codes
   await refused(reuse);
 
   // An expired code is refused with the same message.
+  await caregiver.evaluate(() => (location.hash = "pair-heading")); // the Devices view
   await caregiver.getByRole("button", { name: /Pair Lakshmi/ }).click();
   await expect(caregiver.getByTestId("invite-code-elder")).not.toHaveText(code1);
   const code2 = (await caregiver.getByTestId("invite-code-elder").textContent())!.trim();

@@ -89,7 +89,7 @@ export function AlertsPanel() {
 
   const t = data?.telephony;
   return (
-    <section className="fam-panel fam-alerts" aria-labelledby="alerts-heading" data-testid="alerts-panel" data-live={data?.alerts.some((a) => a.state === "open" || a.state === "escalated") ? "true" : undefined}>
+    <section className="fam-panel fam-alerts" data-pane="alerts" aria-labelledby="alerts-heading" data-testid="alerts-panel" data-live={data?.alerts.some((a) => a.state === "open" || a.state === "escalated") ? "true" : undefined}>
       <h2 id="alerts-heading" className="fam-h2"><Icon name="bell" size={22} />Alerts</h2>
       {error && <p role="alert" className="fam-banner" data-tone="warn" data-testid="alerts-stale"><Icon name="wifiOff" size={20} /><span>{error}</span></p>}
       {data && data.alerts.length === 0 && <p className="fam-empty" data-testid="no-alerts"><Icon name="check" size={20} />No alerts in the last 24 hours.</p>}

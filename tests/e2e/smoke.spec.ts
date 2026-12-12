@@ -38,6 +38,7 @@ test("landing renders without keys and says so", async ({ page }) => {
   await expect(page.getByTestId("provider-sarvam")).toHaveCount(0);
   await page.getByTestId("demo-sample").click();
   await expect(page).toHaveURL(/\/caregiver$/);
+  await page.evaluate(() => (location.hash = "pair-heading")); // the Devices view
   await page.getByText("Advanced settings").click();
   await page.getByText("Service status").click();
   await expect(page.getByTestId("provider-sarvam")).toContainText("SARVAM_API_KEY not set");
@@ -60,6 +61,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   expect((await blocked.json()).error.code).toBe("consent_required");
 
   // Keyless "Check connection" must report 'key not set', never 'verified'.
+  await caregiver.evaluate(() => (location.hash = "pair-heading")); // the Devices view
   await caregiver.getByText("Advanced settings").click();
   await caregiver.getByRole("button", { name: "Check voice and conversation connections" }).click();
   await expect(caregiver.getByTestId("verify-result")).toContainText("Sarvam (speech): key not set");
@@ -67,6 +69,7 @@ test("demo → pair elder → consent gates caregiver view → code cannot be re
   await expect(caregiver.getByTestId("verify-result")).toContainText("Gemini (understanding): key not set");
   await expect(caregiver.getByTestId("verify-result")).not.toContainText("verified");
 
+  await caregiver.evaluate(() => (location.hash = "pair-heading")); // the Devices view
   await caregiver.getByRole("button", { name: /Pair Lakshmi/ }).click();
   const code = (await caregiver.getByTestId("invite-code-elder").textContent())!.trim();
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);

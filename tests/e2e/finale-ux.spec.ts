@@ -122,8 +122,9 @@ test("caregiver: an active alert comes first, the day's status comes before the 
   await expect(caregiver.getByTestId("dashboard")).toBeVisible();
   const top = (id: string) => caregiver.getByTestId(id).evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
   // Quiet day: the day at a glance is near the top, above the forms, which start folded.
-  expect(await top("dashboard")).toBeLessThan(await top("complete-panel"));
+  await expect(caregiver.getByTestId("complete-panel")).toBeHidden(); // forms live in their own view, not under the day
   expect(await top("dashboard")).toBeLessThan(500);
+  await caregiver.evaluate(() => (location.hash = "sharing-heading"));
   await expect(caregiver.getByTestId("complete-details")).not.toHaveAttribute("open", "");
   await expect(caregiver.getByLabel("Medicine name")).toBeHidden();
   await caregiver.getByText("Fill in what").click();

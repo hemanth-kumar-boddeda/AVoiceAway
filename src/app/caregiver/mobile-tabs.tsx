@@ -5,30 +5,30 @@ import { Icon } from "../ui/glyph";
 
 type Tab = { id: string; label: string; icon: "sun" | "bell" | "pill" | "shield" | "device" };
 
-/** Phone-only bottom navigation for the caregiver page (the desktop sidebar takes over from 1180 px). Each tab jumps to its section;
- * the section nearest the top of the screen is marked as current. */
+/** Section id -> the view it opens. */
+export const VIEW_OF: Record<string, string> = { "family-day": "today", "alerts-heading": "alerts", "meds-heading": "meds", "sharing-heading": "sharing", "pair-heading": "devices" };
+
+/** Caregiver navigation (this bar on a phone, the sidebar links on a wide screen): each destination is its own view, chosen by the address hash.
+ * It sets data-view on the page; panes tagged data-pane are shown only in their own view (globals.css). A live alert is shown in every view. */
 export function CaregiverTabs({ tabs }: { tabs: Tab[] }) {
-  const [now, setNow] = useState(tabs[0]?.id);
+  const [now, setNow] = useState<string | undefined>(tabs[0]?.id);
   useEffect(() => {
-    const pick = () => {
-      let best = tabs[0]?.id;
-      let top = -Infinity; // sections are not in tab order on the page: the one that has most recently reached the upper part of the screen is current
-      for (const t of tabs) {
-        const y = document.getElementById(t.id)?.getBoundingClientRect().top;
-        if (y !== undefined && y <= window.innerHeight * 0.4 && y > top) (best = t.id), (top = y);
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) best = tabs[tabs.length - 1]?.id;
-      setNow(best);
+    const sync = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const view = VIEW_OF[id] ?? "today";
+      const root = document.querySelector<HTMLElement>(".fam");
+      if (root && root.dataset.view !== view) { root.dataset.view = view; window.scrollTo({ top: 0 }); }
+      setNow(Object.keys(VIEW_OF).find((k) => VIEW_OF[k] === view));
+      document.querySelectorAll(".fam-nav a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${Object.keys(VIEW_OF).find((k) => VIEW_OF[k] === view)}`));
     };
-    pick();
-    window.addEventListener("scroll", pick, { passive: true });
-    window.addEventListener("resize", pick);
-    return () => { window.removeEventListener("scroll", pick); window.removeEventListener("resize", pick); };
-  }, [tabs]);
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   return (
     <nav className="fam-tabs" aria-label="Sections" data-testid="caregiver-tabs">
       {tabs.map((t) => (
-        <a key={t.id} href={`#${t.id}`} aria-current={now === t.id ? "location" : undefined} onClick={() => setNow(t.id)}>
+        <a key={t.id} href={`#${t.id}`} aria-current={now === t.id ? "location" : undefined} >
           <Icon name={t.icon} size={22} />
           <span>{t.label}</span>
         </a>
