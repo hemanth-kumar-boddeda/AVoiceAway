@@ -42,3 +42,24 @@ Order: 1, then 2, then 3. Each lands only when its RED test is green and the thr
 - Repeat probe cancelled; no further live requests tonight. The r11 test server on port 3100 is stopped.
 - Order tomorrow: (1) dropped-note bug in `planWellness`, (2) verify the empty-status root cause from the live model's raw output, (3) multiple-medicine confirmation. Safety boundaries unchanged: medicine writes only after a spoken yes, consent, emergency priority.
 - r11 is never modified. r12 is promoted only after real-browser verification and green safety regression tests.
+
+## Sprint fixes (2026-12-13)
+**The four Playwright failures were checked against the r11 build first** (`.next-r11run`, byte-identical copy): all four fail on r11 with identical errors, so none came from the sprint.
+
+| Failure on r11 | Verdict | Fix |
+|---|---|---|
+| `finale-ux` caregiver layout: "Medicine name" hidden after "Fill in what" | **Stale test.** The medicine form was intentionally moved to the Medicines view behind "Add a medicine"; "Fill in what" now holds only the family-contact form (`contacts-panel.tsx`, `dashboard.tsx:280`). | Test updated to check what the page does now. |
+| `phase6-theme` dark contrast 1.09:1 | **Real.** Stage tooltip was `background: var(--ink); color:#fff`; in dark mode `--ink` is light. | `color: var(--paper)`. |
+| `product-nav` sideways scroll at 360 px | **Real.** The hidden tooltip (opacity 0) still took layout space, 94 px past the screen edge. | `display:none` until hover/focus; on phones a shown tip sits above the tab bar. |
+| `finale-ux` projector: Listen rail covers the camera button | **Real.** Presenter controls wrap to 184 px; the rail started at 124 px. | Rail starts below the controls; tighter spacing and 34 px buttons in presenter mode only. Also fixed two checks the test could not reach before: care-line labels were 9.1 px (now at least 10), and the page was 9 px taller than 720. |
+
+Known remaining: with `?cam=1` and the camera guide on, the page is still about 8 px taller than 720 (presenter-only state; the test does not enter it).
+
+**Multi-intent (all with deterministic tests, `tests/integration/multi-intent-regression.test.ts`, 8 cases):**
+1. Dropped third note: fixed (`planWellness` loop).
+2. Empty status on a plain "I took...": fixed as a guarded inference in `gateCare` (still needs her yes). The live model's raw output was NOT inspected (no live request); the fix is safe either way, but the live trigger remains unverified.
+3. Two medicines, both taken: confirm the first she said, then tell her the rest come next. Taken + not taken stays a clarification. Hindi and Telugu wording of the new sentence needs a native check.
+
+**Hosted demo telephony:** `render.yaml` no longer declares any Twilio or authorized-numbers variable, so telephony is "not configured" on a fresh deploy. Variables typed earlier into the Render dashboard are NOT removed by a Blueprint sync: the owner must delete them there. Local `.env` and docker-compose untouched, so local emergency calling is unchanged.
+
+**Not done (needs a person or access I do not have):** real microphone conversations in Telugu, Hindi and English; latency measurement before and after (no endpoint-detection change was made, per the rule to measure first); Render deploy and hosted verification (no Render access; the service's repo and branch must be read from the dashboard).
