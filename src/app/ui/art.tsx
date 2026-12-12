@@ -34,9 +34,9 @@ export function ArtAlert({ className = "art" }: { className?: string }) {
     <svg className={className} viewBox="0 0 240 150" aria-hidden="true" focusable="false" data-art="alert">
       <ellipse cx="120" cy="138" rx="86" ry="8" fill="var(--art-floor)" />
       <g className="art-rings" fill="none" stroke="var(--art-ring)" strokeWidth="3">
-        <circle cx="120" cy="70" r="52" />
-        <circle cx="120" cy="70" r="68" opacity=".55" />
-        <circle cx="120" cy="70" r="84" opacity=".28" />
+        <circle cx="120" cy="70" r="46" />
+        <circle cx="120" cy="70" r="57" opacity=".55" />
+        <circle cx="120" cy="70" r="67" opacity=".28" />
       </g>
       <rect x="86" y="16" width="68" height="116" rx="14" fill="var(--art-ink)" />
       <rect x="92" y="26" width="56" height="96" rx="8" fill="var(--art-sky)" />
