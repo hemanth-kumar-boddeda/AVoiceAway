@@ -4,7 +4,9 @@ import { schema } from "@/server/db";
 import type { VoiceLanguage } from "@/server/voice/language";
 import { detectConfirmation } from "./confirmation";
 import { expireOpenPending, type CarePlan } from "./service";
-import { and, eq, sql } from "drizzle-orm";
+import { hasActiveConsent } from "@/server/consent";
+import { and, eq, gt, sql } from "drizzle-orm";
+import { getDb } from "@/server/db";
 
 /**
  * Yes or no to a specific pending question, and the spoken form of family-sharing consent. Sharing is granted only by a
@@ -85,6 +87,31 @@ export function planSharingAnswer(c: C, row: { id: string; payload: unknown }, a
     outcome: { kind: answer === "yes" ? "recorded" : "declined", detail: { sharing: answer } },
     apply: async (tx) => {
       if ((await close(tx)).length && answer === "yes") await applyConsent(tx, c.actor, true);
+    },
+  };
+}
+
+/** A medicine or wellness record was just saved. */
+export const isCareRecord = (plan: CarePlan | null) => Boolean(plan && (plan.outcome.kind === "noted" || ((plan.outcome.kind === "recorded" || plan.outcome.kind === "changed") && plan.outcome.detail?.medicationId)));
+
+/** Family cannot see anything until the elder agrees, so the first saved record is followed by the question (not again for a day after a no). */
+export async function shouldAskShare(actor: SessionUser, now: Date) {
+  if (await hasActiveConsent(actor.householdId)) return false;
+  const p = schema.pendingCareActions;
+  const [no] = await getDb().select({ id: p.id }).from(p).where(and(eq(p.elderId, actor.userId), eq(p.kind, SHARE_PENDING), eq(p.state, "declined"), gt(p.resolvedAt, new Date(now.getTime() - 24 * 3600_000)))).limit(1);
+  return !no;
+}
+
+/** The same plan, with the sharing question spoken right after it and left open for a yes or no. */
+export function withShareAsk(c: C, plan: CarePlan): CarePlan {
+  const q = ask(c, false);
+  const text = QUESTION(c.language);
+  return {
+    ...plan,
+    ...(plan.reply ? { reply: { ...plan.reply, text: `${plan.reply.text} ${text}`, mode: "ask" as const } } : { appendNote: `${plan.appendNote ?? ""} ${text}`.trim() }),
+    apply: async (tx, x) => {
+      await plan.apply?.(tx, x);
+      await q.apply!(tx, x);
     },
   };
 }

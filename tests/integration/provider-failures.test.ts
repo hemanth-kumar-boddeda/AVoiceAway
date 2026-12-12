@@ -3,6 +3,7 @@ import { createInvite, redeemInvite } from "@/server/auth/invites";
 import { resolveSession } from "@/server/auth/sessions";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold } from "@/server/demo";
+import { setConsent } from "@/server/consent";
 import { ProviderError, type VoiceProviders } from "@/server/providers/types";
 import { runVoiceTurn } from "@/server/voice/turn";
 import { withCleanDatabase } from "./helpers";
@@ -14,7 +15,9 @@ async function elder() {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: "test" });
   const caregiver = (await resolveSession(demo.token))!;
   const { code } = await createInvite(caregiver, "elder");
-  return (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
+  const actor = (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
+  await setConsent(actor, true); // already agreed to sharing: the spoken question has its own test (spoken-sharing-ask)
+  return actor;
 }
 type Reply = string | Error;
 const providers = (chat: Reply[], stt: () => Promise<{ text: string; languageCode: string | null; languageProbability: number | null }> = async () => ({ text: "x", languageCode: "en-IN", languageProbability: 1 })): VoiceProviders => {

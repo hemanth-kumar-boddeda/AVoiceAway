@@ -23,7 +23,7 @@ import { planSettings, settingsAsk } from "@/server/care/settings-speech";
 import { declinedFields, planProfile, PROFILE_FIELDS, type ProfilePlan } from "./onboarding";
 import { hasActiveConsent } from "@/server/consent";
 import { MEDICINE_PENDING, planMedicineAnswer, planMedicineDraft } from "@/server/care/spoken-medicine";
-import { answerTo, planSharingAnswer, planSharingRequest, SHARE_PENDING, soundsLikeRefusal } from "@/server/care/spoken-consent";
+import { answerTo, isCareRecord, planSharingAnswer, planSharingRequest, SHARE_PENDING, shouldAskShare, soundsLikeRefusal, withShareAsk } from "@/server/care/spoken-consent";
 import { inVoice, inVoiceByScript } from "./voice-grammar";
 import { sceneForTurn, type Scene } from "@/lib/scene";
 import { visualsForTurn, type VisualId } from "@/lib/visuals";
@@ -510,6 +510,18 @@ ${replyDirective(language)}` }],
       }
     }
     }
+  }
+  // A record was just saved while family sharing is off: the question follows it, so family sees it once the elder says yes.
+  // The same question ends the profile moment: the turn that settles both name and age (each given or skipped), so it never cuts into the age question.
+  const f = profilePlan?.fields;
+  const skipped = declinedFields((f?.voiceOnboarding ?? elder.voiceOnboarding) as unknown);
+  const profileSettled = Boolean(f && Object.keys(f).length && (f.preferredName ?? elder.preferredName ?? skipped.includes("name")) && (f.ageYears ?? elder.ageYears ?? skipped.includes("age")));
+  if (!carePlan && profileSettled && !urgent.urgent && (await shouldAskShare(actor, now))) carePlan = { outcome: { kind: "answered", detail: { sharing: "ask", when: "profile" } } };
+  if (!urgent.urgent && (isCareRecord(carePlan) || carePlan?.outcome.detail?.when === "profile") && (await shouldAskShare(actor, now))) {
+    const before = carePlan!;
+    carePlan = withShareAsk({ actor, language: language ?? languageFromRomanized(transcript) ?? "en-IN", now }, before);
+    if (carePlan.reply) ({ text: reply, mode, emotion } = carePlan.reply);
+    else reply = `${reply} ${carePlan.appendNote!.slice((before.appendNote ?? "").length).trim()}`;
   }
   // The spoken language follows the reply's own script, not the input's: an English question may get a Telugu answer.
   // Hindi and Telugu mark the speaker's gender: the words follow the voice the elder chose.

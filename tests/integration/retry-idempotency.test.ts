@@ -3,6 +3,7 @@ import { createInvite, redeemInvite } from "@/server/auth/invites";
 import { resolveSession } from "@/server/auth/sessions";
 import { getDb, schema } from "@/server/db";
 import { createSyntheticDemoHousehold } from "@/server/demo";
+import { setConsent } from "@/server/consent";
 import type { VoiceProviders } from "@/server/providers/types";
 import { runVoiceTurn } from "@/server/voice/turn";
 import { withCleanDatabase } from "./helpers";
@@ -18,7 +19,9 @@ const main = (care: object) => JSON.stringify({ mode: "continue", emotion: "warm
 async function elder() {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: "test" });
   const { code } = await createInvite((await resolveSession(demo.token))!, "elder");
-  return (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
+  const actor = (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
+  await setConsent(actor, true); // already agreed to sharing: the spoken question has its own test (spoken-sharing-ask)
+  return actor;
 }
 /** A model that answers per call index; "stall" never answers until the request is aborted. */
 const model = (script: (string | "stall")[]): VoiceProviders => {

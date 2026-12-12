@@ -20,11 +20,12 @@ const AFTERNOON = new Date("2026-11-28T08:30:00Z");
 const NIGHT = new Date("2026-11-28T15:30:00Z");
 const NEXT_DAY = new Date("2026-11-29T02:50:00Z");
 
-async function household() {
+async function household(consented = true) {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: "test" });
   const caregiver = (await resolveSession(demo.token))!;
   const { code } = await createInvite(caregiver, "elder");
   const elder = (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
+  if (consented) await setConsent(elder, true); // already agreed to sharing: the spoken sharing question has its own tests (spoken-sharing-ask)
   return { caregiver, elder };
 }
 
@@ -295,7 +296,7 @@ describe("privacy, isolation and the caregiver summary", () => {
   });
 
   it("the caregiver summary needs the elder's consent, shows reports as self-reported, and carries no conversation", async () => {
-    const { elder, caregiver } = await household();
+    const { elder, caregiver } = await household(false);
     const { providers } = stubProviders([model("సరే.", bp), model("అయ్యో.", { action: "report_wellness", kind: "symptom", label: "headache" })]);
     await say(elder, providers, "Nenu morning BP tablet vesukunna, secret words here", "v1", MORNING);
     await say(elder, providers, "yes", "v2", MORNING);

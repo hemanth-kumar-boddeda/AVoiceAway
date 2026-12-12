@@ -17,11 +17,12 @@ const setConsent: typeof setConsentRaw = async (...a) => { await setConsentRaw(.
 const MORNING = new Date("2026-11-28T02:45:00Z"); // 08:15 in India
 const NEXT_DAY = new Date("2026-11-29T02:50:00Z");
 
-async function household() {
+async function household(consented = true) {
   const demo = await createSyntheticDemoHousehold({ deviceLabel: "test" });
   const caregiver = (await resolveSession(demo.token))!;
   const { code } = await createInvite(caregiver, "elder");
   const elder = (await resolveSession((await redeemInvite({ code, deviceLabel: "phone" })).token))!;
+  if (consented) await setConsent(elder, true); // already agreed to sharing: the spoken sharing question has its own tests (spoken-sharing-ask)
   return { caregiver, elder };
 }
 const model = (text: string, care?: object) => JSON.stringify({ mode: "continue", emotion: "warm", text, ...(care ? { care } : {}) });
@@ -173,7 +174,7 @@ describe("medicine advice: AVoiceAway never says to take, skip, stop or change a
 
 describe("the care records, corrections and the caregiver summary together", () => {
   it("report, confirm, wellness note, correction, then a consented summary shows only what was reported", async () => {
-    const { elder, caregiver } = await household();
+    const { elder, caregiver } = await household(false);
     const bp = { action: "report_medication", medication: "BP tablet", status: "taken" };
     const { providers } = stub([model("సరే.", bp), model("అయ్యో."), notes({ kind: "symptom", label: "headache" }), model("సరే.", { ...bp, status: "not_taken" })]);
     await say(elder, providers, "I took my BP tablet", "s1");
