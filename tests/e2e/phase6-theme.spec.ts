@@ -115,19 +115,19 @@ test("the elder screen follows the device theme by default (System); Dark, Light
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(`${BASE_URL}/elder/settings`);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(await surface()).toBe("rgb(11, 24, 48)");
+  expect(await surface()).toBe("rgb(16, 28, 40)");
   await expect(page.getByTestId("theme-system")).toHaveAttribute("aria-pressed", "true");
   // System, device light: daylight.
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.elder)).toBe("day");
-  expect(await surface()).toBe("rgb(233, 243, 253)");
+  expect(await surface()).toBe("rgb(247, 251, 254)");
   // A chosen theme beats the device and is remembered.
   await page.getByTestId("theme-dark").click();
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(11, 24, 48)");
-  expect(await surface()).toBe("rgb(11, 24, 48)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(16, 28, 40)");
+  expect(await surface()).toBe("rgb(16, 28, 40)");
   await page.getByTestId("theme-system").click();
   await page.reload();
   expect(await page.evaluate(() => localStorage.getItem("avoiceaway-theme"))).toBeNull();

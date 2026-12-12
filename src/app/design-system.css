@@ -56,18 +56,18 @@ h1, h2, h3, .serif { letter-spacing: -0.01em; }
 /* =====================================================================================================================
    ELDER: the night-indigo voice surface
    ===================================================================================================================== */
-html:not([data-elder="day"]):has(.elder-stage) { background: #0b1830; }
+html:not([data-elder="day"]):has(.elder-stage) { background: #101c28; }
 .elder-stage { background: var(--paper); color: var(--ink); }
 @media (min-width: 700px) {
-  .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #17335a 0%, #06101f 70%); }
-  html[data-elder="day"] .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #ffffff 0%, #d3e6fa 70%); }
+  .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #1b2d3d 0%, #0a131c 70%); }
+  html[data-elder="day"] .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #ffffff 0%, #e1f1fb 70%); }
   .elder-stage .app,
   .elder-stage .app-fixed {
     box-shadow: 0 50px 100px -40px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08), 0 0 0 10px #0a0e24;
   }
   html[data-elder="day"] .elder-stage .app,
   html[data-elder="day"] .elder-stage .app-fixed {
-    box-shadow: 0 50px 100px -40px rgb(22 38 61 / 0.35), 0 0 0 1px rgb(22 38 61 / 0.08), 0 0 0 10px #16263d;
+    box-shadow: 0 50px 100px -40px rgb(24 48 71 / 0.35), 0 0 0 1px rgb(24 48 71 / 0.08), 0 0 0 10px #183047;
   }
 }
 
@@ -325,7 +325,7 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
 /* =====================================================================================================================
    FAMILY: daylight caregiver dashboard. Identity on the left, the day in the middle, one panel style with hierarchy by size.
    ===================================================================================================================== */
-.demo-strip { background: #16263d !important; color: #e9f3fd !important; font-size: 0.78rem; letter-spacing: 0; }
+.demo-strip { background: #183047 !important; color: #f7fbfe !important; font-size: 0.78rem; letter-spacing: 0; }
 .fam { --gap: 1.25rem; max-width: 1380px; margin: 0 auto; padding: 1rem 1rem 3rem; display: flex; flex-direction: column; gap: var(--gap); }
 .fam-main { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .fam-side { display: flex; flex-direction: column; gap: 1rem; }
@@ -564,14 +564,14 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
    of rings for an alert. Additive: it only restyles; no structure or behaviour depends on it. Loops stop under reduced motion.
    ===================================================================================================================== */
 :root {
-  --art-floor: #dce8f7; --art-sky: #cfe3fa; --art-sky2: #eaf3fd; --art-frame: #2a62b0; --art-ink: #16263d;
+  --art-floor: #cfe3f0; --art-sky: #e1f1fb; --art-sky2: #f7fbfe; --art-frame: #087cb5; --art-ink: #183047;
   --art-chair: #ee7a62; --art-chair2: #d9644d; --art-cloth: #f2b13a; --art-cloth2: #e49d22; --art-skin: #e3a678; --art-hair: #2c2340;
-  --art-leaf: #4fb286; --art-leaf2: #3a9a72; --art-pot: #c46a4c; --art-cup: #ffffff; --art-ring: #5b8fd6; --art-heart: #e0533b;
+  --art-grey: #d6dde3; --art-leaf: #4fb286; --art-leaf2: #3a9a72; --art-pot: #c46a4c; --art-cup: #ffffff; --art-ring: #3f9ac6; --art-heart: #e0533b;
 }
 html[data-theme="dark"], html:not([data-elder="day"]) .elder-stage {
-  --art-floor: #13294a; --art-sky: #1d4478; --art-sky2: #2f5f9c; --art-frame: #8fc3ff; --art-ink: #07152b;
+  --art-grey: #aab6c0; --art-floor: #1b2d3d; --art-sky: #263a4a; --art-sky2: #3a5469; --art-frame: #77c6f2; --art-ink: #0a131c;
   --art-chair: #d4684f; --art-chair2: #b8553f; --art-cloth: #f2b13a; --art-cloth2: #d9951c; --art-skin: #d49a6c; --art-hair: #0e0b1e;
-  --art-leaf: #3f9c74; --art-leaf2: #2f845f; --art-pot: #a85a40; --art-cup: #f4f3fb; --art-ring: #8fa6e8; --art-heart: #ff7a63;
+  --art-leaf: #3f9c74; --art-leaf2: #2f845f; --art-pot: #a85a40; --art-cup: #f4f3fb; --art-ring: #77c6f2; --art-heart: #ff7a63;
 }
 .art { display: block; width: min(100%, 17rem); height: auto; margin: 0 auto; }
 .art-rings circle { transform-box: fill-box; transform-origin: center; animation: art-ring 3.2s var(--ease-out) infinite; }
@@ -586,11 +586,11 @@ html[data-theme="dark"], html:not([data-elder="day"]) .elder-stage {
 .fam-panel { border-radius: 26px; box-shadow: var(--shadow-panel); }
 
 /* Family header as an app card: blue hero on phones, the same card as the sidebar on desktop. */
-.fam-side { background: linear-gradient(165deg, #1566c0, #0f4c91); color: #fff; border-radius: 28px; padding: 1.1rem 1.1rem 1rem; box-shadow: 0 18px 36px -22px rgb(15 76 145 / 0.7); }
-html[data-theme="dark"] .fam-side { background: linear-gradient(165deg, #1a3354, #132642); }
+.fam-side { background: #0b5f88; color: #fff; border-radius: 28px; padding: 1.1rem 1.1rem 1rem; box-shadow: 0 18px 36px -22px rgb(11 95 136 / 0.6); }
+html[data-theme="dark"] .fam-side { background: #263a4a; }
 .fam-side .fam-brand, .fam-side .fam-elder { color: #fff; }
-.fam-side .fam-meta, .fam-side .fam-you { color: #dcecfb; }
-.fam-side .fam-avatar { background: #fff; color: #135db0; }
+.fam-side .fam-meta, .fam-side .fam-you { color: #e1f1fb; }
+.fam-side .fam-avatar { background: #fff; color: #0b5f88; }
 .fam-side .fam-nav a { background: rgb(255 255 255 / 0.14); box-shadow: none; color: #fff; }
 .fam-side .fam-nav a:hover { background: rgb(255 255 255 / 0.24); }
 .fam-side .fam-nav a .icon { color: #fff; }
@@ -600,7 +600,7 @@ html[data-theme="dark"] .fam-side { background: linear-gradient(165deg, #1a3354,
 .elder-stage .app-top { justify-content: space-between; gap: 0.75rem; }
 .app-brand { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.01em; color: var(--accent-text); }
 .app-brand img { border-radius: 9px; }
-.menu-btn { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 6px 16px -12px rgb(22 38 61 / 0.4); border-radius: 999px; color: var(--ink); }
+.menu-btn { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 6px 16px -12px rgb(24 48 71 / 0.4); border-radius: 999px; color: var(--ink); }
 .lang-pick { display: flex; flex-direction: column; align-items: stretch; gap: 1.25rem; padding: 0.5rem 1.1rem 1.5rem; flex: 1; justify-content: center; }
 .lang-pick .art { width: min(100%, 15rem); }
 .lang-pick-title { margin: 0; text-align: center; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
@@ -613,3 +613,25 @@ html[data-theme="dark"] .fam-side { background: linear-gradient(165deg, #1a3354,
 .lang-card-go { color: var(--accent-text); font-size: 2rem; line-height: 1; }
 .lang-pick-err { margin: 0; text-align: center; color: var(--bad-ink); background: var(--bad-bg); border-radius: 14px; padding: 0.7rem 0.9rem; }
 .glance { border-radius: 22px; }
+
+/* =====================================================================================================================
+   My Day timeline: a spine with one mark per recorded moment. Told-taken is green, everything else stays neutral; nothing is shown that was not recorded.
+   ===================================================================================================================== */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.timeline li { position: relative; display: grid; grid-template-columns: 2.75rem 1fr; gap: 1rem; padding-bottom: 1.5rem; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li:not(:last-child)::before { content: ""; position: absolute; left: calc(1.375rem - 1px); top: 2.75rem; bottom: 0; width: 2px; background: var(--line); }
+.tl-mark { width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-soft); }
+.timeline li[data-state="reported_taken"] .tl-mark { background: var(--ok-bg); color: var(--ok-ink); }
+.tl-body { display: flex; flex-direction: column; gap: 0.15rem; padding-top: 0.1rem; }
+.tl-when { font-size: 0.95rem; font-weight: 600; color: var(--ink-soft); }
+.tl-what { font-size: 1.35rem; line-height: 1.25; font-weight: 700; }
+.tl-state { font-size: 1.05rem; color: var(--ink-soft); }
+.day-empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; padding: 0.5rem 0 0.25rem; }
+.day-empty .art { width: min(100%, 14rem); }
+.day-empty p { margin: 0; font-size: 1.2rem; line-height: 1.4; max-width: 22rem; }
+
+/* Today card: facts are a quiet ruled list, not tiles inside a tile. "Little moments" has its own section directly below, so its tile is not repeated. */
+.fam-facts { display: flex; flex-direction: column; gap: 0; margin-top: 1.1rem; border-top: 1px solid var(--line); }
+.fam-facts > div { background: none; border-radius: 0; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+.fam-facts > div:nth-child(3) { display: none; }

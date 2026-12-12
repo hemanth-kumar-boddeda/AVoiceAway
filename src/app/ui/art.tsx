@@ -64,3 +64,58 @@ export function ArtFamily({ className = "art" }: { className?: string }) {
     </svg>
   );
 }
+
+/** Older man with his morning tablet and a glass of water: medicine, from the family's own drawing grammar. */
+export function ArtMedicine({ className = "art" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 240 150" aria-hidden="true" focusable="false" data-art="medicine">
+      <ellipse cx="120" cy="138" rx="96" ry="8" fill="var(--art-floor)" />
+      <circle cx="104" cy="72" r="58" fill="var(--art-sky)" />
+      <path d="M54 136 C54 100 74 90 96 90 C118 90 138 100 138 136Z" fill="var(--art-cloth)" />
+      <path d="M88 90 L96 108 L104 90Z" fill="var(--art-cup)" opacity=".85" />
+      <circle cx="96" cy="68" r="18" fill="var(--art-skin)" />
+      <path d="M78 66 C76 50 92 44 104 48 C112 50 116 58 114 66 C108 58 90 56 78 66Z" fill="var(--art-grey)" />
+      <path d="M80 76 C84 92 108 92 112 76 C106 84 86 84 80 76Z" fill="var(--art-grey)" />
+      <g fill="none" stroke="var(--art-ink)" strokeWidth="2"><circle cx="90" cy="68" r="5" /><circle cx="103" cy="68" r="5" /><path d="M95 68h3" /></g>
+      <rect x="150" y="104" width="64" height="8" rx="4" fill="var(--art-pot)" />
+      <rect x="158" y="112" width="6" height="26" fill="var(--art-pot)" /><rect x="200" y="112" width="6" height="26" fill="var(--art-pot)" />
+      <path d="M170 76 H196 L193 104 H173Z" fill="var(--art-cup)" opacity=".9" /><path d="M171.5 88 H194.5 L193 104 H173Z" fill="var(--art-sky2)" />
+      <rect x="124" y="96" width="34" height="14" rx="7" fill="var(--art-cup)" transform="rotate(-14 141 103)" />
+      <circle cx="134" cy="102" r="3.6" fill="var(--art-heart)" transform="rotate(-14 141 103)" /><circle cx="148" cy="99" r="3.6" fill="var(--art-leaf2)" transform="rotate(-14 141 103)" />
+      <circle cx="124" cy="112" r="7" fill="var(--art-skin)" />
+    </svg>
+  );
+}
+
+/** Mother and daughter, each with a screen, joined by a dotted line and a heart: "Miles apart. Still together." */
+export function ArtConnect({ className = "art" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 260 150" aria-hidden="true" focusable="false" data-art="connect">
+      <ellipse cx="130" cy="138" rx="112" ry="8" fill="var(--art-floor)" />
+      <path d="M62 54 C96 6 164 6 198 54" fill="none" stroke="var(--art-ring)" strokeWidth="3" strokeDasharray="2 8" strokeLinecap="round" />
+      <path d="M130 42 C130 36 122 32 118 38 C114 44 124 52 130 56 C136 52 146 44 142 38 C138 32 130 36 130 42Z" fill="var(--art-heart)" />
+      <path d="M22 136 C22 104 38 94 56 94 C74 94 90 104 90 136Z" fill="var(--art-chair)" />
+      <circle cx="56" cy="74" r="16" fill="var(--art-skin)" />
+      <path d="M40 72 C38 54 70 52 72 72 C66 64 50 64 40 72Z" fill="var(--art-grey)" />
+      <circle cx="56" cy="64" r="2.4" fill="var(--art-heart)" opacity="0" />
+      <rect x="82" y="100" width="18" height="30" rx="4" fill="var(--art-ink)" /><rect x="84" y="103" width="14" height="22" rx="2" fill="var(--art-sky)" />
+      <path d="M170 136 C170 106 186 96 204 96 C222 96 238 106 238 136Z" fill="var(--art-cloth)" />
+      <circle cx="204" cy="76" r="15" fill="var(--art-skin)" />
+      <path d="M188 78 C184 56 222 52 222 78 C218 68 198 66 188 78Z" fill="var(--art-hair)" /><path d="M219 76 C226 92 216 104 208 100Z" fill="var(--art-hair)" />
+      <rect x="160" y="108" width="32" height="22" rx="3" fill="var(--art-ink)" /><rect x="163" y="111" width="26" height="15" rx="1.5" fill="var(--art-sky)" /><path d="M156 130 H196" stroke="var(--art-ink)" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A quiet "done": used only after something has really been saved. */
+export function ArtDone({ className = "art" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 200 140" aria-hidden="true" focusable="false" data-art="done">
+      <ellipse cx="100" cy="128" rx="76" ry="7" fill="var(--art-floor)" />
+      <circle cx="100" cy="64" r="50" fill="var(--art-sky)" />
+      <circle cx="100" cy="64" r="34" fill="var(--art-leaf2)" />
+      <path d="M83 65 L95 77 L119 51" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M40 120 C34 100 40 84 52 78 C52 94 54 108 58 120Z" fill="var(--art-leaf)" /><path d="M160 120 C166 100 160 84 148 78 C148 94 146 108 142 120Z" fill="var(--art-leaf)" />
+    </svg>
+  );
+}

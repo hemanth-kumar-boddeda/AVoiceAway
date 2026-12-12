@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "AVoiceAway", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1A73D4", colorScheme: "light dark" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#087CB5", colorScheme: "light dark" };
 
 // Runs before first paint so a saved choice never flashes. With no saved choice ("System") the device's light or dark setting decides; dark shows the
 // night-indigo surfaces, light shows daylight (data-elder="day" for the elder screens).
