@@ -21,6 +21,7 @@ export type Exchange = { transcript: string; reply: string; language: string; re
 type Pending = { key: string; body: BodyInit; headers?: Record<string, string>; speechEndAt?: number };
 
 
+const TENTATIVE_MS = 600; // VOICE_STREAMING: silence after which the turn is prepared early (the end of speech is still tuning.endSilenceMs)
 const START_TIMEOUT_MS = 10_000; // no sound this long after asking: treat the stream as failed and fetch the whole clip
 const RESUME_DELAY_MS = 600; // after a reply ends, wait for the room to settle before listening again, so the tail of the reply is never heard as speech
 const SLOW_MS = 4000; // after this long without a reply the screen says it is still working
@@ -93,6 +94,7 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
   const activeRef = useRef(false);
   const phaseRef = useRef<Phase>("idle");
   const abort = useRef<AbortController | null>(null);
+  const prepared = useRef<string | null>(null); // key of the turn being prepared early (VOICE_STREAMING)
   const player = useRef<HTMLAudioElement | null>(null);
   const lastTurn = useRef<string | null>(null);
   const seq = useRef(0); // a reply whose number is no longer current is stale and never played
@@ -460,11 +462,28 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
       const s = await MicSession.open({
         onSpeechStart: () => setHeard(true),
         onDiscard: () => setHeard(false),
+        // VOICE_STREAMING (?stream=1, and the server flag): after a short silence the turn is prepared early; the commit below only confirms it.
+        onTentative: (wav) => {
+          const key = crypto.randomUUID();
+          prepared.current = key;
+          const form = new FormData();
+          form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
+          void fetch("/api/voice/turn", { method: "POST", body: form, headers: { "idempotency-key": key, "x-voice-prepare": "1" } }).catch(() => { prepared.current = null; });
+        },
+        onResume: () => {
+          // They carried on: the preparation is dropped (nothing was stored) and the full utterance is sent as usual.
+          const key = prepared.current;
+          prepared.current = null;
+          if (key) void fetch("/api/voice/turn", { method: "POST", headers: { "idempotency-key": key, "x-voice-cancel": "1" } }).catch(() => undefined);
+        },
         onUtterance: (wav, speechEndAt) => {
           setHeard(false);
           const form = new FormData();
           form.append("audio", new Blob([wav as BlobPart], { type: "audio/wav" }), "speech.wav");
-          void sendRef.current({ key: crypto.randomUUID(), body: form, speechEndAt });
+          const key = prepared.current;
+          prepared.current = null;
+          // The full recording always travels too: if the server no longer holds the preparation, the turn simply runs the ordinary way.
+          void sendRef.current({ key: key ?? crypto.randomUUID(), body: form, speechEndAt, ...(key ? { headers: { "x-voice-commit": "1" } } : {}) });
         },
         onBargeIn: (onsetAt) => {
           // The person started talking over the reply: stop it at once and treat the interruption as their turn.
@@ -493,7 +512,7 @@ function useEngine({ micAvailable, textAvailable, lang, onboarding, tuning }: { 
             void askSetupQuestion("/api/voice/onboarding?quiet=1");
           }
         },
-      }, tuning);
+      }, { ...tuning, ...(new URLSearchParams(location.search).get("stream") === "1" ? { tentativeMs: TENTATIVE_MS } : {}) });
       session.current = s;
       activeRef.current = true;
       setActive(true);

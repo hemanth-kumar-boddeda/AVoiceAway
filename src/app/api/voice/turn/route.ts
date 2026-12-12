@@ -8,6 +8,7 @@ import { route, sessionFromRequest } from "@/server/http";
 import { getProviders, requireConfigured } from "@/server/providers";
 import { spokenNumbers, stripDirections } from "@/server/voice/speech";
 import { runVoiceTurn } from "@/server/voice/turn";
+import { enabled as streamingOn, find as findPrepared, geminiQuota, prepare } from "@/server/voice/prepared";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +17,15 @@ const MAX_SECONDS = 30; // Sarvam's REST endpoint is meant for audio under 30 s
 const KEY = /^[A-Za-z0-9_-]{8,64}$/;
 const TextBody = z.object({ text: z.string().trim().min(1).max(1000), spoken: z.boolean().optional() });
 
+/** Counts every model call against the free tier's requests-per-minute, so speculation never crowds out a confirmed turn. */
+const counted = (p: ReturnType<typeof getProviders>): ReturnType<typeof getProviders> => ({ ...p, chat: { ...p.chat, reply: (a) => (geminiQuota.note(), p.chat.reply(a)) } });
+
 export const POST = route(async (req) => {
   const began = performance.now();
   const actor = requireRole(await sessionFromRequest(req), "elder");
   const idempotencyKey = req.headers.get("idempotency-key") ?? "";
   if (!KEY.test(idempotencyKey)) throw new AppError(400, "bad_request", "Missing or invalid Idempotency-Key header.");
+  if (streamingOn() && req.headers.get("x-voice-cancel") === "1") return (findPrepared(idempotencyKey, actor.userId)?.cancel(), new NextResponse(null, { status: 204 }));
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw new AppError(413, "too_large", "Recording is too large.");
 
   let input: { wav: Uint8Array } | { text: string; spoken?: boolean };
@@ -42,6 +47,30 @@ export const POST = route(async (req) => {
     input = { text, spoken };
   }
 
+  // VOICE_STREAMING (default off): "prepare" starts the turn early and holds the commit; "commit" confirms it. Anything else is the ordinary path.
+  const mode = streamingOn() && "wav" in input ? (req.headers.get("x-voice-prepare") === "1" ? "prepare" : req.headers.get("x-voice-commit") === "1" ? "commit" : null) : null;
+  const prepared = mode === "commit" ? findPrepared(idempotencyKey, actor.userId) : null;
+  // The prepared audio must be the same utterance: a recording longer by more than the closing-silence slack means speech resumed.
+  const sameUtterance = prepared && "wav" in input && Math.abs(input.wav.length - prepared.bytes) <= 19_200;
+  if (mode === "prepare" && "wav" in input) {
+    if (!geminiQuota.speculationAllowed()) return new NextResponse(null, { status: 204, headers: { "x-voice-prepared": "skipped-quota" } });
+    const wav = input.wav;
+    prepare(idempotencyKey, actor.userId, wav.length, (gate, stop) => {
+      const limit = AbortSignal.any([stop, AbortSignal.timeout(Number(process.env.SPOKEN_MODEL_TIMEOUT_MS) || 8000)]);
+      return runVoiceTurn({ actor, providers: counted(getProviders()), input: { wav }, idempotencyKey, signal: limit, beforeCommit: gate });
+    });
+    return new NextResponse(null, { status: 202, headers: { "cache-control": "no-store", "x-voice-prepared": "started" } });
+  }
+  if (mode === "commit" && prepared && sameUtterance) {
+    prepared.commit();
+    const result = (await prepared.result.catch(() => null)) as Awaited<ReturnType<typeof runVoiceTurn>> | null;
+    if (result) {
+      const timed = result.status === "ok" ? { latencyMs: { ...result.latencyMs, handlerMs: Math.round(performance.now() - began) } } : {};
+      return NextResponse.json({ ...result, ...timed, prepared: true }, { headers: { "cache-control": "no-store" } });
+    }
+    // The preparation failed or was cancelled: nothing was written, so the ordinary path below simply runs the turn.
+  } else if (mode === "commit" && prepared) prepared.cancel(); // not the same utterance (speech resumed): start over
+
   // Silence is worse than an honest failure on a live conversation: all model calls of a spoken turn share one limit.
   // A turn that runs out is not stored, so nothing is written and a retry with the same key is safe.
   // The microphone path sends a recording ("wav"), so it is a spoken turn too: it was the one path this limit did not cover.
@@ -49,7 +78,7 @@ export const POST = route(async (req) => {
   const signal = limit ? AbortSignal.any([req.signal, limit]) : req.signal;
 
   const progress: { stage?: string } = {};
-  const result = await runVoiceTurn({ progress, actor, providers: getProviders(), input, idempotencyKey, signal, unheard: req.headers.get("x-reply-unheard") === "1" }).catch((err) => {
+  const result = await runVoiceTurn({ progress, actor, providers: streamingOn() ? counted(getProviders()) : getProviders(), input, idempotencyKey, signal, unheard: req.headers.get("x-reply-unheard") === "1" }).catch((err) => {
     // Our limit, not the person cancelling: say so, so the client reports a failure rather than a cancellation.
     if (limit?.aborted && !req.signal.aborted) log.warn("api.model_timeout", { ms: Math.round(performance.now() - began), stage: progress.stage ?? "?" });
     if (limit?.aborted && !req.signal.aborted) throw new AppError(504, "model_timeout", "The reply took too long.");
