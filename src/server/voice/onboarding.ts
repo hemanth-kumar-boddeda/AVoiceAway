@@ -31,7 +31,7 @@ const NAME_LEAD =/^(?:my name is|my name'?s|i am|i'?m|this is|call me|you can ca
 const NAME_TAIL = /\s+(?:garu|gaaru|ji|amma|అని పిలవండి|అండి|గారు|है|हूँ|हूं|कहिए|बुलाइए|says?|please)\.?$/iu;
 
 /** The name a person says, or null if it does not look like one. Always read back and confirmed before it is kept. */
-const NOT_A_NAME = /(?:^|\s)(?:call|calling|tell|say|speak|that|this|those)(?:\s|$)|పిలు|పిలి|పిలవ|చెప్పు|బులా|बुला|कहो|पुकार|^(?:ఆ|ఈ|वो|यह)\s/iu;
+const NOT_A_NAME = /(?:^|\s)(?:call|calling|tell|say|speak|that|this|those)(?:\s|$)|పిలు|పిలి|పిలవ|చెప్పు|బులా|बुला|कहो|पुकार|^(?:ఆ|ఈ|वो|यह)\s|గుర్తు|ఏంటి|ఏమిటి|ఎవరు|याद|क्या|(?:^|\s)(?:do|did|what|who|remember|know|is|are)(?:\s|$)/iu;
 export function extractName(text: string): string | null {
   let t = text.normalize("NFC").trim().replace(/[.,!?।"“”]/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(NAME_LEAD, "").replace(NAME_TAIL, "").trim();

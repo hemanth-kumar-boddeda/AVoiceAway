@@ -16,13 +16,15 @@ const LANG: [VoiceLanguage, RegExp][] = [
   ["hi-IN", /hindi|హిందీ|हिन्दी|हिंदी/iu],
   ["en-IN", /english|ఇంగ్లీష్|ఇంగ్లీషు|ఇంగ్లిష్|अंग्रेज़ी|अंग्रेजी|angrezi/iu],
 ];
-const SPEAK = /\b(speak|talk|reply|answer|respond|switch|change|use|say|matlad\w*|cheppa\w*|cheppu|bol\w*|baat)\b|మాట్లాడ\w*|చెప్ప\w*|మార్చ\w*|बोल\w*|बात|बदल\w*/iu;
+const SPEAK = /\b(speak|talk|reply|answer|respond|switch|change|use|say|matlad\w*|cheppa\w*|cheppu|bol\w*|baat)\b|మాట్లాడ\w*|చెప్ప\w*|మార్చ\w*|టాక్\w*|టాల్క్\w*|స్పీక్\w*|స్విచ్\w*|చేంజ్\w*|ప్లీజ్|बोल\w*|बात|बदल\w*/iu;
 const MALE = /\b(male|man'?s|men'?s|man|gents?|boy)\b|మగ\s?(వారి\s?)?గొంత\w*|పురుష\w*|आदमी|पुरुष|मर्द/iu;
 const FEMALE = /\b(female|woman'?s|women'?s|woman|lady|ladies|girl)\b|ఆడ\s?(వారి\s?)?గొంత\w*|స్త్రీ\w*|మహిళ\w*|औरत|महिला|लड़की/iu;
 const VOICE_WORD = /\b(voice|awaaz|avaz)\b|గొంత\w*|స్వరం|आवाज़?|आवाज/iu;
 const SLOW = /\b(slow\w*|nemmadi\w*|dheer\w*|dhire|dhime)\b|నెమ్మది\w*|మెల్లగా|धीरे|धीमे|धीमी/iu;
 const FAST = /\b(fast\w*|quick\w*|tez|jaldi|vegam\w*|tondar\w*|jaldhi|speed ga|speedga)\b|వేగంగా|తొందరగా|త్వరగా|ఫాస్ట్\w*|స్పీడ్\s?గా|స్పీడుగా|जल्दी|तेज़|तेज/iu;
 const NORMAL = /normal(ly| speed| pace| ga|ga)?\b|usual (speed|pace)|సాధారణ వేగం|సాధారణంగా మాట్లాడ\w*|మామూలు\w*|యథావిధిగా|नॉर्मल|सामान्य (गति|रफ़्तार)|सामान्य तरह|सामान्य गति|आम तरह|पहले जैसे/iu;
+// A complaint about slowness ("why are you talking slowly") is a request to speed up, never to slow down.
+const WHY_SLOW = /why.*slow|వై.*స్లో\w*|ఎందుకు.*(స్లో\w*|నెమ్మది\w*)|(స్లో\w*|నెమ్మది\w*).*ఎందుకు|इतना धीरे|क्यों.*धीरे/iu;
 const SPEED_WORD = /\b(speak|talk|speed|pace|matlad\w*|cheppa\w*|bol\w*)\b|వేగం|మాట్లాడ\w*|చెప్ప\w*|गति|रफ़्तार|बोल\w*|बात/iu;
 const FIRST_PERSON_STATEMENT = /^(i|we)\s+(speak|talk|know|like|only|can)\b/iu;
 
@@ -48,7 +50,8 @@ export function settingsAsk(transcript: string): SettingsAsk | null {
     const female = FEMALE.test(t);
     if (male !== female) ask.voice = male ? "male" : "female";
   }
-  if (NORMAL.test(t) && SPEED_WORD.test(t)) ask.pace = "normal";
+  if (WHY_SLOW.test(t)) ask.pace = "normal";
+  else if (NORMAL.test(t) && SPEED_WORD.test(t)) ask.pace = "normal";
   else if (SPEED_WORD.test(t) && SLOW.test(t) && !FAST.test(t)) ask.pace = "slow";
   else if (SPEED_WORD.test(t) && FAST.test(t) && !SLOW.test(t)) ask.pace = "fast";
   return ask.language || ask.voice || ask.pace ? ask : null;

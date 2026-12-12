@@ -361,7 +361,7 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
   .fam-side :focus-visible { outline-color: var(--haldi) !important; }
   .fam-you { display: flex; align-items: center; gap: 0.5rem; margin: auto 0 0; font-size: 0.85rem; color: #b5bad8; }
 }
-html[data-theme="dark"] .fam-side { background: var(--surface); }
+@media (min-width: 1180px) { html[data-theme="dark"] .fam-side { background: var(--surface); } }
 
 .fam-panel { background: var(--surface); border-radius: var(--r-panel); padding: 1.25rem; box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--line); }
 @media (min-width: 700px) { .fam-panel { padding: 1.5rem 1.6rem; } }
@@ -558,3 +558,29 @@ html[data-theme="dark"] .fam-side { background: var(--surface); }
 .fam-facts { grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); }
 .fam-facts > div, .fam-facts dd { min-width: 0; overflow-wrap: anywhere; }
 .fam-panel .seg { flex-wrap: wrap; max-width: 100%; }
+
+/* =====================================================================================================================
+   Calm-clinical layer (premium pass). Pale blue sky, white cards with generous radius, original flat illustrations, one spread
+   of rings for an alert. Additive: it only restyles; no structure or behaviour depends on it. Loops stop under reduced motion.
+   ===================================================================================================================== */
+:root {
+  --art-floor: #dce8f7; --art-sky: #cfe3fa; --art-sky2: #eaf3fd; --art-frame: #3e66a8; --art-ink: #25346e;
+  --art-chair: #ee7a62; --art-chair2: #d9644d; --art-cloth: #f2b13a; --art-cloth2: #e49d22; --art-skin: #e3a678; --art-hair: #2c2340;
+  --art-leaf: #4fb286; --art-leaf2: #3a9a72; --art-pot: #c46a4c; --art-cup: #ffffff; --art-ring: #5b8fd6; --art-heart: #e0533b;
+}
+html[data-theme="dark"], html:not([data-elder="day"]) .elder-stage {
+  --art-floor: #1c2556; --art-sky: #26357a; --art-sky2: #3a4a96; --art-frame: #8fa6e8; --art-ink: #0b1030;
+  --art-chair: #d4684f; --art-chair2: #b8553f; --art-cloth: #f2b13a; --art-cloth2: #d9951c; --art-skin: #d49a6c; --art-hair: #0e0b1e;
+  --art-leaf: #3f9c74; --art-leaf2: #2f845f; --art-pot: #a85a40; --art-cup: #f4f3fb; --art-ring: #8fa6e8; --art-heart: #ff7a63;
+}
+.art { display: block; width: min(100%, 17rem); height: auto; margin: 0 auto; }
+.art-rings circle { transform-box: fill-box; transform-origin: center; animation: art-ring 3.2s var(--ease-out) infinite; }
+.art-rings circle:nth-child(2) { animation-delay: .5s; }
+.art-rings circle:nth-child(3) { animation-delay: 1s; }
+@keyframes art-ring { 0% { transform: scale(.82); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.04); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .art-rings circle { animation: none; } }
+.fam-gate .art { margin: .25rem auto .5rem; }
+.fam-empty-art { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
+.fam-empty-art .art { width: min(100%, 13rem); }
+/* Caregiver panels: a little rounder and lifted. The elder home keeps its own scene tint. */
+.fam-panel { border-radius: 26px; box-shadow: var(--shadow-panel); }

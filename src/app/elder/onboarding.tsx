@@ -1,5 +1,6 @@
 "use client";
 
+import { ArtWelcome } from "@/app/ui/art";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ConsentText } from "./consent-text";
@@ -136,6 +137,7 @@ export function Onboarding({ language, lang, name, voice, address, sharing, cons
         <h1 id="onboarding-heading" ref={heading} tabIndex={-1} className="text-3xl outline-none">{w.obTitle}</h1>
         {step > 0 && <p className="text-base font-semibold" style={{ color: "var(--accent-text)" }}>{w.obStep.replace("{n}", String(step))}</p>}
       </div>
+      {step === 0 && <ArtWelcome />}
       <div className="progress" aria-hidden>
         <span style={{ width: `${(step / 5) * 100}%` }} />
       </div>

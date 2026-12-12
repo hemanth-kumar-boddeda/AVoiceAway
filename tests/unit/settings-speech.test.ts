@@ -6,6 +6,15 @@ describe("spoken settings", () => {
   it.each([
     ["please speak in Hindi", { language: "hi-IN" }],
     ["speak in English", { language: "en-IN" }],
+    // Live Telugu speech recognition writes English requests in Telugu script; these were ignored and the model falsely agreed.
+    ["టాక్ ఇన్ ఇంగ్లీష్.", { language: "en-IN" }],
+    ["ఆస్క్డ్ యు టు టాక్ ఇన్ ఇంగ్లీష్.", { language: "en-IN" }],
+    ["స్పీక్ ఇన్ ఇంగ్లీష్", { language: "en-IN" }],
+    ["ఇంగ్లీష్ ప్లీజ్", { language: "en-IN" }],
+    // A complaint about slowness resets the pace; it must never lock the voice slower.
+    ["వై ఆర్ యు టాకింగ్ స్లోలీ?", { pace: "normal" }],
+    ["why are you speaking so slowly", { pace: "normal" }],
+    ["ఓకే, ఫాస్ట్ ఫాస్ట్ గా మాట్లాడు.", { pace: "fast" }],
     ["తెలుగులో మాట్లాడండి", { language: "te-IN" }],
     ["हिंदी में बोलिए", { language: "hi-IN" }],
     ["telugu lo matladandi", { language: "te-IN" }],

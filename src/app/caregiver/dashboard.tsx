@@ -1,5 +1,6 @@
 "use client";
 
+import { ArtFamily } from "@/app/ui/art";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dashboard, MedicationSlot, WellnessItem } from "@/server/care/dashboard";
@@ -174,6 +175,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
 
       {gate === "consent" && (
         <div className="fam-panel fam-gate" data-testid="consent-pending-panel">
+          <ArtFamily />
           <span className="fam-gate-icon"><Icon name="lock" size={26} /></span>
           <p className="fam-gate-text" data-testid="consent-pending">
             <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short">{unnamed ? <><b>Their voice comes first.</b> Their day will appear here once they choose to share it.</> : <><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</>}</span>

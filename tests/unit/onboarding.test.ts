@@ -8,6 +8,9 @@ describe("profile facts from natural speech", () => {
     expect(extractName("मेरा नाम सुनीता है")).toBe("सुनीता");
     expect(extractName("I took my tablet this morning and felt tired")).toBeNull();
     expect(extractName("ఆ సుబ్బారావుని పిలి")).toBeNull();
+    // Live finding: "do you remember my name?" was saved as the elder's name and shown to the caregiver.
+    expect(extractName("గుర్తుందా నీకు")).toBeNull();
+    expect(extractName("do you remember my name")).toBeNull();
     expect(extractName("call that Subbarao")).toBeNull();
     expect(extractName("उस सुनीता को बुलाओ")).toBeNull();
     expect(extractName("call me Rao")).toBe("Rao");
