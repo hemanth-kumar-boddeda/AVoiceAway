@@ -18,11 +18,13 @@ export type VadConfig = {
   maxUtteranceMs: number;
   /** For a short endpoint only: once the speaker has paused this long and carried on, the rest of that utterance gets the longer silence. */
   patient?: { afterPauseMs: number; endSilenceMs: number };
+  /** VOICE_STREAMING only: after this much silence a "tentative" event says the utterance MAY be over (the real end is still endSilenceMs). Unset = never. */
+  tentativeMs?: number;
 };
 
 export const DEFAULT_VAD: VadConfig = { minThreshold: 0.015, noiseMultiple: 3, onsetMs: 120, endSilenceMs: 1600, minVoicedMs: 350, maxUtteranceMs: 25_000 };
 
-export type VadEvent = "speech_start" | "speech_end" | "discard" | null;
+export type VadEvent = "speech_start" | "speech_end" | "discard" | "tentative" | "resume" | null;
 
 export type Vad = {
   /** Feed one measurement: the loudness of the last `dtMs` of audio. */
@@ -47,8 +49,10 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
   let elapsed = 0;
   let endAfter = cfg.endSilenceMs;
   let lastSilence = 0;
+  let tentative = false;
 
   const begin = () => {
+    tentative = false;
     speaking = true;
     endAfter = cfg.endSilenceMs;
     silence = 0;
@@ -74,7 +78,9 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
         return null;
       }
       elapsed += dtMs;
+      let resumed = false;
       if (loud) {
+        if (tentative) ((tentative = false), (resumed = true));
         if (cfg.patient && silence >= cfg.patient.afterPauseMs) endAfter = Math.max(endAfter, cfg.patient.endSilenceMs);
         silence = 0;
         voiced += dtMs;
@@ -86,7 +92,11 @@ export function createVad(partial: Partial<VadConfig> = {}): Vad {
         onset = silence = voiced = elapsed = 0;
         return enough ? "speech_end" : "discard";
       }
-      return null;
+      if (cfg.tentativeMs && !tentative && silence >= cfg.tentativeMs && voiced >= cfg.minVoicedMs) {
+        tentative = true;
+        return "tentative";
+      }
+      return resumed ? "resume" : null;
     },
     forceSpeech(voicedMs = cfg.onsetMs) {
       onset = voicedMs;

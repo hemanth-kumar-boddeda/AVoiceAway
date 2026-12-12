@@ -65,11 +65,14 @@ export type MicHandlers = {
   /** `speechEndAt` is the performance.now() time at which the voice stopped, before the wait that confirmed it. */
   onUtterance(wav: Uint8Array, speechEndAt: number): void;
   onDiscard(): void;
+  /** VOICE_STREAMING: the utterance may be over (short silence). The real end, `onUtterance`, still needs the full silence; `onResume` says the person carried on. */
+  onTentative?(wav: Uint8Array, speechEndAt: number): void;
+  onResume?(): void;
   /** `onsetAt` is the performance.now() time at which the interrupting voice began. */
   onBargeIn(onsetAt: number): void;
   onIdle(): void;
 };
-export type MicOptions = { idleMs?: number; bargeHoldMs?: number; endSilenceMs?: number; fast?: boolean };
+export type MicOptions = { idleMs?: number; bargeHoldMs?: number; endSilenceMs?: number; fast?: boolean; /** VOICE_STREAMING: silence after which onTentative fires. */ tentativeMs?: number };
 
 const METER_GAIN = 3; // AudioLevels.rms is the waveform loudness times this, for the pictures
 export const QUIET_MS = 20_000; // this long with nobody speaking is "quiet"
@@ -93,12 +96,12 @@ export class MicSession {
   private playLevel = 0;
   private closed = false;
 
-  private constructor(ctx: AudioContext, stream: MediaStream, private h: MicHandlers, private opts: Required<MicOptions>) {
+  private constructor(ctx: AudioContext, stream: MediaStream, private h: MicHandlers, private opts: Required<Omit<MicOptions, "tentativeMs">> & { tentativeMs?: number }) {
     this.ctx = ctx;
     this.stream = stream;
     // A short endpoint (fast mode) turns patient for a speaker who pauses mid-sentence.
     const patient = opts.fast && opts.endSilenceMs < DEFAULT_VAD.endSilenceMs ? { afterPauseMs: 500, endSilenceMs: DEFAULT_VAD.endSilenceMs } : undefined;
-    this.vad = createVad({ endSilenceMs: opts.endSilenceMs, patient });
+    this.vad = createVad({ endSilenceMs: opts.endSilenceMs, patient, tentativeMs: opts.tentativeMs });
     this.barge = createBargeDetector(opts.bargeHoldMs);
     const src = ctx.createMediaStreamSource(stream);
     this.mic = new Meter(ctx);
@@ -120,7 +123,7 @@ export class MicSession {
     await ctx.resume().catch(() => undefined);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      return new MicSession(ctx, stream, h, { idleMs: opts.idleMs ?? QUIET_MS, bargeHoldMs: opts.bargeHoldMs ?? DEFAULT_TUNING.bargeHoldMs, endSilenceMs: opts.endSilenceMs ?? DEFAULT_VAD.endSilenceMs, fast: opts.fast ?? false });
+      return new MicSession(ctx, stream, h, { idleMs: opts.idleMs ?? QUIET_MS, bargeHoldMs: opts.bargeHoldMs ?? DEFAULT_TUNING.bargeHoldMs, endSilenceMs: opts.endSilenceMs ?? DEFAULT_VAD.endSilenceMs, fast: opts.fast ?? false, tentativeMs: opts.tentativeMs });
     } catch (e) {
       void ctx.close().catch(() => undefined);
       throw e;
@@ -196,6 +199,10 @@ export class MicSession {
       this.ring = [];
       this.idleFor = 0;
       this.h.onSpeechStart();
+    } else if (ev === "tentative") {
+      this.h.onTentative?.(this.wavOf(this.utter, this.opts.tentativeMs ?? 0), performance.now() - (this.opts.tentativeMs ?? 0));
+    } else if (ev === "resume") {
+      this.h.onResume?.();
     } else if (ev === "speech_end") {
       this.finish();
     } else if (ev === "discard") {
@@ -216,13 +223,9 @@ export class MicSession {
     while (this.ring.length > 1 && (this.ring.length - 1) * chunkMs >= PREROLL_MS) this.ring.shift();
   }
 
-  private finish() {
-    const silence = this.vad.endSilence;
-    const speechEndAt = performance.now() - silence;
-    const chunks = this.utter;
-    this.utter = [];
+  /** The utterance as a WAV with most of the closing `silence` dropped (it is the wait for the end of speech, not part of what was said). */
+  private wavOf(chunks: Float32Array[], silence: number): Uint8Array {
     const chunkMs = chunks.length ? (chunks[0].length / this.ctx.sampleRate) * 1000 : 0;
-    // Drop most of the closing silence: it is the wait for the end of speech, not part of what was said.
     let drop = Math.floor(Math.max(0, silence - KEEP_TAIL_MS) / (chunkMs || 1));
     drop = Math.min(drop, Math.max(0, chunks.length - 1));
     const kept = chunks.slice(0, chunks.length - drop);
@@ -233,7 +236,15 @@ export class MicSession {
       all.set(c, at);
       at += c.length;
     }
-    this.h.onUtterance(encodeWav16kMono(all, this.ctx.sampleRate), speechEndAt);
+    return encodeWav16kMono(all, this.ctx.sampleRate);
+  }
+
+  private finish() {
+    const silence = this.vad.endSilence;
+    const speechEndAt = performance.now() - silence;
+    const chunks = this.utter;
+    this.utter = [];
+    this.h.onUtterance(this.wavOf(chunks, silence), speechEndAt);
   }
 
   close() {

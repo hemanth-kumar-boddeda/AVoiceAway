@@ -57,6 +57,7 @@ services:
       VOICE_END_SILENCE_MS: ${VOICE_END_SILENCE_MS:-}
       VOICE_BARGE_HOLD_MS: ${VOICE_BARGE_HOLD_MS:-}
       # Experiment B (docs/voice-perf-ab.md): empty = built-in defaults (hedge after 2500 ms, at most 5 hedges a minute).
+      VOICE_STREAMING: ${VOICE_STREAMING:-}
       GEMINI_HEDGE_MS: ${GEMINI_HEDGE_MS:-}
       GEMINI_HEDGE_MAX_PER_MIN: ${GEMINI_HEDGE_MAX_PER_MIN:-}
       SARVAM_TTS_TEMPERATURE: ${SARVAM_TTS_TEMPERATURE:-}

@@ -41,6 +41,8 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export interface ChatProvider {
   reply(input: { system: string; messages: ChatMessage[]; signal?: AbortSignal }): Promise<string>;
+  /** Optional (VOICE_STREAMING): the same request, but `onText` receives everything written so far as it arrives; resolves to the whole text. */
+  replyStream?(input: { system: string; messages: ChatMessage[]; signal?: AbortSignal; onText: (soFar: string) => void }): Promise<string>;
 }
 
 export type VoiceProviders = { stt: SttProvider; tts: TtsProvider; chat: ChatProvider };

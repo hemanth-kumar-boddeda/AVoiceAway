@@ -41,3 +41,30 @@ Do not put these variables in `.env`; an empty shell variable would fall back to
 
 ## Not claimed
 Whether B or C helps is unknown until run. Median and p90 need at least 12 turns per run to mean anything; five turns is an anecdote.
+
+---
+# Update 2026-12-12 (workstream A): where the time goes, and what was recovered
+
+## Measured baseline (19 real turns, `audit/timings/acceptance.jsonl`, Roopa on Gemini free tier; medians)
+| Stage | median | p90 | share of 4.1 s to first sound |
+|---|---|---|---|
+| Wait for end of speech (endpoint) | 1629 | 1638 | 40 % |
+| Speech-to-text (batch REST, starts only after the wait) | 518 | 675 | 13 % |
+| Model (Gemini) | 1109 | 3790 | 27 % (the p90 is the slow tail) |
+| Server prep/checks/db | ~130 | ~190 | 3 % |
+| Speech synthesis ready + first sound | 1072 | 1432 | 26 % (includes 246 ms of leading silence in the audio) |
+
+Everything is serial. So: shortening the silence (1600 -> 1200) saves at most 400 ms; the Gemini hedge only trims the p90 tail. Neither can reach 1 s: the endpoint wait alone is 1.6 s. A sub-second target needs the stages to **overlap**.
+
+## The five levers, honestly
+1. **Speculative preparation (recovered, flag-gated, this change).** After 600 ms of silence the browser sends the utterance; the server runs STT + model + every reply check, then waits at a gate. If the 1600 ms end confirms, the already-prepared stored reply returns at once; if the speaker resumes, the preparation is cancelled and nothing was written. This hides STT and the model (about 1.6 s) inside the endpoint wait. Expected best case: first sound about 1.1-1.5 s after speech ends. It cannot reach 1 s while the endpoint wait is 1.6 s; combine with run C's shorter silence for a shot at it.
+2. **Streaming STT.** Sarvam's batch REST is what is used. A streaming (WebSocket) transcription would let STT finish at the end of speech instead of 500 ms later. Not built: it needs Sarvam credits to verify and a browser-to-server audio socket Render may not keep alive; speculation already hides most of the same time.
+3. **Streaming LLM + early first sentence.** The Gemini `replyStream` building block is recovered (unit-tested). It is deliberately **not wired into the turn**: the prototype spoke the first sentence before the reply checks added since (language match, repetition, claims of saving) could run. Wire it only after those checks can run on a partial sentence.
+4. **Streaming TTS.** Already in use (`/text-to-speech/stream`); remaining cost is first-chunk latency plus 246 ms of leading silence in the audio (trimming it is a cheap, unmeasured next step).
+5. **Adaptive endpointing / natural interruption.** The patient mode (a speaker who pauses gets a longer silence) and barge-in already exist; speculation makes a short first threshold safe because a wrong guess costs nothing but one extra call.
+
+## What was NOT recovered from `docs/experimental/streaming-rt-proto.patch`
+`/api/voice/turn-stream` (NDJSON early-sentence audio) and the `onEarlySentence` wiring in `turn.ts`, for the reason in 3. The patch stays in `docs/experimental/` for that later step.
+
+## Run D (new)
+`ab/D-speculative.env` + open the elder page with `?stream=1`. Reject D if, against A on the same recordings: more duplicate actions, any transcription truncation, any timeout increase, or the extra STT+model calls from resumed utterances exceed 1 in 3 turns (cost and the 15 requests a minute Gemini limit; the server already skips speculation when fewer than 6 requests a minute remain). Cost: one extra Sarvam STT call per speculative prepare, roughly doubling STT spend on resumed utterances. Estimate for 12 turns x 4 runs is the INR 15-20 already quoted; **nothing is run until the owner approves after checking the Sarvam balance.**

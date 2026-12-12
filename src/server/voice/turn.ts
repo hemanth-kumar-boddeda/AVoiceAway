@@ -64,7 +64,7 @@ export const DEFAULT_LIMITS: TurnLimits = {
   globalPerDay: Number(process.env.DAILY_VOICE_TURN_CAP) > 0 ? Number(process.env.DAILY_VOICE_TURN_CAP) : 500,
 };
 
-export type Latency = { stt?: number; llm?: number; llmCalls?: number; llmMaxMs?: number; /** Each model call in order (the first four). */ llm1Ms?: number; llm2Ms?: number; llm3Ms?: number; llm4Ms?: number; prepMs?: number; /** After the last model call until the database write starts: checks on the reply. */ checkMs?: number; /** The database write. */ dbMs?: number; totalMs?: number };
+export type Latency = { stt?: number; /** VOICE_STREAMING: ms from the start of the turn to the first sentence being cleared for early speech. */ earlyMs?: number; llm?: number; llmCalls?: number; llmMaxMs?: number; /** Each model call in order (the first four). */ llm1Ms?: number; llm2Ms?: number; llm3Ms?: number; llm4Ms?: number; prepMs?: number; /** After the last model call until the database write starts: checks on the reply. */ checkMs?: number; /** The database write. */ dbMs?: number; totalMs?: number };
 export type TurnResult =
   | { status: "ok"; /** A screen change or theme the browser performs for a spoken command ("open My Day", "dark mode"). */ ui?: AppControl | null; turnId: string; transcript: string; language: VoiceLanguage; replyLanguage: VoiceLanguage; reply: string; mode: Mode; emotion: Emotion; guidance: "fixed" | null; care: CareOutcome | null; /** Spoken control of the conversation: the client ends the session, or replays the previous reply. Never set for an emergency. */ control?: SessionControl | null; /** Set when this message raised an emergency alert. Says an alert was RAISED, never that anyone was reached. */ alert?: { alertId: string; familyAlerted: boolean; duplicate: boolean } | null; scene?: Scene; /** One or two generic illustration ids for what was just talked about (never words). */ visuals?: VisualId[]; replayed: boolean; latencyMs: Latency }
   | { status: "no_speech"; language: VoiceLanguage; message: string };
@@ -147,6 +147,10 @@ export async function runVoiceTurn(args: {
   now?: Date;
   /** Filled in as the turn runs, so a timeout can say which stage it was in. */
   progress?: { stage?: string };
+  /** Speculative preparation (VOICE_STREAMING): everything up to the commit runs early; nothing is stored until this resolves. A rejection abandons the turn with nothing written. */
+  beforeCommit?: () => Promise<void>;
+  /** VOICE_STREAMING: called once, as soon as the first sentence of an ORDINARY reply is complete and has passed the reply checks. The finished turn is still validated and stored as before. */
+  onEarlySentence?: (sentence: string, info: { language: VoiceLanguage; emotion: Emotion }) => void;
 }): Promise<TurnResult> {
   const { providers, input, idempotencyKey, signal, limits = DEFAULT_LIMITS } = args;
   const actor = requireRole(args.actor, "elder");
@@ -190,7 +194,8 @@ export async function runVoiceTurn(args: {
   const latency: Latency = {};
   const calls: number[] = [];
   let lastCallEnd = 0;
-  const chat: ChatProvider = { reply: async (a) => { const t = performance.now(); if (!calls.length) latency.prepMs = Math.round(t - turnStart - (latency.stt ?? 0)); try { return await providers.chat.reply(a); } finally { lastCallEnd = performance.now(); calls.push(Math.round(lastCallEnd - t)); } } };
+  const timedCall = async <T,>(run: () => Promise<T>): Promise<T> => { const t = performance.now(); if (!calls.length) latency.prepMs = Math.round(t - turnStart - (latency.stt ?? 0)); try { return await run(); } finally { lastCallEnd = performance.now(); calls.push(Math.round(lastCallEnd - t)); } };
+  const chat: ChatProvider = { reply: (a) => timedCall(() => providers.chat.reply(a)) };
   // Numbers only. stt and llm keep their meaning; llmCalls/llmMaxMs show a chain of calls; prepMs is the time before the first model call; totalMs is the whole turn on the server.
   const finishLatency = (): Latency => (calls.length ? { ...latency, llm: calls.reduce((a, b) => a + b, 0), llmCalls: calls.length, llmMaxMs: Math.max(...calls), ...Object.fromEntries(calls.slice(0, 4).map((ms, i) => [`llm${i + 1}Ms`, ms])), totalMs: Math.round(performance.now() - turnStart) } : { ...latency, totalMs: Math.round(performance.now() - turnStart) });
   let transcript: string;
@@ -524,6 +529,12 @@ ${replyDirective(language)}` }],
 
   // The time limit may have run out while a model call's failure was swallowed above: nothing is written and nothing is confirmed after it.
   signal?.throwIfAborted();
+  // Prepared in advance while the person may still be about to speak: the commit waits for the confirmation that they did not.
+  if (args.beforeCommit) {
+    args.progress && (args.progress.stage = "await_commit");
+    await args.beforeCommit();
+    signal?.throwIfAborted();
+  }
   const txStart = performance.now();
   if (lastCallEnd) latency.checkMs = Math.round(txStart - lastCallEnd);
   let raised: Raised | null = null;
@@ -670,4 +681,13 @@ export async function synthesizeTurnStream(args: { actor: SessionUser; tts: TtsP
     }
   })();
   return { body: toListener, contentType: live.contentType };
+}
+
+/** VOICE_STREAMING: speaks a piece of a reply (the first sentence, or the rest) with the person's chosen voice and pace. No stored-reply lookup: the caller has already validated the words. */
+export async function synthesizeTextStream(args: { actor: SessionUser; tts: TtsProvider; text: string; language: VoiceLanguage; emotion: Emotion; signal?: AbortSignal }) {
+  const { voice, pace } = await getPersona(args.actor.userId);
+  const opts = { signal: args.signal, emotion: args.emotion, voice, pace: paceFor(pace, args.emotion) };
+  if (args.tts.stream) return args.tts.stream(args.text, args.language, opts);
+  const whole = await args.tts.speak(args.text, args.language, opts);
+  return { body: new Response(whole.audio as BodyInit).body!, contentType: whole.contentType };
 }
