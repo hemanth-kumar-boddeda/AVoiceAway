@@ -17,6 +17,8 @@ async function pairHousehold(browser: import("@playwright/test").Browser) {
   const elderCtx = await browser.newContext();
   expect((await elderCtx.request.post(`${BASE_URL}/api/pair`, { headers: origin, data: { code } })).status()).toBe(200);
   expect((await elderCtx.request.post(`${BASE_URL}/api/consents`, { headers: origin, data: { granted: true } })).status()).toBe(200);
+  // A first-run elder now sees the language picker; these tests are about alerts, so the language is chosen and setup finished.
+  expect((await elderCtx.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { language: "en-IN", onboarded: true } })).status()).toBe(200);
   return { caregiverCtx, elderCtx };
 }
 

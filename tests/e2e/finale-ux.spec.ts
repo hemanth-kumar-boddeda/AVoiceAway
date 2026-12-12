@@ -44,7 +44,11 @@ test("the elder's screens tell screen readers their real language; the caregiver
   const elder = await el.newPage();
   await elder.goto(`${BASE_URL}/elder`);
   await expect(elder.locator("html")).toHaveAttribute("lang", "en-IN");
+  // Language now lives in Settings (the elder's top bar no longer carries it).
+  await elder.goto(`${BASE_URL}/elder/settings`);
   await elder.getByTestId("lang-te-IN").click();
+  await expect(elder.locator("html")).toHaveAttribute("lang", "te-IN");
+  await elder.goto(`${BASE_URL}/elder`);
   await expect(elder.locator("html")).toHaveAttribute("lang", "te-IN");
   await expect(elder.getByRole("heading", { level: 1 })).toContainText("నమస్కారం");
   expect((await el.request.post(`${BASE_URL}/api/elder/setup`, { headers: origin, data: { language: "hi-IN" } })).status()).toBe(200);

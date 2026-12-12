@@ -9,12 +9,12 @@ import { proactiveEnabled } from "@/server/proactive/scheduler";
 import { AlertsPanel } from "./alerts-panel";
 import { EmergencyBar } from "./emergency-bar";
 import { Onboarding } from "./onboarding";
-import { LangSwitch } from "./lang-switch";
 import { greeting, words } from "./i18n";
 import { VoicePanel } from "./voice-panel";
 import { VoiceStrip } from "./voice-session";
 import { ElderNav } from "./elder-nav";
 import { SceneShell } from "./scene-art";
+import { LanguagePicker } from "./language-picker";
 import { initialScene } from "@/lib/scene";
 import { DocLang } from "./doc-lang";
 import { getMyDay } from "@/server/care/my-day";
@@ -45,20 +45,27 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
   const next = day.slots.find((s) => s.state === "not_told_yet");
   const scene = initialScene({ onboarded: setup.onboarded, step: null });
   const w = words(lang);
+  // First run: nothing is said, and no language assumed, until the elder has picked one.
+  const pickLanguage = !setup.onboarded && !setup.languageChosen && !form && !stage;
 
   return (
     <div className="elder-stage" lang={lang}>
       <DocLang lang={lang} />
       <SceneShell initial={scene} lang={lang} stage={stage}>
         <div className="app-top">
-          <LangSwitch lang={lang} label={w.langLabel} stage={stage} />
-          <Link href="/elder/more" className="menu-btn" data-testid="menu-link">
-            <Icon name="menu" size={22} />
-            <span>{w.menu}</span>
-          </Link>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <span className="app-brand" aria-hidden="true"><img src="/icons/icon-192.png" alt="" width={32} height={32} />AVoiceAway</span>
+          {!pickLanguage && (
+            <Link href="/elder/more" className="menu-btn" data-testid="menu-link">
+              <Icon name="menu" size={22} />
+              <span>{w.menu}</span>
+            </Link>
+          )}
         </div>
 
-        {form ? (
+        {pickLanguage ? (
+          <LanguagePicker />
+        ) : form ? (
           <div className="sub-body">
             <VoiceStrip />
             <Onboarding language={setup.language} lang={lang} name={setup.name ?? (user.displayName === UNSET_ELDER_NAME ? "" : user.displayName)} voice={persona.voice} address={persona.address} sharing={overview.consentActive} consentText={CARE_SHARING_CONSENT.text} consentVersion={CARE_SHARING_CONSENT.textVersion} />

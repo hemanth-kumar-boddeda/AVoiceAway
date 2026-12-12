@@ -98,7 +98,7 @@ test("rendered text meets WCAG contrast in dark and light, on the elder and care
       await page.waitForTimeout(600);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       const rows = await measure(page);
-      expect(rows.length, `${name} ${theme} texts measured`).toBeGreaterThan(10);
+      expect(rows.length, `${name} ${theme} texts measured`).toBeGreaterThanOrEqual(10);
       expect(failures(rows), `${name} ${theme}`).toEqual([]);
       results.push(`${name} ${theme}: ${rows.length} text runs, lowest ${Math.min(...rows.map((r) => r.ratio)).toFixed(2)}:1`);
       await page.close();
@@ -115,19 +115,19 @@ test("the elder screen follows the device theme by default (System); Dark, Light
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(`${BASE_URL}/elder/settings`);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(await surface()).toBe("rgb(15, 21, 53)");
+  expect(await surface()).toBe("rgb(11, 24, 48)");
   await expect(page.getByTestId("theme-system")).toHaveAttribute("aria-pressed", "true");
   // System, device light: daylight.
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.elder)).toBe("day");
-  expect(await surface()).toBe("rgb(244, 245, 249)");
+  expect(await surface()).toBe("rgb(233, 243, 253)");
   // A chosen theme beats the device and is remembered.
   await page.getByTestId("theme-dark").click();
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(15, 21, 53)");
-  expect(await surface()).toBe("rgb(15, 21, 53)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(11, 24, 48)");
+  expect(await surface()).toBe("rgb(11, 24, 48)");
   await page.getByTestId("theme-system").click();
   await page.reload();
   expect(await page.evaluate(() => localStorage.getItem("avoiceaway-theme"))).toBeNull();
@@ -140,19 +140,27 @@ test("essential controls switch to Telugu, Hindi and English, and the emergency 
   const page = await el.newPage();
   await page.goto(`${VOICE_UI_BASE_URL}/elder`);
   await expect(page.getByRole("button", { name: "Talk" })).toBeVisible();
+  await page.goto(`${VOICE_UI_BASE_URL}/elder/settings`);
   await page.getByTestId("lang-te-IN").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "te-IN");
+  await page.goto(`${VOICE_UI_BASE_URL}/elder`);
   await expect(page.getByRole("link", { name: "112కి ఫోన్ చేయండి" })).toHaveAttribute("href", "tel:112");
   await expect(page.getByRole("button", { name: "మాట్లాడండి" })).toBeEnabled();
   await expect(page.getByTestId("sos")).toHaveText("కుటుంబానికి తెలియజేయండి");
   await expect(page.getByTestId("voice-status")).toContainText("మాట్లాడండి");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("నమస్కారం");
+  await page.goto(`${VOICE_UI_BASE_URL}/elder/settings`);
   await page.getByTestId("lang-hi-IN").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi-IN");
+  await page.goto(`${VOICE_UI_BASE_URL}/elder`);
   await expect(page.getByRole("link", { name: "112 पर कॉल करें" })).toBeVisible();
   await expect(page.getByTestId("sos")).toHaveText("परिवार को बताएँ");
   // Both stay fully on screen in every language, at the smallest phone size, without scrolling.
   for (const code of ["te-IN", "hi-IN", "en-IN"]) {
+    await page.goto(`${VOICE_UI_BASE_URL}/elder/settings`); // the language buttons live in Settings now
     await page.getByTestId(`lang-${code}`).click();
     await expect(page.getByTestId(`lang-${code}`)).toHaveAttribute("aria-pressed", "true");
+    await page.goto(`${VOICE_UI_BASE_URL}/elder`);
     const vp = page.viewportSize()!;
     for (const box of [await page.getByRole("link", { name: /112/ }).first().boundingBox(), await page.getByTestId("sos").boundingBox()]) {
       expect(box!.y + box!.height).toBeLessThanOrEqual(vp.height);

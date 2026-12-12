@@ -68,7 +68,7 @@ export async function redeemInvite(input: { code: string; deviceLabel: string; d
       if (!displayName) throw new AppError(400, "display_name_required", "Please enter your name.");
       const [created] = await tx
         .insert(schema.users)
-        .values({ householdId: invite.householdId, role: "caregiver", displayName })
+        .values({ householdId: invite.householdId, role: "caregiver", displayName, preferredLanguage: "en-IN" })
         .returning({ id: schema.users.id });
       userId = created.id;
     }

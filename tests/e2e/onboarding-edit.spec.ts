@@ -21,6 +21,7 @@ async function freshHousehold(browser: Browser) {
   await elder.getByRole("textbox").first().fill(code);
   await elder.locator("form button").last().click();
   await expect(elder).toHaveURL(/\/elder$/);
+  await elder.getByTestId("pick-en-IN").click(); // first run: the language picker comes before setup
   return { caregiver: await cg.newPage(), elder, el };
 }
 

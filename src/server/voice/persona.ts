@@ -38,9 +38,10 @@ export async function setPersona(userId: string, change: Partial<Persona>): Prom
 export const SETUP_LANGUAGES = ["te-IN", "hi-IN", "en-IN"] as const;
 export type SetupLanguage = (typeof SETUP_LANGUAGES)[number];
 
-export async function getSetup(userId: string): Promise<{ language: SetupLanguage; onboarded: boolean; name: string | null }> {
-  const [u] = await getDb().select({ language: schema.users.preferredLanguage, at: schema.users.onboardedAt, name: schema.users.preferredName }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
-  return { language: pick(SETUP_LANGUAGES, u?.language, "te-IN"), onboarded: Boolean(u?.at), name: u?.name ?? null };
+export async function getSetup(userId: string): Promise<{ language: SetupLanguage; onboarded: boolean; name: string | null; languageChosen: boolean }> {
+  const [u] = await getDb().select({ language: schema.users.preferredLanguage, at: schema.users.onboardedAt, name: schema.users.preferredName, ui: schema.users.uiLanguage }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  // languageChosen: the elder has picked a language (screen or voice). Until then nothing is spoken in a guessed language.
+  return { language: pick(SETUP_LANGUAGES, u?.language, "te-IN"), onboarded: Boolean(u?.at), name: u?.name ?? null, languageChosen: Boolean(u?.ui) };
 }
 
 export async function setSetup(userId: string, change: { language?: SetupLanguage; name?: string; onboarded?: true }) {

@@ -1,33 +1,33 @@
 @import "tailwindcss";
 
-/* AVoiceAway design system: "Neel & Haldi". Indigo ink (neel, the dye of Indian block-print cotton), turmeric gold (haldi) for the one
+/* AVoiceAway design system, calm-clinical sky blue (2026-12-12 restyle from the ZEMEDY reference; sindoor red stays for emergencies). Earlier "Neel & Haldi" notes below: indigo ink (neel, the dye of Indian block-print cotton), turmeric gold (haldi) for the one
    action that matters, sindoor red only for emergencies. Daylight is the family default; night indigo is the elder's voice surface and the
    family's optional dark mode. The component layer lives in design-system.css; this file holds the tokens and older screens.
    tests/unit/theme-contrast.test.ts measures every text/background pair below against WCAG 2.2 (4.5:1 text). */
 :root {
   color-scheme: light;
-  --paper: #f4f5f9;
+  --paper: #e9f3fd;
   --surface: #ffffff;
   --surface-2: #ffffff;
-  --ink: #141b3f;
-  --ink-soft: #565d7c;
-  --line: #e1e3ec;
-  --accent: #2b3990;
+  --ink: #16263d;
+  --ink-soft: #526580;
+  --line: #d3e3f5;
+  --accent: #1a73d4;
   --on-accent: #ffffff;
-  --accent-hover: #3a4aa8;
-  --accent-soft: #e9ebf7;
-  --accent-text: #2b3990;
-  --lav: #c9cef0;
-  --lav-2: #6e78b8;
+  --accent-hover: #135db0;
+  --accent-soft: #dcecfb;
+  --accent-text: #135db0;
+  --lav: #bcd8f6;
+  --lav-2: #5b8fd6;
   --apricot: #f2b13a;
-  --haldi: #f2b13a;
-  --on-haldi: #1a1203;
+  --haldi: #1a73d4;
+  --on-haldi: #ffffff;
   --danger: #b8361f;
   --alert: #9a4a00;
   --on-strong: #ffffff;
-  --bar: #f4f5f9;
-  --chip-bg: #e9ebf7;
-  --chip-ink: #2b3990;
+  --bar: #e9f3fd;
+  --chip-bg: #dcecfb;
+  --chip-ink: #135db0;
   --ok-bg: #e3f2e9;
   --ok-ink: #1f5c3f;
   --warn-bg: #fdebd2;
@@ -35,11 +35,11 @@
   --bad-bg: #fbe7e3;
   --bad-ink: #9c1f14;
   --live-bg: #fff4f2;
-  --note-bg: #e9ebf7;
-  --note-ink: #141b3f;
-  --summary-from: #2b3990;
-  --summary-to: #2b3990;
-  --glow: rgb(43 57 144 / 0.12);
+  --note-bg: #dcecfb;
+  --note-ink: #16263d;
+  --summary-from: #1a73d4;
+  --summary-to: #1a73d4;
+  --glow: rgb(26 115 212 / 0.14);
   /* Caregiver card tints: a colour to fade from, and the card edge. Dark mode below swaps all of them so text on a card always has contrast. */
   --tint-alert: #f6bfb8;
   --tint-ok: #cfeadb;
@@ -55,24 +55,24 @@
 html:not([data-elder="day"]) .elder-stage,
 html[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0f1535;
-  --surface: #1a2250;
-  --surface-2: #222c5e;
-  --ink: #f4f3fb;
-  --ink-soft: #b5bad8;
-  --line: #313c78;
-  --accent: #f2b13a;
-  --on-accent: #1a1203;
-  --accent-hover: #f7c25e;
-  --accent-soft: #222c5e;
-  --accent-text: #ffd7a0;
-  --lav: #3a4aa8;
-  --lav-2: #8f98d8;
+  --paper: #0b1830;
+  --surface: #132642;
+  --surface-2: #1a3354;
+  --ink: #eaf3ff;
+  --ink-soft: #a8bcd6;
+  --line: #26425f;
+  --accent: #5eb0ff;
+  --on-accent: #03213f;
+  --accent-hover: #8cc8ff;
+  --accent-soft: #1a3354;
+  --accent-text: #a8d4ff;
+  --lav: #2b5a9a;
+  --lav-2: #8fbfff;
   --danger: #c63e27;
   --alert: #9a4a00;
-  --bar: #0f1535;
-  --chip-bg: #2a3570;
-  --chip-ink: #e3e6ff;
+  --bar: #0b1830;
+  --chip-bg: #1f3d63;
+  --chip-ink: #dcecff;
   --ok-bg: #12352b;
   --ok-ink: #8fe3b8;
   --warn-bg: #3a2610;
@@ -82,16 +82,18 @@ html[data-theme="dark"] {
   --live-bg: #2a1214;
   --note-bg: #2e2716;
   --note-ink: #ffdca0;
-  --summary-from: #222c5e;
-  --summary-to: #222c5e;
-  --glow: rgb(242 177 58 / 0.12);
+  --summary-from: #1a3354;
+  --summary-to: #1a3354;
+  --glow: rgb(94 176 255 / 0.14);
   --tint-alert: #5a1f22;
   --tint-ok: #12402f;
   --tint-warn: #4a3412;
-  --tint-end: #1a2250;
+  --tint-end: #132642;
   --tint-ok-edge: #2f7a58;
   --tint-warn-edge: #7a5a1a;
   --tint-kicker: #ffd7a0;
+  --haldi: #5eb0ff;
+  --on-haldi: #03213f;
 }
 /* The few Tailwind palette classes still used in markup are remapped for dark, so nothing can be dark-on-dark. */
 html[data-theme="dark"] {

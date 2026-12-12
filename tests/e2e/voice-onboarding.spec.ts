@@ -67,6 +67,7 @@ test("the form fallback is still there for a family member who prefers it", asyn
   const { code } = await (await caregiver.request.post(`${VOICE_UI_BASE_URL}/api/invites`, { headers: origin, data: { role: "elder" } })).json();
   await page.request.post(`${VOICE_UI_BASE_URL}/api/pair`, { headers: origin, data: { code } });
   await page.goto("/elder");
+  await page.getByTestId("pick-en-IN").click(); // first run: the language picker comes before setup
   await page.getByTestId("setup-form-link").click();
   await expect(page).toHaveURL(/form=1/);
   await expect(page.getByTestId("onboarding")).toBeVisible();

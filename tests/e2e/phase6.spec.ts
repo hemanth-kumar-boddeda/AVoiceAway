@@ -124,7 +124,7 @@ test("onboarding is optional, saves each choice, asks for the microphone, and ca
   await page.getByTestId("ob-done").click();
   await expect(page.getByTestId("onboarding")).toHaveCount(0);
 
-  expect(await (await elderCtx.request.get(`${BASE_URL}/api/elder/setup`)).json()).toEqual({ language: "hi-IN", onboarded: true, name: null });
+  expect(await (await elderCtx.request.get(`${BASE_URL}/api/elder/setup`)).json()).toEqual({ language: "hi-IN", onboarded: true, name: null, languageChosen: true });
   await page.goto(`${BASE_URL}/elder/voice`);
   await expect(page.getByTestId("voice-male")).toBeChecked();
   await expect(page.getByTestId("address-amma")).toBeChecked();

@@ -23,7 +23,7 @@
 }
 html:not([data-elder="day"]) .elder-stage,
 html[data-theme="dark"] {
-  --focus: #f2b13a;
+  --focus: #8cc8ff;
   --shadow-panel: 0 18px 40px -24px rgb(0 0 0 / 0.6);
 }
 :focus-visible {
@@ -56,18 +56,18 @@ h1, h2, h3, .serif { letter-spacing: -0.01em; }
 /* =====================================================================================================================
    ELDER: the night-indigo voice surface
    ===================================================================================================================== */
-html:not([data-elder="day"]):has(.elder-stage) { background: #0f1535; }
+html:not([data-elder="day"]):has(.elder-stage) { background: #0b1830; }
 .elder-stage { background: var(--paper); color: var(--ink); }
 @media (min-width: 700px) {
-  .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #1f2a66 0%, #0b102b 70%); }
-  html[data-elder="day"] .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #ffffff 0%, #e4e7f3 70%); }
+  .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #17335a 0%, #06101f 70%); }
+  html[data-elder="day"] .elder-stage { background: radial-gradient(90% 70% at 50% 30%, #ffffff 0%, #d3e6fa 70%); }
   .elder-stage .app,
   .elder-stage .app-fixed {
     box-shadow: 0 50px 100px -40px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08), 0 0 0 10px #0a0e24;
   }
   html[data-elder="day"] .elder-stage .app,
   html[data-elder="day"] .elder-stage .app-fixed {
-    box-shadow: 0 50px 100px -40px rgb(20 27 63 / 0.35), 0 0 0 1px rgb(20 27 63 / 0.08), 0 0 0 10px #141b3f;
+    box-shadow: 0 50px 100px -40px rgb(22 38 61 / 0.35), 0 0 0 1px rgb(22 38 61 / 0.08), 0 0 0 10px #16263d;
   }
 }
 
@@ -225,10 +225,10 @@ html:not([data-elder="day"]):has(.elder-stage) { background: #0f1535; }
   font-size: 1.55rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  box-shadow: 0 18px 40px -18px rgb(242 177 58 / 0.65), inset 0 -2px 0 rgb(0 0 0 / 0.08);
+  box-shadow: 0 18px 40px -18px rgb(26 115 212 / 0.5), inset 0 -2px 0 rgb(0 0 0 / 0.08);
   transition: background-color var(--t-base) var(--ease-out), color var(--t-base), transform var(--t-fast) var(--ease-out), box-shadow var(--t-base);
 }
-.elder-stage .talk:hover:not(:disabled) { background: #f7c25e; }
+.elder-stage .talk:hover:not(:disabled) { background: #135db0; }
 .elder-stage .talk:active:not(:disabled) { transform: scale(0.985); }
 .talk-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 999px; background: rgb(26 18 3 / 0.1); }
 .elder-stage .talk[data-busy="true"] {
@@ -304,7 +304,7 @@ html:not([data-elder="day"]):has(.elder-stage) { background: #0f1535; }
 html[data-elder="day"] .elder-stage .app[data-scene] {
   background:
     radial-gradient(90% 46% at 50% 40%, color-mix(in srgb, var(--scene) 22%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 60% at 50% 38%, #e3e6fa 0%, transparent 62%),
+    radial-gradient(120% 60% at 50% 38%, #cfe3f8 0%, transparent 62%),
     var(--paper);
 }
 @property --scene { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -325,7 +325,7 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
 /* =====================================================================================================================
    FAMILY: daylight caregiver dashboard. Identity on the left, the day in the middle, one panel style with hierarchy by size.
    ===================================================================================================================== */
-.demo-strip { background: #141b3f !important; color: #e9ebf7 !important; font-size: 0.78rem; letter-spacing: 0; }
+.demo-strip { background: #16263d !important; color: #e9f3fd !important; font-size: 0.78rem; letter-spacing: 0; }
 .fam { --gap: 1.25rem; max-width: 1380px; margin: 0 auto; padding: 1rem 1rem 3rem; display: flex; flex-direction: column; gap: var(--gap); }
 .fam-main { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .fam-side { display: flex; flex-direction: column; gap: 1rem; }
@@ -353,13 +353,13 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
   .fam-house { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
   .fam-avatar { width: 4rem; height: 4rem; font-size: 1.8rem; background: var(--haldi); color: var(--on-haldi); }
   .fam-elder { font-size: 1.75rem; color: #fff; }
-  .fam-meta { color: #b5bad8; }
+  .fam-meta { color: #dcecfb; }
   .fam-nav { flex-direction: column; margin: 0; padding: 0; overflow: visible; gap: 0.2rem; }
-  .fam-nav a { background: transparent; box-shadow: none; color: #e3e6ff; border-radius: 12px; min-height: 2.9rem; }
+  .fam-nav a { background: transparent; box-shadow: none; color: #ffffff; border-radius: 12px; min-height: 2.9rem; }
   .fam-nav a:hover { background: rgb(255 255 255 / 0.08); }
   .fam-nav a .icon { color: var(--haldi); }
   .fam-side :focus-visible { outline-color: var(--haldi) !important; }
-  .fam-you { display: flex; align-items: center; gap: 0.5rem; margin: auto 0 0; font-size: 0.85rem; color: #b5bad8; }
+  .fam-you { display: flex; align-items: center; gap: 0.5rem; margin: auto 0 0; font-size: 0.85rem; color: #dcecfb; }
 }
 @media (min-width: 1180px) { html[data-theme="dark"] .fam-side { background: var(--surface); } }
 
@@ -478,7 +478,7 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
 .fam-list li > .icon { color: var(--ink-soft); }
 .fam-settings { display: flex; flex-direction: column; }
 .fam-settings[hidden] { display: none; }
-.fam .vc-card { border-radius: var(--r-panel); background: linear-gradient(170deg, #fdebd2 0%, var(--surface) 62%); border-color: #f0d3a6; }
+.fam .vc-card { border-radius: var(--r-panel); background: linear-gradient(170deg, #dcecfb 0%, var(--surface) 62%); border-color: #bcd8f6; }
 .fam .vc-kicker { color: var(--warn-ink); }
 
 .fam .complete-details { background: var(--surface); border-radius: var(--r-panel); border: 0; box-shadow: var(--shadow-panel), inset 0 0 0 1px var(--line); }
@@ -564,12 +564,12 @@ html[data-elder="day"] .elder-stage .orb-stage::before { background: radial-grad
    of rings for an alert. Additive: it only restyles; no structure or behaviour depends on it. Loops stop under reduced motion.
    ===================================================================================================================== */
 :root {
-  --art-floor: #dce8f7; --art-sky: #cfe3fa; --art-sky2: #eaf3fd; --art-frame: #3e66a8; --art-ink: #25346e;
+  --art-floor: #dce8f7; --art-sky: #cfe3fa; --art-sky2: #eaf3fd; --art-frame: #2a62b0; --art-ink: #16263d;
   --art-chair: #ee7a62; --art-chair2: #d9644d; --art-cloth: #f2b13a; --art-cloth2: #e49d22; --art-skin: #e3a678; --art-hair: #2c2340;
   --art-leaf: #4fb286; --art-leaf2: #3a9a72; --art-pot: #c46a4c; --art-cup: #ffffff; --art-ring: #5b8fd6; --art-heart: #e0533b;
 }
 html[data-theme="dark"], html:not([data-elder="day"]) .elder-stage {
-  --art-floor: #1c2556; --art-sky: #26357a; --art-sky2: #3a4a96; --art-frame: #8fa6e8; --art-ink: #0b1030;
+  --art-floor: #13294a; --art-sky: #1d4478; --art-sky2: #2f5f9c; --art-frame: #8fc3ff; --art-ink: #07152b;
   --art-chair: #d4684f; --art-chair2: #b8553f; --art-cloth: #f2b13a; --art-cloth2: #d9951c; --art-skin: #d49a6c; --art-hair: #0e0b1e;
   --art-leaf: #3f9c74; --art-leaf2: #2f845f; --art-pot: #a85a40; --art-cup: #f4f3fb; --art-ring: #8fa6e8; --art-heart: #ff7a63;
 }
@@ -584,3 +584,32 @@ html[data-theme="dark"], html:not([data-elder="day"]) .elder-stage {
 .fam-empty-art .art { width: min(100%, 13rem); }
 /* Caregiver panels: a little rounder and lifted. The elder home keeps its own scene tint. */
 .fam-panel { border-radius: 26px; box-shadow: var(--shadow-panel); }
+
+/* Family header as an app card: blue hero on phones, the same card as the sidebar on desktop. */
+.fam-side { background: linear-gradient(165deg, #1566c0, #0f4c91); color: #fff; border-radius: 28px; padding: 1.1rem 1.1rem 1rem; box-shadow: 0 18px 36px -22px rgb(15 76 145 / 0.7); }
+html[data-theme="dark"] .fam-side { background: linear-gradient(165deg, #1a3354, #132642); }
+.fam-side .fam-brand, .fam-side .fam-elder { color: #fff; }
+.fam-side .fam-meta, .fam-side .fam-you { color: #dcecfb; }
+.fam-side .fam-avatar { background: #fff; color: #135db0; }
+.fam-side .fam-nav a { background: rgb(255 255 255 / 0.14); box-shadow: none; color: #fff; }
+.fam-side .fam-nav a:hover { background: rgb(255 255 255 / 0.24); }
+.fam-side .fam-nav a .icon { color: #fff; }
+.fam-side :focus-visible { outline-color: #fff !important; }
+
+/* App chrome (ZEMEDY direction): a slim top bar with the wordmark and one menu button, white rounded cards, and a language picker as the first screen. */
+.elder-stage .app-top { justify-content: space-between; gap: 0.75rem; }
+.app-brand { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.01em; color: var(--accent-text); }
+.app-brand img { border-radius: 9px; }
+.menu-btn { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 6px 16px -12px rgb(22 38 61 / 0.4); border-radius: 999px; color: var(--ink); }
+.lang-pick { display: flex; flex-direction: column; align-items: stretch; gap: 1.25rem; padding: 0.5rem 1.1rem 1.5rem; flex: 1; justify-content: center; }
+.lang-pick .art { width: min(100%, 15rem); }
+.lang-pick-title { margin: 0; text-align: center; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.lang-pick-title small { display: block; margin-top: 0.4rem; font-size: 1.05rem; font-weight: 600; color: var(--ink-soft); letter-spacing: 0; }
+.lang-pick-list { display: flex; flex-direction: column; gap: 0.85rem; }
+.lang-card { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; padding: 0 1.4rem; border-radius: 24px; background: var(--surface); color: var(--ink); border: 0; box-shadow: inset 0 0 0 1px var(--line), var(--shadow-panel); font-size: 1.6rem; font-weight: 700; cursor: pointer; transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast); touch-action: manipulation; }
+.lang-card:hover:not(:disabled) { background: var(--accent-soft); }
+.lang-card:active:not(:disabled) { transform: scale(0.985); }
+.lang-card:disabled { opacity: 0.7; }
+.lang-card-go { color: var(--accent-text); font-size: 2rem; line-height: 1; }
+.lang-pick-err { margin: 0; text-align: center; color: var(--bad-ink); background: var(--bad-bg); border-radius: 14px; padding: 0.7rem 0.9rem; }
+.glance { border-radius: 22px; }

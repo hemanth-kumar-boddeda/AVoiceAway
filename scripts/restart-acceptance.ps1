@@ -1,9 +1,9 @@
 # Restart ONLY the acceptance server on port 3400 (run after the provider keys are in .env). Rows in the timing log hold numbers only.
-# Usage (repo root): powershell -ExecutionPolicy Bypass -File scripts\restart-acceptance.ps1 [-Stable]
+# Usage (repo root): powershell -ExecutionPolicy Bypass -File scripts\restart-acceptance.ps1 [-Stable | -Dist .next-restyle]  (-Dist serves any build directory, e.g. -Dist .next-final to roll back to e5a7e12)
 # Candidate = build in .next-exp (npm run build with NEXT_DIST_DIR=.next-exp). -Stable serves the untouched previous build in .next (rollback).
-param([switch]$Stable)
+param([switch]$Stable, [string]$Dist = "")
 $ErrorActionPreference = "Stop"
-if (-not $Stable) { if (-not (Test-Path .next-exp\BUILD_ID)) { throw ".next-exp build missing; run: `$env:NEXT_DIST_DIR='.next-exp'; npm run build" }; $env:NEXT_DIST_DIR = ".next-exp" } else { Remove-Item Env:NEXT_DIST_DIR -ErrorAction SilentlyContinue }
+if ($Dist) { if (-not (Test-Path "$Dist\BUILD_ID")) { throw "$Dist has no build." }; $env:NEXT_DIST_DIR = $Dist } elseif (-not $Stable) { if (-not (Test-Path .next-exp\BUILD_ID)) { throw ".next-exp build missing; run: `$env:NEXT_DIST_DIR='.next-exp'; npm run build" }; $env:NEXT_DIST_DIR = ".next-exp" } else { Remove-Item Env:NEXT_DIST_DIR -ErrorAction SilentlyContinue }
 $envText = Get-Content .env -Raw
 foreach ($k in "SARVAM_API_KEY","GEMINI_API_KEY","SARVAM_TTS_PROFILES") { if ($envText -notmatch "(?m)^$k=.+") { throw "$k is missing in .env; not restarting." } }
 if ($envText -notmatch "(?m)^SARVAM_TTS_PROFILES=.*te-IN:female=bulbul:v3/roopa") { throw "Roopa profile missing; not restarting." }
