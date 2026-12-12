@@ -1,7 +1,5 @@
 # Render Blueprint: one Docker web service plus one managed Postgres. HTTPS is provided by Render, so the microphone works.
-# Public judge mode: synthetic households only; operational and provider-check routes return 404. Family calls are OFF by default.
-# If turned on by hand, they ring ONLY the numbers in
-# TELEPHONY_AUTHORIZED_NUMBERS (the owner's test phone), and only for households started by the signed-in presenter; Twilio's callbacks authenticate themselves (403 without a valid signature/token).
+# Public judge mode: synthetic households only; operational and provider-check routes return 404. Real phone calls and SMS are OFF (no Twilio variable is declared below).
 # Secrets (sync: false) are typed into the Render dashboard by the owner, never committed.
 services:
   - type: web
@@ -22,21 +20,13 @@ services:
         sync: false
       - key: TTS_PROVIDER
         value: sarvam
-      # Family call (press 1 to acknowledge), restricted to authorized test numbers.
-      - key: TWILIO_ACCOUNT_SID
-        sync: false
-      - key: TWILIO_AUTH_TOKEN
-        sync: false
-      - key: TWILIO_FROM_NUMBER
-        sync: false
-      - key: TELEPHONY_AUTHORIZED_NUMBERS
-        sync: false
+      # Real phone calls and SMS are OFF on this public demo: no TWILIO_* or TELEPHONY_AUTHORIZED_NUMBERS variable is declared, so
+      # telephony reports 'not configured' and nothing can ring. If any of those variables were ever typed into the Render dashboard,
+      # DELETE them there (a Blueprint sync does not remove dashboard-set variables). In-app alerts still work; the 112 button is a plain tel: link.
       - key: TELEPHONY_ALLOW_SYNTHETIC
         value: "0"
       - key: REAL_HOUSEHOLDS_ENABLED
         value: "0"
-      - key: TWILIO_TWIML_MODE
-        value: url
       # The https://<name>.onrender.com address, set after the first deploy so Twilio can reach the callbacks.
       - key: PUBLIC_BASE_URL
         sync: false
