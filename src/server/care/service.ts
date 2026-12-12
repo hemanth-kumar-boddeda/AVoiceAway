@@ -220,7 +220,8 @@ export async function planWellness(c: Ctx, notes: CareIntent[]): Promise<CarePla
   const date = localDate(c.now, c.timeZone);
   const w = schema.wellnessEvents;
   const fresh: { kind: NonNullable<CareIntent["kind"]>; label: string }[] = [];
-  for (const n of notes.slice(0, 3)) {
+  for (const n of notes) {
+    if (fresh.length === 3) break; // cap on kept notes; repeats of an earlier note must not use up a place
     const label = n.label?.replace(/[[]<>*_`]/g, "").trim().slice(0, 80);
     if (!n.kind || !label || fresh.some((f) => f.kind === n.kind && f.label === label)) continue;
     const [dup] = await c.db.select({ id: w.id }).from(w).where(and(eq(w.householdId, c.householdId), eq(w.elderId, c.elderId), eq(w.kind, n.kind), eq(w.label, label), eq(w.localDate, date))).limit(1);

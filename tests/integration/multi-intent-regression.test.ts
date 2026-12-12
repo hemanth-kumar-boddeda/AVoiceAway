@@ -76,7 +76,7 @@ describe("SAFETY (must stay green before and after any fix)", () => {
     const a = await elder();
     const { p } = stub([main({ action: "report_medication", medication: "BP tablet", status: "taken", slot: "morning" })]);
     const out = await say(a, p, "I took my BP tablet this morning but I did not take my sugar tablet");
-    expect(out.care?.kind).not.toBe("recorded");
+    expect(out).not.toMatchObject({ care: { kind: "recorded" } });
     expect(await reports()).toHaveLength(0);
   });
 
