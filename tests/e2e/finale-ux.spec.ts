@@ -130,13 +130,19 @@ test("caregiver: an active alert comes first, the day's status comes before the 
   expect(await top("dashboard")).toBeLessThan(500);
   await caregiver.evaluate(() => (location.hash = "sharing-heading"));
   await expect(caregiver.getByTestId("complete-details")).not.toHaveAttribute("open", "");
-  await expect(caregiver.getByLabel("Medicine name")).toBeHidden();
+  // "Fill in what" now holds only the family-contact form (the medicine form moved to the Medicines view).
+  await expect(caregiver.getByLabel("Phone, international format")).toBeHidden();
   await caregiver.getByText("Fill in what").click();
-  await expect(caregiver.getByLabel("Medicine name")).toBeVisible();
+  await expect(caregiver.getByLabel("Phone, international format")).toBeVisible();
   // An open alert moves to the very top.
   expect((await el.request.post(`${BASE_URL}/api/alerts`, { headers: origin })).status()).toBe(201);
   await expect(caregiver.getByTestId("alert")).toBeVisible({ timeout: 10_000 });
   expect(await top("alerts-panel")).toBeLessThan(await top("dashboard"));
+  // The medicine form lives in the Medicines view, folded behind "Add a medicine".
+  await caregiver.getByRole("link", { name: "Medicines" }).first().click();
+  await expect(caregiver.getByLabel("Medicine name")).toBeHidden();
+  await caregiver.getByTestId("add-medicine").getByText("Add a medicine").click();
+  await expect(caregiver.getByLabel("Medicine name")).toBeVisible();
 });
 
 test("projector: no empty presenter-camera box unless camera space is switched on; readable care lines at 1280x720", async ({ browser }) => {
