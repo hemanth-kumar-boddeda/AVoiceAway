@@ -64,6 +64,8 @@ export const phrases = {
   couldNotNote: (l: VoiceLanguage) =>
     T(l, "మీరు చెప్పింది ఇప్పుడు రాసుకోలేకపోయాను. కాసేపటి తర్వాత మళ్ళీ చెప్పండి.", "आपने जो बताया, वह मैं अभी लिख नहीं पाई। थोड़ी देर बाद फिर बताइए।", "I couldn't note that down just now. Please tell me again in a little while."),
   alsoNoted: (l: VoiceLanguage) => T(l, "మిగతా విషయం కూడా రాసుకున్నాను.", "बाकी बात भी मैंने लिख ली है।", "I have also noted the rest of what you said."),
+  // Two medicines in one sentence: the first is confirmed now, the rest are asked next (one pending record at a time).
+  thenAbout: (l: VoiceLanguage, names: string[]) => T(l, `తర్వాత ${names.join(", ")} గురించి చెప్పండి.`, `फिर ${names.join(", ")} के बारे में बताइए।`, `Then tell me about ${names.join(" and ")}.`),
   noted: (l: VoiceLanguage) => T(l, "ఇది నోట్ చేసుకున్నాను.", "यह मैंने लिख लिया है।", "I've noted that."),
   heardTaken: (l: VoiceLanguage, name: string, w: string, at: string) =>
     T(l, `${w} ${name} వేసుకున్నారని ${at}కి చెప్పారు.`, `आपने बताया था कि ${w} की ${name} ${at} बजे ली थी।`, `You told me you took your ${name} ${w}, at ${at}.`),

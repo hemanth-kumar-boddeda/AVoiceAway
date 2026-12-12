@@ -11,7 +11,7 @@ import { withCleanDatabase } from "./helpers";
 withCleanDatabase();
 // Sprint 2026-12-13: failures found by scripts/live-multi-intent.mjs on r11 (docs/phase-reports/live-multi-intent.json).
 // The model is scripted, so each case is deterministic: it isolates what the CODE does with a given model reply.
-// Cases marked RED fail on r11 source. They document the bug; the fix must turn them green without touching the SAFETY cases.
+// The first three cases failed on r11 source (fixed in the sprint); the SAFETY cases must stay green through any change.
 const NOW = new Date("2026-11-28T02:45:00Z"); // morning in India
 
 async function elder() {
@@ -39,7 +39,7 @@ let key = 0;
 const say = (a: Awaited<ReturnType<typeof elder>>, p: VoiceProviders, text: string, at = NOW) =>
   runVoiceTurn({ actor: a, providers: p, input: { text }, idempotencyKey: `mi-${String(++key).padStart(5, "0")}`, now: at });
 
-describe("RED: three notes in one sentence (live: 'I slept badly, had two idlis, and my knee hurts' lost the knee)", () => {
+describe("three notes in one sentence (live: 'I slept badly, had two idlis, and my knee hurts' lost the knee)", () => {
   it("keeps all three kinds when the reply's note and the follow-up overlap", async () => {
     const a = await elder();
     // The reply proposes the sleep note; the narrow follow-up returns all three (the model repeats the first, as it often does).
@@ -50,7 +50,7 @@ describe("RED: three notes in one sentence (live: 'I slept badly, had two idlis,
   });
 });
 
-describe("RED: two medicines named in one sentence (live: asked 'which one?' although both were named)", () => {
+describe("two medicines named in one sentence (live: asked 'which one?' although both were named)", () => {
   it("asks to confirm the first named medicine instead of asking which one", async () => {
     const a = await elder();
     const { p } = stub([main({ action: "report_medication", medication: "BP tablet", status: "taken", slot: "morning" })]);
@@ -61,7 +61,28 @@ describe("RED: two medicines named in one sentence (live: asked 'which one?' alt
   });
 });
 
-describe("RED: 'took it but I feel dizzy' when the model leaves the status empty (live English case)", () => {
+describe("two medicines: the yes records only the first; the second is asked next", () => {
+  it("a spoken yes writes exactly one report (BP), and the reply tells her the sugar tablet comes next", async () => {
+    const a = await elder();
+    const { p } = stub([main({ action: "report_medication", medication: "BP tablet", status: "taken", slot: "morning" }), main({})]);
+    const first = await say(a, p, "I took my BP tablet and my sugar tablet this morning");
+    expect(JSON.stringify(first)).toMatch(/sugar/i); // the second medicine is named as the next question
+    await say(a, p, "yes", new Date(NOW.getTime() + 30_000));
+    const rows = await reports();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "taken", slot: "morning" });
+  });
+
+  it("a negated two-medicine sentence records nothing", async () => {
+    const a = await elder();
+    const { p } = stub([main({ action: "report_medication", medication: "BP tablet", status: "taken", slot: "morning" })]);
+    await say(a, p, "I did not take my BP tablet or my sugar tablet this morning");
+    expect(await reports()).toHaveLength(0);
+    expect(await pending()).toHaveLength(0);
+  });
+});
+
+describe("'took it but I feel dizzy' when the model leaves the status empty (live English case)", () => {
   it("a plain past-tense 'took', with no negation, is confirmed rather than asked 'did you take it or not'", async () => {
     const a = await elder();
     const { p } = stub([main({ action: "report_medication", medication: "BP tablet", status: null, slot: "morning" })]);

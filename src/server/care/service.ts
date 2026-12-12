@@ -9,7 +9,7 @@ import type { Emotion } from "@/server/providers/types";
 import type { VoiceLanguage } from "@/server/voice/language";
 import type { Mode } from "@/server/voice/reply-contract";
 import type { CareIntent } from "./intent";
-import { displayName, loadMedications, matchMedication, namesThisMedication, type Med } from "./medications";
+import { displayName, loadMedications, matchMedication, namedInOrder, namesThisMedication, type Med } from "./medications";
 import { phrases, slotWord, when } from "./phrases";
 import { addDays, localDate, localHourMinute, slotForHour, SLOTS, spokenClock, type Slot } from "./time";
 
@@ -182,6 +182,15 @@ export async function planCare(c: Ctx, care: CareIntent | null, clarifyStatus = 
     // With several medicines, a report is written only for a medicine the person named in her own words (a name, an alias or a
     // distinctive word of one, such as "BP"): if only the model inferred which one ("I took that tablet", or a name in words not on
     // the list), ask instead of accepting its guess. Reading history may still use the model's hint (it writes nothing).
+    // Two or more medicines named in one sentence, all taken: confirm the first she said and tell her the rest come next. Nothing is written until her yes.
+    let rest: string[] = [];
+    if (!m.med && m.reason === "ambiguous" && care.status === "taken") {
+      const named = namedInOrder(m.candidates, c.transcript);
+      if (named.length >= 2 && named.length === m.candidates.length) {
+        rest = named.slice(1).map(displayName);
+        m = { med: named[0] };
+      }
+    }
     if (m.med && meds.length > 1 && !namesThisMedication(m.med, c.transcript)) m = { med: null, reason: "none", candidates: meds };
     // "I took my tablet" with exactly one medicine on the list: no need to ask which. It is still confirmed by name before anything is written.
     if (!m.med && m.reason === "none" && meds.length === 1) m = { med: meds[0] };
@@ -198,10 +207,11 @@ export async function planCare(c: Ctx, care: CareIntent | null, clarifyStatus = 
     const slot = chooseSlot(med, care.slot, c.now, c.timeZone, day);
     if (!slot) return clarify(phrases.askSlot(l, displayName(med), med.slots), { reason: "which_slot" });
     const existing = await activeReport(c.db, c, med.id, date, slot);
-    if (existing?.status === care.status) return { reply: say(phrases.already(l, care.status)), outcome: { kind: "duplicate", detail: { medicationId: med.id, slot, localDate: date } } };
+    if (existing?.status === care.status) return { reply: say(rest.length ? `${phrases.already(l, care.status)} ${phrases.thenAbout(l, rest)}` : phrases.already(l, care.status)), outcome: { kind: "duplicate", detail: { medicationId: med.id, slot, localDate: date } } };
     const payload: Payload = { medicationId: med.id, name: displayName(med), slot, localDate: date, status: care.status, supersedes: existing?.id ?? null, excerpt: excerptOf(c.transcript), reportedAt: c.now.toISOString() };
     const w = when(l, day, slot);
-    const text = existing ? phrases.confirmChange(l, displayName(med), existing.status, w) : phrases.confirm(l, displayName(med), care.status, w);
+    const base = existing ? phrases.confirmChange(l, displayName(med), existing.status, w) : phrases.confirm(l, displayName(med), care.status, w);
+    const text = rest.length ? `${base} ${phrases.thenAbout(l, rest)}` : base;
     return {
       reply: say(text, "ask"),
       outcome: { kind: "confirmation_needed", detail: { medicationId: med.id, slot, localDate: date, status: care.status, change: Boolean(existing) } },
