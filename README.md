@@ -117,15 +117,21 @@ Tested with stub providers and a fake microphone only. **Not yet verified on a r
   <p><strong><a href="https://youtu.be/2vrjKS6P-3w">Watch the 2:58 recorded demonstration →</a></strong></p>
 </div>
 
-Actual frames from the recorded synthetic-household demonstration:
+Actual captures of the current interface, with a fictional household (Lakshmi and Ravi, synthetic data):
 
-| Telugu setup and consent | Medication report |
+<div align="center">
+  <img src="screens/bite/xp-populated-1440.png" width="900" alt="The experience page: Lakshmi's phone beside the family dashboard, with the Care Intelligence strip showing sharing consent granted and the family now seeing shared information." />
+</div>
+
+| Telugu home, one tap to talk | Medicines: reported, never verified |
 | --- | --- |
-| ![Telugu consent](docs/screenshots/consent-telugu.jpg) | ![Self-reported medication](docs/screenshots/medicine-record.jpg) |
-| **Family acknowledgement (not proof of assistance)** | **Hindi onboarding** |
-| ![Acknowledged alert](docs/screenshots/alert-acknowledged.jpg) | ![Hindi onboarding](docs/screenshots/hindi-setup.jpg) |
+| <img src="screens/bite/home-te-390.png" width="300" alt="Lakshmi's phone in Telugu with a large Tap to talk button" /> | <img src="screens/bite/dash-medication-1440.png" width="560" alt="Family medication view: BP tablet reported taken at 11:06 am, told to AVoiceAway by the elder, not checked" /> |
+| **Ask for help, with a confirmation** | |
+| <img src="screens/bite/sos-390.png" width="300" alt="Send an alert to Ravi now? They will only be told that you asked for urgent help." /> | |
 
-The animated header is a conceptual workflow illustration, not a recording of a live interaction. The screenshots and linked video are the actual product evidence.
+The screenshots show the current interface. The linked video shows an earlier version of the setup flow, so use the live experience for the current product.
+
+The animated header is a conceptual workflow illustration, not a recording of a live interaction. The screenshots and the live experience are the actual product evidence.
 
 ## 🏗 Architecture
 
