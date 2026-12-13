@@ -66,6 +66,9 @@ function Link({ lit, pulse }: { lit: boolean; pulse: number }) {
 export function ExperienceClient() {
   const [started, setStarted] = useState<boolean | null>(null);
   const autoStarted = useRef(false);
+  // Signed in on /presenter in this browser: live calls can ring only for a household that was started while signed in.
+  const [presenter, setPresenter] = useState(false);
+  const presenterRef = useRef(false);
   const [epoch, setEpoch] = useState(0);
   const [look, setLook] = useState(""); // ?look=spark on /experience shows the spark look on the elder screen
   const [intro, setIntro] = useState(true); // opening title, about 2.5 s, never blocks clicks
@@ -156,8 +159,14 @@ export function ExperienceClient() {
   useEffect(() => {
     setClean(new URLSearchParams(window.location.search).get("clean") === "1");
     void (async () => {
+      const ps = await fetch("/api/presenter/session", { cache: "no-store" }).then((r) => r.json()).catch(() => null) as { presenter?: boolean } | null;
+      presenterRef.current = Boolean(ps?.presenter);
+      setPresenter(presenterRef.current);
       const res = await fetch("/api/experience/feed?after=0", { cache: "no-store" }).catch(() => null);
       setStarted(Boolean(res?.ok));
+      // Signed in as presenter AFTER this household was started: start a fresh one (once) so the call can ring.
+      let wasPresenterHousehold = "0"; try { wasPresenterHousehold = sessionStorage.getItem("xp-hh-presenter") ?? "0"; } catch { /* ignore */ }
+      if (res?.ok && presenterRef.current && wasPresenterHousehold !== "1" && !autoStarted.current) { autoStarted.current = true; void start(); return; }
       if (res?.ok) absorb((await res.json()) as Feed, true);
       // No session yet: connect both sides at once so the page is live on open. ?pair=1 keeps the manual one-time-code screen.
       else if (!autoStarted.current && new URLSearchParams(window.location.search).get("pair") !== "1") { autoStarted.current = true; void start(); }
@@ -240,6 +249,7 @@ export function ExperienceClient() {
     const res = await fetch("/api/experience/start", { method: "POST" }).catch(() => null);
     setBusy(false);
     if (!res?.ok) return setError("Could not start. Try again in a moment.");
+    try { sessionStorage.setItem("xp-hh-presenter", presenterRef.current ? "1" : "0"); } catch { /* private mode: the check below just runs again */ }
     begin();
   }
 
@@ -302,6 +312,7 @@ export function ExperienceClient() {
         </div>
         {!clean && (
           <div className="xp-controls" role="group" aria-label="Presenter controls">
+            {presenter && <span className="xp-live-chip" data-testid="xp-live-calls" role="status">Presenter: live calls on</span>}
             <button type="button" onClick={() => void start()} disabled={busy} data-testid="xp-restart">{started ? "Restart demo" : "Start demo"}</button>
             <button type="button" onClick={() => { setStarted(false); setPairCode(null); setCodeIn(""); void makeCode(); }} disabled={busy} data-testid="xp-newcode">Start over: new household + code</button>
             <button type="button" onClick={() => void toggleSound()} aria-pressed={sound} data-testid="xp-sound">Alert sound: {sound ? "on" : "off"}</button>

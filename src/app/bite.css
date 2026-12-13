@@ -428,3 +428,5 @@ html body .land .show-img { display: block; width: 100%; height: auto; margin: 1
 @keyframes land-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 html body .land .show-lede { font-size: 1.15rem; font-weight: 500; max-width: 40rem; margin: 0.6rem 0 0; }
+.xp-live-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; border-radius: 999px; background: #111; color: #ffcc00; font: 700 0.85rem/1 var(--bite-ui, inherit); }
+.xp-live-chip::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #35c46a; }
