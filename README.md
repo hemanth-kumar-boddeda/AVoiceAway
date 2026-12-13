@@ -23,6 +23,37 @@
 > [!NOTE]
 > **Judge demo:** The hosted app uses isolated synthetic households. Do not enter real health details. Render's free service may take about a minute to wake after idle. The recorded demo is available immediately. Local Docker startup does not require any API keys; live voice and telephone features do.
 
+## 🧡 What it is, why it matters, how it helps
+
+**What it is.** AVoiceAway is a voice-first care companion. An older parent taps once and talks in Telugu, Hindi, English or a mix. Her family, far away, sees on their own dashboard only what she chose to share, and is alerted the moment she says she needs help.
+
+**The problem.** Many older Indians live apart from their children. Care apps ask for typing, passwords and English, so the parent does not use them. The family falls back on a daily phone call that may not happen, and worries in between. Families also fear a tool that watches their parent.
+
+**How it solves it.**
+
+| Her side (voice only) | Family side (consented only) |
+| --- | --- |
+| She sets up by talking: name, age, language, and a clear spoken yes or no to sharing. | Her medicines, mood notes and conversations appear only after she agrees. |
+| She says "I took my BP tablet" and the app records it as self-reported. | The family sees "Medication reported", never "verified". |
+| She says "chest pain". The app raises an alert in under a second and tells her to press Call 112. | The family dashboard shows the alert at once, and the family is called if the live-call setup is enabled. |
+
+**The product, as designed.** These two images are design mock-ups of the interface. The live product is the interactive experience linked above.
+
+<div align="center">
+  <img src="public/illustrations/bite/showcase-mobile-screens.webp" width="900" alt="Design mock-up: five phone screens. Tap to talk, listening, Today, Family, and Send an alert." />
+  <br /><br />
+  <img src="public/illustrations/bite/showcase-family-dashboard.webp" width="900" alt="Design mock-up: her phone beside the family dashboard on a laptop." />
+</div>
+
+**Why it can win.**
+1. **Voice is the interface.** There is nothing to type, install or remember, so the person who needs it can actually use it.
+2. **Consent is built in.** Care records stay private until she says yes. Emergencies never wait for consent.
+3. **It is honest.** Reports are marked self-reported, and the app never claims to call 112 or to verify medicine.
+4. **One live demo, one screen.** The experience page shows her phone and the family dashboard together, with a Care Intelligence strip (Heard, Understood, Confirmed, Recorded, Family action).
+5. **Real tests behind it.** See the evidence and testing section below, and the limitations section for what is not claimed.
+
+**Not claimed.** All demo data is synthetic. This is a hackathon prototype, not a medical or emergency service. Live phone calls run only on a presenter-enabled server with telephony configured; the public hosted demo has calls turned off.
+
 ## ⚡ Try it in 60 seconds
 
 | Hosted experience | Local, no keys |
