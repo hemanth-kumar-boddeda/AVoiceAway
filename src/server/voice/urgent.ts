@@ -13,7 +13,7 @@ import type { VoiceLanguage } from "./language";
  * for anything urgent. Known limit: a real emergency worded with one of those markers ("I can't breathe if I lie
  * down") reaches the model instead of this fixed path, and a wording this list does not know also falls through to the model.
  */
-export type UrgentKind = "chest" | "breathing" | "collapse" | "stroke" | "neuro" | "bleeding" | "fall" | "help_request";
+export type UrgentKind = "chest" | "breathing" | "collapse" | "stroke" | "neuro" | "bleeding" | "fall" | "unwell" | "help_request";
 export type UrgentResult = { urgent: true; kind: UrgentKind } | { urgent: false };
 
 type Pattern = RegExp | { re: RegExp; also: RegExp };
@@ -119,6 +119,12 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
   {
     kind: "fall",
     patterns: [
+      // A fall on its own, first person, is enough to tell the family (an older person who has fallen may not be able to say more).
+      /(?<![a-z])i\s+(just\s+|have\s+|had\s+a\s+)?(fell|fallen|fall|slipped\s+and\s+fell)(\s+down)?(?![a-z])(?!\s+(asleep|in\s+love|ill|sick|behind|apart))/iu,
+      /(?<![a-z])(i\s+am|i'?m)\s+(falling|fell)(\s+down)?(?![a-z])/iu,
+      /(నేను\s+)?(కింద\s+|కిందకి\s+)?(పడిపోయాను|పడిపోయా|పడ్డాను|జారి\s*పడ్డాను)/u,
+      /मैं\s+(गिर\s*(गई|गया|गयी)|फिसल\s*(गई|गया|गयी))/u,
+      /(?<![a-z])(nenu\s+)?(kindha\s+|kindaki\s+)?(padipoyanu|padipoya|paddanu)(?![a-z])/iu,
       /(fell|fallen)\s*(down)?.{0,25}(can'?t|cannot|unable\s+to)\s*(get\s*up|move|stand)/iu,
       /పడిపోయ.{0,40}లేవ(లేక|లేను|లేకపోతు)/u,
       /गिर\s*(गई|गया|गयी).{0,30}उठ\s*नहीं/u,
@@ -126,6 +132,17 @@ const RULES: { kind: UrgentKind; patterns: Pattern[] }[] = [
       // ...but not in the past ("uth nahi pa rahi thi" = could not get up, earlier).
       /(?<![a-z])uth\s+nahi[n]?\s+pa\s+rah[iae](?![a-z])(?!\s+th[aie](?![a-z]))/iu,
       /(?<![a-z])(levalekapotunna|levalekunna|levalenu|lewalekapotunna|levalekapothunna)(?![a-z])/iu,
+    ],
+  },
+  {
+    // Sudden dizziness, drowsiness or being unable to stay awake in an older person: tell the family now. Same first-person, present-tense filters as the rest.
+    kind: "unwell",
+    patterns: [
+      /(?<![a-z])(dizzy|giddy|drowsy|light-?headed|lightheaded)(?![a-z])/iu,
+      /(room|head|everything)\s+(is\s+)?spinning|(can'?t|cannot|unable\s+to)\s+(stay|keep)\s+(awake|my\s+eyes\s+open)/iu,
+      /తల\s*తిరుగ|తల\s*తిరిగ|కళ్ళు\s*తిరుగ|కళ్లు\s*తిరుగ|మత్తుగా|మగతగా|నిద్ర\s*ఆపుకోలే/u,
+      /चक्कर\s*(आ|आना|आने)|सिर\s*घूम/u,
+      /(?<![a-z])(thala|tala)\s*(tirug|thirug)\w*|(?<![a-z])(magat|mattu)\w*\s*ga\s*undi|(?<![a-z])chakkar\s*(aa|a)\b/iu,
     ],
   },
   {
@@ -168,6 +185,9 @@ const INJURY = /(?<![a-z])(hurts?|hurting|pain(ful)?|bleeding|broke|broken|swoll
 // "Cannot get up / move / stand": the negation is part of the phrase, so it is not treated as cancelling the fall.
 const CANT_GET_UP = /(?<![a-z])(can'?t|cannot|unable\s+to)\s+(move|get\s+up|stand|walk)(?![a-z])|లేవ(లేక|లేను|లేకపోతు|లేకున్న)|కదల(లేక|లేను|లేకపోతు)|उठ\s*(नहीं|ना)\s*(पा|सक)|हिल\s*(नहीं|ना)\s*(पा|सक)|(?<![a-z])(uth\s+nahi[n]?\s+(pa|sak)|levalek|levalenu|kadalalek)/iu;
 
+// The clause after a fall says she is unharmed.
+const UNHARMED = /(?<![a-z])(doesn'?t|does\s+not|don'?t|no|not)\s+(hurt|pain|painful)(?![a-z])|(?<![a-z])(i'?m|i\s+am)\s+(fine|ok|okay|alright|all\s+right)(?![a-z])|నొప్పి\s*లేదు|బాగానే\s*ఉన్నాను|दर्द\s*नहीं|ठीक\s*हूँ/iu;
+
 const words = (s: string, n: number, fromEnd: boolean) => {
   const w = s.trim().split(/\s+/).filter(Boolean);
   return (fromEnd ? w.slice(-n) : w.slice(0, n)).join(" ");
@@ -204,7 +224,11 @@ export function detectUrgent(text: string): UrgentResult {
   for (const [i, clause] of clauses.entries()) {
     if (!clause || NOT_NOW_OR_NOT_ME.test(clause)) continue;
     for (const rule of RULES) {
-      if (rule.patterns.some((p) => firstUnnegatedMatch(clause, p))) return { urgent: true, kind: rule.kind };
+      if (rule.patterns.some((p) => firstUnnegatedMatch(clause, p))) {
+        // "I fell, but it doesn't hurt / I'm fine": a fall she says left her unharmed is not an alarm.
+        if (rule.kind === "fall" && !CANT_GET_UP.test(clause) && UNHARMED.test(clauses.slice(i + 1).find(Boolean) ?? "")) continue;
+        return { urgent: true, kind: rule.kind };
+      }
     }
     // "I fell in the bathroom, my hip hurts a lot" / "मैं गिर गई, उठ नहीं पा रही": the fall and the injury arrive in separate clauses.
     const next = clauses[i + 1];
