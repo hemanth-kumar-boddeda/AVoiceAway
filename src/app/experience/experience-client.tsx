@@ -6,12 +6,12 @@ import { CarePanel, type Feed } from "./care-panel";
 import type { FeedItem, Stage } from "@/server/experience";
 
 const STAGES: { id: Stage; label: string; hint: string }[] = [
-  { id: "listen", label: "Listen", hint: "Speech received" },
-  { id: "understand", label: "Understand", hint: "Language and meaning" },
-  { id: "confirm", label: "Confirm", hint: "Elder says yes or no" },
-  { id: "record", label: "Record", hint: "Saved, with permission" },
-  { id: "connect", label: "Connect", hint: "Family and alerts" },
-  { id: "respond", label: "Respond", hint: "Spoken back" },
+  { id: "listen", label: "Heard", hint: "Speech received" },
+  { id: "understand", label: "Understood", hint: "Language and meaning" },
+  { id: "confirm", label: "Confirmed", hint: "Elder says yes or no" },
+  { id: "record", label: "Recorded", hint: "Saved, with permission" },
+  { id: "connect", label: "Family action", hint: "Family and alerts" },
+  { id: "respond", label: "Spoken back", hint: "Reply played" },
 ];
 // Pairing a device or adding a contact is setup. Connect lights only for a family action after onboarding with the elder's sharing consent
 // (or a raised alert, which is guidance the family must see), never for setup.
@@ -206,11 +206,11 @@ export function ExperienceClient() {
   }, []);
   useEffect(() => {
     if (calm.current || pulse.right === 0) return;
-    gsap.fromTo('[aria-label="The Family"] .xp-phone', { boxShadow: "0 0 0 0 rgba(120,160,110,.0)" }, { boxShadow: "0 0 0 14px rgba(120,160,110,.28)", duration: 0.7, yoyo: true, repeat: 1, ease: "sine.inOut" });
+    gsap.fromTo('.xp-family iframe', { boxShadow: "0 0 0 0 rgba(120,160,110,.0)" }, { boxShadow: "0 0 0 14px rgba(120,160,110,.28)", duration: 0.7, yoyo: true, repeat: 1, ease: "sine.inOut" });
   }, [pulse.right]);
   useEffect(() => {
     if (calm.current || !alertAcked) return;
-    gsap.fromTo('[aria-label="The Elder"] .xp-phone', { boxShadow: "0 0 0 0 rgba(120,160,110,.0)" }, { boxShadow: "0 0 0 16px rgba(120,160,110,.35)", duration: 0.9, yoyo: true, repeat: 1, ease: "sine.inOut" });
+    gsap.fromTo('.xp-elder iframe', { boxShadow: "0 0 0 0 rgba(120,160,110,.0)" }, { boxShadow: "0 0 0 16px rgba(120,160,110,.35)", duration: 0.9, yoyo: true, repeat: 1, ease: "sine.inOut" });
   }, [alertAcked]);
 
   async function start() {
@@ -327,18 +327,17 @@ export function ExperienceClient() {
           </Phone>
         </div>
       ) : (
-        <div className="xp-stage">
-          <Phone label="The Elder" tag="Hands-free voice. One tap to begin.">
-            <iframe key={`e${epoch}`} title="Elder phone" src={`/elder?stage=1${look}`} allow="microphone; autoplay" width={PHONE_W} height={PHONE_H} data-testid="frame-elder" />
-          </Phone>
-          <Link lit={items.length > 0} pulse={pulse.left} />
-          <Phone label="Care Intelligence" tag="What the system really did" wide>
-            <CarePanel feed={feed} items={items} />
-          </Phone>
-          <Link lit={Boolean(feed?.sharing)} pulse={pulse.right} />
-          <Phone label="The Family" tag="Private until the elder agrees">
-            <iframe key={`f${epoch}`} title="Family phone" src="/caregiver?stage=1" width={PHONE_W} height={PHONE_H} data-testid="frame-family" />
-          </Phone>
+        // Two real applications on one paired synthetic household: the elder's phone app (left, about 28%) and the family dashboard (right,
+        // about 72%) with Care Intelligence folded in beneath it. On a phone the same two sections stack, the elder app first and full width.
+        <div className="xp-stage xp-bite" data-testid="xp-bite">
+          <section className="xp-elder" aria-label="The Elder">
+            <iframe key={`e${epoch}`} title="Elder phone" src={`/elder?stage=1${look}`} allow="microphone; autoplay" data-testid="frame-elder" />
+            <p className="xp-caption"><strong>The Elder</strong><span>Hands-free voice. One tap to begin.</span></p>
+          </section>
+          <section className="xp-family" aria-label="The Family">
+            <iframe key={`f${epoch}`} title="Family dashboard" src="/caregiver?stage=1" data-testid="frame-family" />
+            <CarePanel feed={feed} items={items} compact />
+          </section>
         </div>
       )}
 

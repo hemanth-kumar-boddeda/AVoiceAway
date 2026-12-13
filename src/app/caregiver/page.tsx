@@ -17,6 +17,7 @@ import { DemoStrip } from "../ui/demo-strip";
 import { ServiceStatus } from "../ui/service-status";
 import { InviteButton, RevokeDeviceButton, SignOutButton, VerifyProvidersButton } from "../ui/actions";
 import { Icon } from "../ui/glyph";
+import { BrandMark } from "../ui/brand-mark";
 
 export const dynamic = "force-dynamic";
 
@@ -35,47 +36,55 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
 
   const first = overview.elderName.replace(/\s*\([^)]*\)\s*$/, "").trim();
   const initial = unnamed ? "?" : (Array.from(first)[0] ?? "?").toUpperCase();
+  // The household's own clock (India): a greeting for the time of day and today's date. Nothing about their wellbeing is implied.
+  const hourIST = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(new Date())) % 24;
+  const hello = hourIST < 12 ? "Good morning!" : hourIST < 17 ? "Good afternoon!" : "Good evening!";
+  const dateText = new Date().toLocaleDateString("en-US", { timeZone: "Asia/Kolkata", month: "short", day: "numeric", year: "numeric" });
   const expires = overview.expiresAt?.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
   return (
     <>
       {!stage && <DemoStrip />}
       {!stage && <SosBanner />}
-      <div className="fam" data-stage={stage ? "1" : undefined} data-view={stage ? undefined : "today"}>
+      <div className="fam" data-stage={stage ? "1" : undefined} data-view="today">
         {/* Household identity and the page map. On a phone this is the top of the page; from 1180 px it is a fixed sidebar. */}
         <aside className="fam-side" aria-label="Household">
-          <p className="fam-brand">AVoiceAway</p>
-          <div className="fam-house">
-            <span className="fam-avatar" aria-hidden="true" data-unnamed={unnamed ? "1" : undefined}>{unnamed ? <Icon name="heart" size={22} /> : initial}</span>
-            <div className="min-w-0">
-              <h1 className="fam-elder">{stage ? (unnamed ? "The family day" : `${overview.elderName}’s day`) : unnamed ? "Your family connection" : overview.elderName}</h1>
-              {!stage && !unnamed && (
-                <p className="fam-meta" data-testid="elder-identity">
-                  {[overview.ageYears ? `${overview.ageYears} years` : null, overview.language ? `Speaks ${overview.language}` : null, devices.some((d) => d.role === "elder" && !d.revokedAt) ? "Phone paired" : "No phone paired yet"].filter(Boolean).join(" · ")}
-                </p>
-              )}
-              {overview.isSyntheticDemo && !stage && !unnamed && <p className="fam-meta">{overview.name} · demo expires {expires} IST</p>}
-            </div>
-          </div>
-          {!stage && (
+          <p className="fam-brand"><BrandMark height={26} />AVoiceAway</p>
+          {(
             <nav className="fam-nav" aria-label="On this page">
-              <a href="#family-day"><Icon name="sun" size={20} />Their day</a>
-              <a href="#alerts-heading"><Icon name="bell" size={20} />Alerts</a>
-              {shared && <a href="#meds-heading"><Icon name="pill" size={20} />Medicines</a>}
-              <a href="#sharing-heading"><Icon name="shield" size={20} />Sharing</a>
-              <a href="#pair-heading"><Icon name="device" size={20} />Devices</a>
+              <a href="#family-day"><Icon name="home" size={22} />Overview</a>
+              <a href="#conversations-heading"><Icon name="chat" size={22} />Conversations</a>
+              <a href="#meds-heading"><Icon name="pill" size={22} />Medication</a>
+              <a href="#wellness-heading"><Icon name="heart" size={22} />Wellbeing</a>
+              <a href="#alerts-heading"><Icon name="siren" size={22} />SOS &amp; Alerts</a>
+              <a href="#pair-heading"><Icon name="settings" size={22} />Profile &amp; Settings</a>
             </nav>
           )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="fam-vignette" src="/illustrations/bite/family-phone.webp" alt="" width={450} height={562} draggable={false} />
           {!stage && <p className="fam-you"><Icon name="heart" size={18} />Signed in as {user.displayName}, caregiver</p>}
         </aside>
 
         <div className="fam-main">
+          <h1 className="sr-only fam-elder" data-testid="elder-name">{stage ? (unnamed ? "The family day" : `${overview.elderName}’s day`) : unnamed ? "Your family connection" : overview.elderName}</h1>
+          {(
+            <header className="fam-top">
+              <div>
+                <p className="fam-hello" data-testid="hello">{hello}</p>
+                <p className="fam-hello-sub">Here&apos;s how {unnamed ? "your family member" : first} is doing today.</p>
+              </div>
+              <div className="fam-top-r">
+                <span className="fam-date"><Icon name="calendar" size={20} />{dateText}</span>
+                <span className="fam-avatar" aria-hidden="true">{(Array.from(user.displayName)[0] ?? "?").toUpperCase()}</span>
+              </div>
+            </header>
+          )}
           {/* Alerts and medicine checks first (finale U3), then the day. */}
           <AlertsPanel />
           <div className="contents" data-pane="meds"><DraftsPanel drafts={drafts} elderName={overview.elderName} /></div>
           <CaregiverDashboard elderName={overview.elderName} unnamed={unnamed} paired={devices.some((d) => d.role === "elder" && !d.revokedAt)} setupDone={overview.setupDone} />
 
-          {shared && <div className="contents" data-pane="sharing"><CompletePanel contacts={contacts} elderName={overview.elderName} stage={stage} /></div>}
+          {shared && <div className="contents" data-pane="settings"><CompletePanel contacts={contacts} elderName={overview.elderName} stage={stage} /></div>}
 
           <section className="fam-settings" data-pane="devices" aria-labelledby="settings-heading" hidden={stage}>
             <h2 id="settings-heading" className="fam-h2">Devices and settings</h2>
@@ -125,14 +134,15 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
             </div>
           </section>
         </div>
-        {!stage && (
+        {(
           <CaregiverTabs
             tabs={[
-              { id: "family-day", label: "Today", icon: "sun" },
-              { id: "alerts-heading", label: "Alerts", icon: "bell" },
-              ...(shared ? [{ id: "meds-heading", label: "Medicines", icon: "pill" as const }] : []),
-              { id: "sharing-heading", label: "Sharing", icon: "shield" },
-              { id: "pair-heading", label: "Devices", icon: "device" },
+              { id: "family-day", label: "Overview", icon: "home" },
+              { id: "conversations-heading", label: "Chats", icon: "chat" },
+              { id: "meds-heading", label: "Medicine", icon: "pill" },
+              { id: "wellness-heading", label: "Wellbeing", icon: "heart" },
+              { id: "alerts-heading", label: "Alerts", icon: "siren" },
+              { id: "pair-heading", label: "Settings", icon: "settings" },
             ]}
           />
         )}

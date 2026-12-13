@@ -1,0 +1,274 @@
+/* AVoiceAway "Bite" direction (supersedes the sky-blue Living Connection look).
+ * Tokens: #FFCC00 sunshine yellow, #111111 ink, #FFF4D8 cream, #D71920 SOS red. Anton for display lines, Inter for interface text,
+ * Noto Sans Telugu / Devanagari for Indic scripts. All fonts are local (src/app/fonts). Loaded after design-system.css; the selectors
+ * below start with `html body` so they win over the older layered rules without !important. */
+
+:root {
+  --bite-yellow: #ffcc00;
+  --bite-yellow-deep: #f2bd00;
+  --bite-ink: #111111;
+  --bite-cream: #fff4d8;
+  --bite-cream-2: #ffeab0;
+  --bite-red: #d71920;
+  --bite-shadow: 0 10px 24px -12px rgb(60 40 0 / 0.45);
+  --bite-display: var(--font-display), "Anton", "Impact", "Arial Narrow Bold", sans-serif;
+  --bite-ui: var(--font-ui), "Inter", system-ui, "Segoe UI", sans-serif;
+  --bite-indic: var(--font-telugu), var(--font-devanagari), "Nirmala UI", sans-serif;
+}
+
+/* ---------- Elder phone surface ---------- */
+html body .elder-stage { font-family: var(--bite-ui); }
+html body .elder-stage:lang(te), html body .elder-stage:lang(hi) { font-family: var(--bite-ui), var(--bite-indic); }
+html body .elder-stage .app {
+  background: var(--bite-yellow);
+  color: var(--bite-ink);
+  --ink: var(--bite-ink);
+  --ink-soft: #3d3000;
+  --paper: var(--bite-cream);
+  --surface: var(--bite-yellow);
+  --accent: var(--bite-ink);
+  --accent-text: var(--bite-ink);
+  --accent-soft: var(--bite-cream);
+  --on-accent: #fff;
+  --danger: var(--bite-red);
+  --line: rgb(17 17 17 / 0.14);
+}
+@media (min-width: 700px) {
+  html body .elder-stage { background: #f6eed9; }
+  html body .elder-stage .app, html body .elder-stage .app-fixed { box-shadow: 0 40px 80px -30px rgb(60 40 0 / 0.5), 0 0 0 8px var(--bite-ink); }
+}
+html body .elder-stage .app { overflow: hidden; }
+
+/* Header: waveform mark + wordmark, profile button */
+html body .elder-stage .app-top { padding: max(1.1rem, env(safe-area-inset-top)) 1.25rem 0.2rem; align-items: center; }
+html body .elder-stage .app-brand { display: inline-flex; align-items: center; gap: 0.55rem; font: 800 1.45rem/1 var(--bite-ui); letter-spacing: -0.02em; color: var(--bite-ink); }
+html body .elder-stage .brand-mark { color: var(--bite-ink); flex: none; }
+html body .elder-stage .menu-btn { width: 3.5rem; height: 3.5rem; min-height: 3.5rem; padding: 0; justify-content: center; background: var(--bite-cream); color: var(--bite-ink); box-shadow: var(--bite-shadow); }
+
+/* Home: stacked headline, Amma, one dominant black control */
+html body .elder-stage .bite-hero { padding: 0.6rem 1.25rem 0; flex: none; }
+html body .elder-stage .bite-headline { margin: 0; font-family: var(--bite-display); font-weight: 400; text-transform: uppercase; font-size: clamp(3.4rem, 17.5vw, 4.9rem); line-height: 0.93; letter-spacing: 0; color: var(--bite-ink); text-wrap: balance; }
+html body .elder-stage .bite-headline span { display: block; }
+html body .elder-stage .bite-headline span:last-child::after { content: ""; }
+html body .elder-stage:lang(te) .bite-headline, html body .elder-stage:lang(hi) .bite-headline { font-family: var(--bite-indic); font-weight: 900; text-transform: none; font-size: clamp(2.4rem, 12.5vw, 3.5rem); line-height: 1.22; }
+html body .elder-stage .bite-art { display: block; flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; object-position: 50% 100%; margin: -0.2rem 0 -4.2rem; padding: 0 0.75rem; pointer-events: none; user-select: none; }
+html body .elder-stage .greet-sub { padding: 0.3rem 0 0; font-size: 1.05rem; font-weight: 600; }
+
+/* At rest the voice area only holds reminders and the screen-reader status; the orb rings are drawn behind the control */
+html body .elder-stage .app:not([data-convo="1"]) .center { flex: 0 0 auto; padding: 0 1.25rem; overflow: visible; min-height: 0; position: relative; z-index: 2; gap: 0.5rem; }
+html body .elder-stage .app:not([data-convo="1"]) .center .orb-row,
+html body .elder-stage .app:not([data-convo="1"]) .center .voice-state .wavebars,
+html body .elder-stage .app:not([data-convo="1"]) .center .rule-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html body .elder-stage .app:not([data-convo="1"]) #voice-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+html body .elder-stage .talkwrap { position: relative; z-index: 3; padding: 0.3rem 1.1rem 0; gap: 0.3rem; }
+html body .elder-stage .talk {
+  flex-direction: column; gap: 0.15rem; min-height: 6.4rem; width: 100%; border-radius: 3.2rem;
+  background: var(--bite-ink); color: #fff; box-shadow: 0 0 0 0.55rem rgb(255 255 255 / 0.18), 0 18px 30px -14px rgb(0 0 0 / 0.65);
+  font: 800 1.7rem/1.1 var(--bite-ui); letter-spacing: -0.01em;
+}
+html body .elder-stage .talk:hover:not(:disabled) { background: #000; }
+html body .elder-stage .talk .talk-icon { display: grid; place-items: center; }
+html body .elder-stage .talk .talk-sub { font: 500 1rem/1.2 var(--bite-ui); opacity: 0.92; }
+html body .elder-stage .talk:focus-visible, html body .elder-stage .elder-nav-item:focus-visible, html body .elder-stage .menu-btn:focus-visible, html body .elder-stage .seg button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px var(--bite-ink); }
+html body .elder-stage .link-btn { color: var(--bite-ink); font-weight: 600; }
+
+/* Language toggle under the control */
+html body .elder-stage .bite-lang { flex: none; padding: 0.7rem 1.1rem 0.5rem; position: relative; z-index: 3; }
+html body .elder-stage .bite-lang .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; gap: 0; padding: 0.3rem; border-radius: 999px; background: var(--bite-cream); box-shadow: var(--bite-shadow); }
+html body .elder-stage .bite-lang .seg button, html body .elder-stage .bite-lang .seg-locked { min-height: 3.5rem; border-radius: 999px; font: 800 1.15rem/1 var(--bite-ui); color: var(--bite-ink); background: transparent; display: inline-flex; align-items: center; justify-content: center; padding: 0 0.5rem; }
+html body .elder-stage .bite-lang .seg button:lang(te), html body .elder-stage .bite-lang .seg button:lang(hi) { font-family: var(--bite-indic); }
+html body .elder-stage .bite-lang .seg button[aria-pressed="true"] { background: var(--bite-yellow); box-shadow: inset 0 0 0 2px var(--bite-ink); }
+html body .elder-stage .bite-lang .seg-locked { background: var(--bite-yellow); box-shadow: inset 0 0 0 2px var(--bite-ink); }
+
+/* Emergency row + dock */
+html body .elder-stage .emergency-bar { position: relative; z-index: 6; background: var(--bite-yellow); border: 0; padding: 0 0.75rem calc(0.5rem + env(safe-area-inset-bottom)); }
+html body .elder-stage .emergency-bar-inner { gap: 0.35rem; }
+html body .elder-stage .emergency-bar .flex[data-dock] { justify-content: center; }
+html body .elder-stage .emergency-bar .call-btn { flex: 0 0 auto; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; background: var(--bite-cream); color: var(--bite-ink); box-shadow: inset 0 0 0 2px var(--bite-ink); font: 800 0.95rem/1 var(--bite-ui); }
+html body .elder-stage .alert-status { background: var(--bite-cream); color: var(--bite-ink); border-radius: 1rem; padding: 0.6rem 0.9rem; font-weight: 700; }
+html body .elder-stage .alert-status[data-state="open"], html body .elder-stage .alert-status[data-state="escalated"] { background: var(--bite-red); color: #fff; }
+html body .elder-stage .elder-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; padding: 0.4rem; margin: 0; background: var(--bite-cream); border-radius: 2rem; box-shadow: var(--bite-shadow); border: 0; }
+html body .elder-stage .elder-nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; min-height: 3.9rem; border-radius: 1.6rem; background: transparent; color: var(--bite-ink); font: 700 0.85rem/1.1 var(--bite-ui); text-decoration: none; box-shadow: none; }
+html body .elder-stage .elder-nav-item[aria-current="page"] { background: var(--bite-ink); color: #fff; box-shadow: none; }
+html body .elder-stage .elder-nav-sos { background: var(--bite-red); color: #fff; box-shadow: 0 8px 16px -8px rgb(215 25 32 / 0.8); }
+html body .elder-stage .elder-nav-sos[aria-expanded="true"] { outline: 3px solid var(--bite-ink); }
+html body .elder-stage .demo-note { display: none; }
+
+/* SOS: Amma holding the phone above a cream confirmation panel (the existing two-step flow, restyled) */
+html body .elder-stage .sos-panel { display: contents; }
+html body .elder-stage .sos-confirm[data-dock="1"] {
+  position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: stretch; background: var(--bite-yellow);
+  padding: 0; gap: 0; border-radius: 0; box-shadow: none; grid-template-columns: none;
+}
+@media (min-width: 700px) { html body .elder-stage .sos-confirm[data-dock="1"] { position: absolute; border-radius: 44px; overflow: hidden; } }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-art { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; object-position: 50% 100%; padding: max(1.2rem, env(safe-area-inset-top)) 1rem 0; margin-bottom: -2.6rem; pointer-events: none; position: relative; z-index: 0; }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-panel { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; position: relative; z-index: 1; background: var(--bite-cream); border-radius: 2.2rem 2.2rem 0 0; padding: 1.2rem 1.25rem calc(1.2rem + env(safe-area-inset-bottom)); box-shadow: 0 -14px 30px -18px rgb(60 40 0 / 0.5); }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-confirm-icon { width: 3.6rem; height: 3.6rem; background: transparent; color: var(--bite-red); }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-confirm-q { margin: 0; font: 400 clamp(2.1rem, 9.5vw, 2.9rem)/1.02 var(--bite-display); text-transform: uppercase; text-align: center; color: var(--bite-ink); }
+html body .elder-stage .sos-confirm[data-dock="1"]:lang(te) .sos-confirm-q, html body .elder-stage .sos-confirm[data-dock="1"]:lang(hi) .sos-confirm-q { font: 900 clamp(1.5rem, 6.4vw, 2rem)/1.35 var(--bite-indic); text-transform: none; }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-panel > .flex { width: 100%; gap: 0.7rem; margin-top: 0.5rem; }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-btn { min-height: 3.75rem; flex: 1; border-radius: 1.3rem; font: 800 1.15rem/1 var(--bite-ui); }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-yes { order: 2; background: var(--bite-red); color: #fff; box-shadow: 0 10px 18px -10px rgb(215 25 32 / 0.9); }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-no { order: 1; background: #fff; color: var(--bite-ink); box-shadow: inset 0 0 0 2px var(--bite-ink); }
+html body .elder-stage .sos-112 { color: var(--bite-ink); font: 700 1rem/1 var(--bite-ui); text-decoration: underline; text-underline-offset: 4px; min-height: 2.75rem; display: inline-flex; align-items: center; }
+
+/* ---------- Family dashboard ---------- */
+body:has(.fam) { background: #fbf3dd; }
+html body .fam {
+  font-family: var(--bite-ui);
+  --ink: var(--bite-ink);
+  --ink-soft: #4a3f1f;
+  --surface: #fffaf0;
+  --paper: #fbf3dd;
+  --accent: var(--bite-ink);
+  --accent-text: var(--bite-ink);
+  --accent-soft: var(--bite-cream);
+  --line: rgb(70 50 0 / 0.12);
+  --r-panel: 1.6rem;
+  --shadow-panel: 0 10px 26px -16px rgb(80 55 0 / 0.38);
+  color: var(--bite-ink);
+}
+html body .fam .fam-panel, html body .fam .bite-card { background: #fffaf0; border-radius: 1.6rem; box-shadow: var(--shadow-panel); border: 0; padding: 1.25rem; }
+html body .fam .fam-h2 { font: 800 1.35rem/1.2 var(--bite-ui); letter-spacing: -0.01em; }
+html body .fam .fam-h2 .icon { color: var(--bite-ink); }
+
+/* Sidebar: cream, six outlined destinations, yellow active pill, family vignette */
+html body .fam-side { background: #f8edd0; color: var(--bite-ink); box-shadow: none; border-radius: 1.6rem; }
+html body .fam-side .fam-brand { display: flex; align-items: center; gap: 0.55rem; font: 800 1.3rem/1 var(--bite-ui); letter-spacing: -0.02em; color: var(--bite-ink); order: 0; margin: 0; }
+html body .fam-side .fam-nav a { background: transparent; color: var(--bite-ink); box-shadow: none; font: 600 1rem/1.2 var(--bite-ui); border-radius: 0.95rem; min-height: 3rem; gap: 0.8rem; padding: 0 0.9rem; }
+html body .fam-side .fam-nav a .icon { color: var(--bite-ink); }
+html body .fam-side .fam-nav a:hover { background: rgb(255 204 0 / 0.28); }
+html body .fam-side .fam-nav a[aria-current] { background: var(--bite-yellow); font-weight: 800; box-shadow: none; }
+html body .fam-side :focus-visible { outline: 3px solid var(--bite-ink) !important; outline-offset: 2px; }
+html body .fam-side .fam-you { color: var(--ink-soft); font-size: 0.8rem; }
+html body .fam-vignette { display: none; width: 100%; height: auto; margin-top: auto; pointer-events: none; user-select: none; }
+
+/* Editorial greeting */
+html body .fam-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+html body .fam-hello { margin: 0; font: 400 clamp(2.3rem, 7vw, 3.4rem)/1 var(--bite-display); text-transform: uppercase; letter-spacing: 0.005em; }
+html body .fam-hello-sub { margin: 0.35rem 0 0; font: 500 1.1rem/1.3 var(--bite-ui); color: var(--ink-soft); }
+html body .fam-top-r { display: flex; align-items: center; gap: 0.75rem; }
+html body .fam-date { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; padding: 0 1rem; border-radius: 0.9rem; background: #fffaf0; box-shadow: var(--shadow-panel); font: 700 0.95rem/1 var(--bite-ui); }
+html body .fam-top .fam-avatar { width: 3rem; height: 3rem; border-radius: 999px; display: grid; place-items: center; background: var(--bite-yellow); color: var(--bite-ink); font: 800 1.2rem/1 var(--bite-ui); box-shadow: inset 0 0 0 2px var(--bite-ink); }
+
+/* Overview */
+html body .fam .bite-overview { display: flex; flex-direction: column; gap: 1.1rem; background: none; box-shadow: none; padding: 0; }
+html body .fam .bite-top { display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { html body .fam .bite-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr); } }
+html body .fam .bite-amma { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; min-height: 14rem; overflow: hidden; border-radius: 1.8rem; background: var(--bite-yellow); padding: 1.4rem 0 0 1.5rem; box-shadow: var(--shadow-panel); }
+html body .fam .bite-amma-text { display: flex; flex-direction: column; gap: 0.65rem; align-self: stretch; justify-content: center; padding-bottom: 1.2rem; z-index: 1; }
+html body .fam .bite-amma-name { margin: 0; font: 400 clamp(3rem, 6vw, 4.4rem)/0.95 var(--bite-display); text-transform: uppercase; }
+html body .fam .bite-chip { display: inline-flex; align-items: center; gap: 0.5rem; align-self: flex-start; margin: 0; padding: 0.45rem 0.95rem; border-radius: 999px; background: #fff; font: 800 1.05rem/1 var(--bite-ui); }
+html body .fam .bite-chip[data-tone="live"] .fam-dot { background: #1a9b3a; }
+html body .fam .bite-amma-last { margin: 0; font: 600 0.95rem/1.3 var(--bite-ui); }
+html body .fam .bite-amma img { height: 112%; width: auto; max-width: 52%; object-fit: contain; object-position: 100% 100%; align-self: flex-end; margin-right: -0.5rem; margin-bottom: -1.6rem; pointer-events: none; }
+html body .fam .bite-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 0; }
+html body .fam .bite-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.5rem; padding: 1rem 0.6rem; border-radius: 1.5rem; background: #fffaf0; box-shadow: var(--shadow-panel); }
+html body .fam .bite-stat dt { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; margin: 0; font: 700 0.88rem/1.15 var(--bite-ui); color: var(--ink-soft); }
+html body .fam .bite-stat dt .icon { width: 2.6rem; height: 2.6rem; padding: 0.55rem; border-radius: 0.9rem; background: var(--bite-yellow); color: var(--bite-ink); }
+html body .fam .bite-stat:nth-child(3) dt .icon { background: #ffd9d3; color: var(--bite-red); }
+html body .fam .bite-stat dd { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+html body .fam .bite-stat dd b { font: 800 clamp(1.7rem, 3.2vw, 2.3rem)/1 var(--bite-ui); letter-spacing: -0.02em; }
+html body .fam .bite-stat dd b.bite-small { font-size: 1.15rem; }
+html body .fam .bite-stat dd span { font: 600 0.85rem/1.25 var(--bite-ui); color: var(--ink-soft); }
+html body .fam .bite-cols { display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { html body .fam .bite-cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+html body .fam .bite-h3 { margin: 0 0 0.8rem; font: 800 1.35rem/1.2 var(--bite-ui); letter-spacing: -0.01em; }
+html body .fam .bite-tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+html body .fam .bite-tl li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.85rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
+html body .fam .bite-tl li:first-child { border-top: 0; }
+html body .fam .bite-ico { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 0.95rem; background: var(--bite-cream); color: var(--bite-ink); }
+html body .fam .bite-tl-body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+html body .fam .bite-tl-body b { font: 800 1.05rem/1.2 var(--bite-ui); }
+html body .fam .bite-tl-body span { font: 500 0.95rem/1.3 var(--bite-ui); color: var(--ink-soft); overflow-wrap: anywhere; }
+html body .fam .bite-tl-time { font: 700 0.85rem/1 var(--bite-ui); color: var(--ink-soft); background: var(--bite-cream); padding: 0.3rem 0.55rem; border-radius: 0.5rem; white-space: nowrap; }
+html body .fam .bite-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1rem; }
+html body .fam .bite-q { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; min-height: 4.2rem; padding: 0.5rem; border-radius: 1rem; background: var(--bite-cream-2); color: var(--bite-ink); font: 800 0.9rem/1.15 var(--bite-ui); text-align: center; text-decoration: none; box-shadow: var(--shadow-panel); }
+html body .fam .bite-q:first-child { background: var(--bite-red); color: #fff; }
+html body .fam .bite-q:focus-visible { outline: 3px solid var(--bite-ink); outline-offset: 2px; }
+
+/* Views that are not the Overview */
+html body .fam[data-view="conversations"] [data-pane]:not([data-pane~="conversations"]):not([data-live="true"]),
+html body .fam[data-view="wellbeing"] [data-pane]:not([data-pane~="wellbeing"]):not([data-live="true"]),
+html body .fam[data-view="settings"] [data-pane]:not([data-pane~="settings"]):not([data-pane~="devices"]):not([data-live="true"]),
+html body .fam[data-view="today"] [data-pane="conversations"],
+html body .fam[data-view="meds"] [data-pane="conversations"],
+html body .fam[data-view="alerts"] [data-pane="conversations"] { display: none !important; }
+html body .fam[data-view="today"] .fam-cols, html body .fam[data-view="alerts"] .fam-cols { display: contents; }
+html body .fam .fam-dayhead { order: -1; }
+
+/* Phone: bottom tabs, calm header */
+html body .fam-tabs { background: #fffaf0; border-top: 0; box-shadow: 0 -10px 24px -16px rgb(80 55 0 / 0.4); }
+html body .fam-tabs a { font: 700 0.7rem/1.1 var(--bite-ui); color: var(--bite-ink); }
+html body .fam-tabs a[aria-current] { background: var(--bite-yellow); box-shadow: none; color: var(--bite-ink); }
+@media (max-width: 1179px) {
+  html body .fam-side { background: #f8edd0; padding: 0.7rem 1rem; }
+  html body .fam-side .fam-brand { margin: 0; color: var(--bite-ink); font-size: 1.15rem; }
+}
+@media (min-width: 1180px) {
+  html body .fam { grid-template-columns: 16.5rem minmax(0, 1fr); gap: 1.6rem; max-width: 1480px; }
+  html body .fam-side { background: #f8edd0; gap: 1.4rem; padding: 1.4rem 1.1rem 0; overflow: hidden; }
+  html body .fam-vignette { display: block; margin: auto -0.4rem 0; width: calc(100% + 0.8rem); max-width: none; }
+  html body .fam-side .fam-you { display: none; }
+}
+@media (max-width: 640px) {
+  html body .fam .bite-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  html body .fam .bite-stat { padding: 0.8rem 0.35rem; }
+  html body .fam .bite-amma { min-height: 11.5rem; padding: 1.1rem 0 0 1.1rem; }
+  html body .fam-hello { font-size: 2.3rem; }
+}
+
+/* ---------- /experience: elder app (left ~28%) + family dashboard with Care Intelligence (right ~72%) ---------- */
+html body .xp { background: #fbf3dd; color: var(--bite-ink); font-family: var(--bite-ui); --xp-a: #fbf3dd; --xp-b: #ffe9a8; padding: 10px 18px 8px; gap: 8px; }
+html body .xp-word { font: 800 1.15rem/1 var(--bite-ui); letter-spacing: -0.02em; font-family: var(--bite-ui); }
+html body .xp-synth, html body .xp-head p { color: #4a3f1f; }
+html body .xp-head h1 { font: 400 clamp(1.5rem, 2.4vw, 2.2rem)/1 var(--bite-display); text-transform: uppercase; letter-spacing: 0.005em; }
+html body .xp-controls button { background: #fffaf0; border-color: rgb(70 50 0 / 0.2); color: var(--bite-ink); font-family: var(--bite-ui); }
+html body .xp-controls button[aria-pressed="true"], html body .xp-go { background: var(--bite-ink); color: #fff; }
+html body .xp-bite { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 72fr); gap: 14px; align-items: stretch; justify-content: stretch; flex: 1; min-height: 0; }
+html body .xp-elder, html body .xp-family { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 8px; }
+html body .xp-elder iframe, html body .xp-family iframe { flex: 1 1 0; min-height: 0; width: 100%; border: 0; display: block; }
+html body .xp-elder iframe { border-radius: 28px; background: var(--bite-yellow); box-shadow: 0 18px 40px -22px rgb(60 40 0 / 0.6); max-width: 430px; margin: 0 auto; }
+html body .xp-family iframe { border-radius: 24px; background: #fbf3dd; box-shadow: 0 18px 40px -22px rgb(60 40 0 / 0.5), inset 0 0 0 1px rgb(70 50 0 / 0.1); }
+html body .xp-elder .xp-caption { display: none; }
+html body .ci-compact { flex: none; background: #fffaf0; border-radius: 20px; padding: 10px 14px 10px; box-shadow: 0 10px 26px -18px rgb(80 55 0 / 0.5); }
+html body .ci-c-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+html body .ci-c-head h2 { margin: 0; font: 800 1rem/1 var(--bite-ui); }
+html body .ci-c-now { margin: 0 0 0 auto; font: 600 0.9rem/1.2 var(--bite-ui); color: #4a3f1f; }
+html body .ci-chain { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+html body .ci-chain li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: #f6ecd2; min-width: 0; }
+html body .ci-chain li + li::before { content: "\2192"; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); font-weight: 800; color: #7a6a30; }
+html body .ci-chain li small { font: 700 0.72rem/1 var(--bite-ui); text-transform: uppercase; letter-spacing: 0.04em; color: #5b4c1c; }
+html body .ci-chain li b { font: 700 0.88rem/1.2 var(--bite-ui); overflow-wrap: anywhere; color: #7a6a30; }
+html body .ci-chain li[data-filled="true"] { background: var(--bite-yellow); }
+html body .ci-chain li[data-filled="true"] b { color: var(--bite-ink); }
+html body .ci-chain li[data-step="family"][data-filled="true"] { background: #ffe0dc; }
+html body .ci-more { margin-top: 6px; }
+html body .ci-more summary { cursor: pointer; font: 700 0.85rem/2 var(--bite-ui); min-height: 32px; }
+html body .ci-more .ci { max-height: 38dvh; overflow-y: auto; margin-top: 6px; border-radius: 14px; }
+html body .xp-loop { padding: 0; }
+@media (min-width: 901px) { html body .xp-loop { display: none; } }
+html body .xp-loop li[data-lit="true"] .xp-node { background: var(--bite-yellow); color: var(--bite-ink); }
+@media (max-width: 900px) {
+  html body .xp-bite { grid-template-columns: minmax(0, 1fr); }
+  html body .xp-elder iframe { flex: none; height: 82dvh; max-width: none; border-radius: 0; }
+  html body .xp-family iframe { flex: none; height: 80dvh; }
+  html body .ci-chain { grid-template-columns: minmax(0, 1fr); }
+  html body .ci-chain li + li::before { content: none; }
+}
+
+/* the family dashboard inside the showcase: sidebar layout from 760px, tabs only on a phone */
+@media (min-width: 760px) {
+  html body .fam[data-stage="1"] { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 1rem; padding: 0.75rem; max-width: none; }
+  html body .fam[data-stage="1"] .fam-side { position: sticky; top: 0.75rem; align-self: start; min-height: calc(100dvh - 1.5rem); height: auto; padding: 0.9rem 0.7rem 0; overflow: hidden; gap: 0.9rem; border-radius: 1.3rem; }
+  html body .fam[data-stage="1"] .fam-nav { display: flex; flex-direction: column; margin: 0; padding: 0; gap: 0.15rem; overflow: visible; }
+  html body .fam[data-stage="1"] .fam-nav a { min-height: 2.6rem; font-size: 0.88rem; padding: 0 0.6rem; gap: 0.55rem; }
+  html body .fam[data-stage="1"] .fam-vignette { display: block; margin: auto -0.3rem 0; width: calc(100% + 0.6rem); max-width: none; }
+  html body .fam[data-stage="1"] .fam-tabs { display: none; }
+  html body .fam[data-stage="1"]:has(.fam-tabs) { padding-bottom: 0.75rem; }
+  html body .fam[data-stage="1"] .fam-hello { font-size: clamp(1.8rem, 3.4vw, 2.5rem); }
+  html body .fam[data-stage="1"] .bite-top { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr); }
+  html body .fam[data-stage="1"] .bite-amma { min-height: 11rem; }
+  html body .fam[data-stage="1"] .bite-cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+}

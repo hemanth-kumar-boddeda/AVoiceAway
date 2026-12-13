@@ -4,6 +4,7 @@ import { words, type Lang } from "./i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScene } from "./scene-art";
 import { Icon } from "../ui/glyph";
+import { ElderNav } from "./elder-nav";
 
 type AlertStatus = { id: string; state: string; createdAt: string; text: string; /** The line's own language (the spoken one), so it is shaped with the right font and read in the right voice. */ language?: string } | null;
 
@@ -11,7 +12,8 @@ type AlertStatus = { id: string; state: string; createdAt: string; text: string;
  * Always on screen, never scrolled away: Call 112 (opens the phone dialer) and the two-tap "alert my family" button.
  * The alert line comes from the server and only changes when evidence arrives. Nothing here says help is coming.
  */
-export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
+/** `dock`: the bar also carries the bottom navigation, and its SOS slot opens the same two-step confirmation. */
+export function EmergencyBar({ lang = "en-IN", dock = false }: { lang?: Lang; dock?: boolean }) {
   const w = words(lang);
   const { setScene } = useScene();
   const [alert, setAlert] = useState<AlertStatus>(null);
@@ -33,6 +35,13 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
     if (confirming) noBtn.current?.focus();
     else if (wasConfirming.current) sosBtn.current?.focus();
     wasConfirming.current = confirming;
+  }, [confirming]);
+
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setConfirming(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [confirming]);
 
   // Keep the page's bottom padding equal to the bar's real height, so nothing is ever hidden behind it.
@@ -119,8 +128,13 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
           </p>
         )}
         {confirming ? (
-          <div className="sos-confirm" role="group" aria-labelledby="sos-confirm-q" data-testid="sos-confirm">
-            <span className="sos-confirm-icon"><Icon name="bell" size={24} /></span>
+          <div className="sos-confirm" role={dock ? "dialog" : "group"} aria-modal={dock ? true : undefined} aria-labelledby="sos-confirm-q" data-testid="sos-confirm" data-dock={dock ? "1" : undefined}>
+            {dock && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="sos-art" src="/illustrations/bite/amma-sos-phone.webp" alt="" width={450} height={562} draggable={false} />
+            )}
+            <div className="sos-panel">
+            <span className="sos-confirm-icon"><Icon name={dock ? "siren" : "bell"} size={dock ? 40 : 24} /></span>
             <p id="sos-confirm-q" className="sos-confirm-q">{recipients === null ? w.alertConfirm : recipients.length ? w.alertConfirmTo.replace("{names}", recipients.join(", ")) : w.alertConfirmNobody}</p>
             <div className="flex gap-2">
               <button type="button" className="sos-btn sos-yes" onClick={() => void sendAlert()} data-testid="sos-yes">
@@ -131,20 +145,25 @@ export function EmergencyBar({ lang = "en-IN" }: { lang?: Lang }) {
                 {w.no}
               </button>
             </div>
+            {dock && <a href="tel:112" className="sos-112">{w.call112}</a>}
+            </div>
           </div>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex gap-2" data-dock={dock ? "1" : undefined}>
             <a href="tel:112" className="call-btn">
               <Icon name="phone" size={22} />
               <span>{w.call112}</span>
             </a>
-            <button ref={sosBtn} type="button" className="sos-btn" onClick={() => setConfirming(true)} data-testid="sos">
-              <Icon name="bell" size={22} />
-              <span>{w.alertFamily}</span>
-            </button>
+            {!dock && (
+              <button ref={sosBtn} type="button" className="sos-btn" onClick={() => setConfirming(true)} data-testid="sos">
+                <Icon name="bell" size={22} />
+                <span>{w.alertFamily}</span>
+              </button>
+            )}
           </div>
         )}
       </div>
+      {dock && <ElderNav lang={lang} onSos={() => setConfirming(true)} sosRef={sosBtn} sosOpen={confirming} />}
     </section>
   );
 }

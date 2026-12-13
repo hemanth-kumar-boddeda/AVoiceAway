@@ -12,14 +12,14 @@ import { Onboarding } from "./onboarding";
 import { greeting, words } from "./i18n";
 import { VoicePanel } from "./voice-panel";
 import { VoiceStrip } from "./voice-session";
-import { ElderNav } from "./elder-nav";
+import { LangSwitch } from "./lang-switch";
+import { BrandMark } from "../ui/brand-mark";
 import { SceneShell } from "./scene-art";
 import { LanguagePicker } from "./language-picker";
 import { initialScene } from "@/lib/scene";
 import { DocLang } from "./doc-lang";
 import { getMyDay } from "@/server/care/my-day";
 import { Icon } from "../ui/glyph";
-import { DayGlyph } from "../ui/art";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +46,6 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
   const next = day.slots.find((s) => s.state === "not_told_yet");
   const scene = initialScene({ onboarded: setup.onboarded, step: null });
   const w = words(lang);
-  // The household clock (India), not the server's: the sun shows from 6 in the morning to 7 in the evening.
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(new Date())) % 24;
-  const night = hour < 6 || hour >= 19;
   // First run: nothing is said, and no language assumed, until the elder has picked one.
   const pickLanguage = !setup.onboarded && !setup.languageChosen && !form && !stage;
 
@@ -58,11 +55,11 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
       <SceneShell initial={scene} lang={lang} stage={stage}>
         <div className="app-top">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="app-brand" aria-hidden="true"><img src="/icons/icon-192.png" alt="" width={32} height={32} />AVoiceAway</span>
+          <span className="app-brand" aria-hidden="true"><BrandMark height={30} />AVoiceAway</span>
           {!pickLanguage && (
             <Link href="/elder/more" className="menu-btn" data-testid="menu-link">
-              <Icon name="menu" size={22} />
-              <span>{w.menu}</span>
+              <Icon name="user" size={26} />
+              <span className="sr-only">{w.menu}: {w.profile}</span>
             </Link>
           )}
         </div>
@@ -76,11 +73,13 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
           </div>
         ) : (
           <>
-            <header className="greet">
-              <DayGlyph night={night} />
-              <h1 className="greeting">{greeting(lang, setup.name ?? (user.displayName === UNSET_ELDER_NAME ? null : user.displayName), persona.address)}</h1>
-              <p className="greet-sub">{setup.onboarded ? w.howToday : w.setupHint}</p>
+            <header className="bite-hero greet">
+              <h1 className="greeting bite-kicker">{greeting(lang, setup.name ?? (user.displayName === UNSET_ELDER_NAME ? null : user.displayName), persona.address)}</h1>
+              <p className="bite-headline" data-testid="hero-headline"><span>{w.heroA}</span> <span>{w.heroB}</span></p>
+              {!setup.onboarded && <p className="greet-sub">{w.setupHint}</p>}
             </header>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="bite-art" src="/illustrations/bite/amma-home.webp" alt="" width={450} height={562} draggable={false} />
             <VoicePanel
               glance={setup.onboarded && !stage ? (
                 <nav className="glance" aria-label={w.dayHeading} data-testid="care-glance">
@@ -111,9 +110,9 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
           </>
         )}
 
-        <EmergencyBar lang={lang} />
+        {!pickLanguage && !form && <div className="bite-lang"><LangSwitch lang={lang} label={w.langLabel} stage={stage} /></div>}
+        <EmergencyBar lang={lang} dock={setup.onboarded && !form && !pickLanguage} />
         <p className="demo-note">{w.demoNote}</p>
-        {setup.onboarded && !form && !stage && <ElderNav lang={lang} />}
       </SceneShell>
     </div>
   );

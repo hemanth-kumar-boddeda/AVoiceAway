@@ -18,6 +18,8 @@ const SLOT_LABEL: Record<string, string> = { morning: "Morning", afternoon: "Aft
 // What the elder said, in the elder's own short words; the lead only says which kind of thing it was. No emotion is ever inferred.
 const KIND_LEAD: Record<WellnessItem["kind"], string> = { symptom: "Mentioned", mood: "In their words", meal: "Had", sleep: "Sleep", activity: "Mentioned" };
 
+const KIND_TITLE: Record<WellnessItem["kind"], string> = { symptom: "Mentioned how they feel", mood: "Mood mentioned", meal: "Meal mentioned", sleep: "Sleep mentioned", activity: "Activity mentioned" };
+
 function ago(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
   if (s < 3) return "just now";
@@ -162,6 +164,16 @@ export function CaregiverDashboard({ elderName, unnamed = false, paired = false,
   const reported = slots.filter((s) => s.state !== "no_report").length;
   const lastTalk = data?.lastConversationAt ? new Date(data.lastConversationAt).toLocaleString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", day: "numeric", month: "short" }) : null;
 
+  const firstName = elderName.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const lastClock = data?.lastConversationAt ? new Date(data.lastConversationAt).toLocaleTimeString("en-IN", { timeZone: data.timeZone, hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase() : null;
+  // One timeline from stored records only: medicine reports and the elder's own wellness words, newest first. Nothing is inferred or added.
+  const activity: { key: string; at: string; icon: "pill" | "heart"; title: string; detail: string; timeText: string }[] = [
+    ...(data?.medications ?? []).flatMap((m) =>
+      m.slots.filter((x) => x.state !== "no_report" && x.reportedAt).map((x) => ({ key: `m-${m.id}-${x.slot}`, at: x.reportedAt as string, icon: "pill" as const, title: "Medicine reported", detail: `${m.name}: reported ${x.state === "reported_taken" ? "taken" : "not taken"}`, timeText: x.timeText ?? "" })),
+    ),
+    ...(data?.wellness ?? []).map((w) => ({ key: `w-${w.id}`, at: w.at, icon: "heart" as const, title: `${KIND_TITLE[w.kind]}`, detail: w.label, timeText: w.timeText })),
+  ].sort((x, y) => (x.at < y.at ? 1 : -1));
+
   return (
     <section id="family-day" aria-label={`${elderName}'s day`} className="fam-day" data-testid="dashboard">
       <header className="fam-dayhead">
@@ -237,31 +249,80 @@ export function CaregiverDashboard({ elderName, unnamed = false, paired = false,
             </p>
           )}
 
-          <section aria-labelledby="summary-heading" className="fam-panel fam-summary" data-pane="today">
+          <section aria-labelledby="summary-heading" className="bite-overview" data-pane="today">
             <h2 id="summary-heading" className="sr-only">
               {isToday ? "Today at a glance" : "That day at a glance"}
             </h2>
-            <ul className="fam-summary-lines" data-testid="summary">
+            <div className="bite-top">
+              <article className="bite-amma" data-testid="elder-hero">
+                <div className="bite-amma-text">
+                  <p className="bite-amma-name">{unnamed ? "Your elder" : firstName}</p>
+                  <p className="bite-chip" data-tone={link === "live" ? "live" : "off"}><span className="fam-dot" aria-hidden="true" />{link === "live" ? "Connected" : "Reconnecting…"}</p>
+                  <p className="bite-amma-last" data-testid="last-conversation">{lastTalk ? <>Last conversation with AVoiceAway: <b>{lastTalk}</b></> : "No conversation with AVoiceAway yet."}</p>
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/illustrations/bite/amma-home.webp" alt="" width={450} height={562} draggable={false} />
+              </article>
+              <dl className="bite-stats">
+                <div className="bite-stat">
+                  <dt><Icon name="chat" size={20} />Last conversation</dt>
+                  <dd><b>{lastClock ?? "—"}</b><span>{lastClock ? (isToday ? "Today" : "Latest") : "None yet"}</span></dd>
+                </div>
+                <div className="bite-stat">
+                  <dt><Icon name="pill" size={20} />Medicine reports</dt>
+                  <dd>{data.medications === null ? <><b className="bite-small">Not shared</b></> : slots.length === 0 ? <><b>—</b><span>No medicines listed</span></> : <><b>{reported}/{slots.length}</b><span>{reported === 0 ? `None of ${slots.length} doses reported yet` : <>doses reported</>}</span></>}</dd>
+                </div>
+                <div className="bite-stat">
+                  <dt><Icon name="heart" size={20} />Little moments</dt>
+                  <dd>{data.wellness === null ? <><b className="bite-small">Not shared</b></> : <><b>{data.wellness.length}</b><span>{data.wellness.length === 0 ? `None ${isToday ? "yet today" : "that day"}` : data.wellness.length === 1 ? "note" : "notes"}</span></>}</dd>
+                </div>
+              </dl>
+            </div>
+            <div className="bite-cols">
+              <section className="bite-card" aria-labelledby="activity-heading" data-testid="activity">
+                <h3 id="activity-heading" className="bite-h3">{isToday ? "Today\u2019s activity" : "Activity that day"}</h3>
+                {activity.length === 0 ? (
+                  <p className="fam-empty"><Icon name="clock" size={20} />Nothing reported {isToday ? "yet today" : "that day"}. That does not mean anything was missed.</p>
+                ) : (
+                  <ol className="bite-tl">
+                    {activity.map((x) => (
+                      <li key={x.key}>
+                        <span className="bite-ico" aria-hidden="true"><Icon name={x.icon} size={22} /></span>
+                        <span className="bite-tl-body"><b>{x.title}</b><span lang="und">{x.detail}</span></span>
+                        <time className="bite-tl-time">{x.timeText}</time>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+              <section className="bite-card" aria-labelledby="recent-heading">
+                <h3 id="recent-heading" className="bite-h3">Recent care interaction</h3>
+                <ul className="fam-summary-lines" data-testid="summary">
+                  {data.summary.map((line, i) => (
+                    <li key={i} className={i === data.summary.length - 1 ? "fam-fine" : "fam-sentence"}>
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+                <div className="bite-quick" aria-label="Quick actions">
+                  <a className="bite-q" href="#alerts-heading"><Icon name="siren" size={22} />Alerts</a>
+                  <a className="bite-q" href="#meds-heading"><Icon name="pill" size={22} />Medicines</a>
+                  <a className="bite-q" href="/api/care/report?days=7" download><Icon name="download" size={22} />7-day report</a>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section aria-labelledby="conversations-heading" className="bite-card bite-conversations" data-pane="conversations">
+            <h2 id="conversations-heading" className="fam-h2">Conversations</h2>
+            <p className="fam-sentence" data-testid="conversations-last">{lastTalk ? <>Last conversation with AVoiceAway: <b>{lastTalk}</b></> : "No conversation with AVoiceAway yet."}</p>
+            <h3 className="bite-h3">What {elderName} chose to share</h3>
+            <ul className="fam-summary-lines">
               {data.summary.map((line, i) => (
-                <li key={i} className={i === data.summary.length - 1 ? "fam-fine" : "fam-sentence"}>
-                  {line}
-                </li>
+                <li key={i} className={i === data.summary.length - 1 ? "fam-fine" : "fam-sentence"}>{line}</li>
               ))}
             </ul>
-            <dl className="fam-facts">
-              <div>
-                <dt><Icon name="pill" size={18} />Medicine reports</dt>
-                <dd>{data.medications === null ? "Not shared" : slots.length === 0 ? "No medicines listed" : reported === 0 ? `None of ${slots.length} doses reported yet` : <><b>{reported}</b> of {slots.length} doses reported</>}</dd>
-              </div>
-              <div>
-                <dt><Icon name="chat" size={18} />Last conversation</dt>
-                <dd data-testid="last-conversation">{lastTalk ? <>Last conversation with AVoiceAway: <b>{lastTalk}</b></> : "No conversation with AVoiceAway yet."}</dd>
-              </div>
-              <div>
-                <dt><Icon name="heart" size={18} />Little moments</dt>
-                <dd>{data.wellness === null ? "Not shared" : data.wellness.length === 0 ? `None ${isToday ? "yet today" : "that day"}` : <><b>{data.wellness.length}</b> {data.wellness.length === 1 ? "note" : "notes"} {isToday ? "today" : "that day"}</>}</dd>
-              </div>
-            </dl>
+            <p className="note-box fam-note">Care updates are short summaries of what {elderName} agreed to share. Recordings and word-for-word transcripts are not kept for family to read or play back.</p>
           </section>
 
           <div className="fam-cols">
@@ -291,7 +352,7 @@ export function CaregiverDashboard({ elderName, unnamed = false, paired = false,
             </section>
 
             <div className="flex flex-col gap-5">
-              <section aria-labelledby="wellness-heading" className="fam-panel" data-pane="today">
+              <section aria-labelledby="wellness-heading" className="fam-panel" data-pane="wellbeing">
                 <h2 id="wellness-heading" className="fam-h2">Little moments</h2>
                 {data.wellness === null ? (
                   <p className="muted" data-testid="wellness-hidden">{elderName} has chosen not to share wellness notes.</p>
@@ -309,7 +370,7 @@ export function CaregiverDashboard({ elderName, unnamed = false, paired = false,
                 )}
               </section>
 
-              <section aria-labelledby="sharing-heading" className="fam-panel" data-pane="sharing" data-testid="sharing-panel">
+              <section aria-labelledby="sharing-heading" className="fam-panel" data-pane="settings" data-testid="sharing-panel">
                 <h2 id="sharing-heading" className="fam-h2">What {elderName} shares</h2>
                 <ul className="fam-perms">
                   <li data-on={data.sharing.active}><Icon name={data.sharing.active ? "shield" : "lock"} size={20} /><span>Sharing with family</span><b>{data.sharing.active ? "On" : "Off"}</b></li>

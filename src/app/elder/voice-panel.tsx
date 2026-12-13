@@ -120,6 +120,12 @@ export function VoicePanel({ glance, children }: { /** The small care summary un
   const busy = phase !== "idle";
   const orbState: OrbState = error && !busy ? "error" : phase;
   const talkLabel = active || busy ? w.stop : w.talk;
+  // The CSS shows the headline, Amma and the language toggle at rest and the conversation layout while anything is happening.
+  const convo = busy || active || Boolean(exchange) || Boolean(error);
+  useEffect(() => {
+    const app = centerBox.current?.closest<HTMLElement>(".app");
+    if (app) app.dataset.convo = convo ? "1" : "0";
+  }, [convo]);
 
   return (
     <>
@@ -217,7 +223,8 @@ export function VoicePanel({ glance, children }: { /** The small care summary un
         </form>
         <button type="button" onClick={onTalk} disabled={!micAvailable} className="talk" data-testid="talk" data-session={active ? "on" : "off"} data-busy={active || busy ? "true" : "false"}>
           <span className="talk-icon"><Icon name={active || busy ? "stop" : "mic"} size={30} /></span>
-          <span className="talk-label">{talkLabel}</span>
+          <span className="talk-label">{active || busy ? talkLabel : w.tapToTalk}</span>
+          {!active && !busy && <span className="talk-sub">{w.talkSub}</span>}
         </button>
         {/* Typing is offered only when it can work: no dead "Type instead" link and no setting names on the elder's screen (finale U2). */}
         {textAvailable && <button

@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../ui/glyph";
 
-type Tab = { id: string; label: string; icon: "sun" | "bell" | "pill" | "shield" | "device" };
+type Tab = { id: string; label: string; icon: "home" | "chat" | "pill" | "heart" | "siren" | "settings" };
 
 /** Section id -> the view it opens. */
-export const VIEW_OF: Record<string, string> = { "family-day": "today", "alerts-heading": "alerts", "meds-heading": "meds", "sharing-heading": "sharing", "pair-heading": "devices" };
+export const VIEW_OF: Record<string, string> = { "family-day": "today", "conversations-heading": "conversations", "meds-heading": "meds", "wellness-heading": "wellbeing", "alerts-heading": "alerts", "pair-heading": "settings", "sharing-heading": "settings" };
 
 /** Caregiver navigation (this bar on a phone, the sidebar links on a wide screen): each destination is its own view, chosen by the address hash.
  * It sets data-view on the page; panes tagged data-pane are shown only in their own view (globals.css). A live alert is shown in every view. */

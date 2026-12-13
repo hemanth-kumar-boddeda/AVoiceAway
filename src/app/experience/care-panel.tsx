@@ -30,7 +30,7 @@ function Line({ n, label, value, note, tone, testid }: { n: number; label: strin
   );
 }
 
-export function CarePanel({ feed, items }: { feed: Feed | null; items: FeedItem[] }) {
+export function CarePanel({ feed, items, compact = false }: { feed: Feed | null; items: FeedItem[]; compact?: boolean }) {
   const p = feed?.profile;
   const drafts = feed?.drafts.filter((d) => d.status === "draft") ?? [];
   const language = p && (p.onboarded || (p.step && p.step !== "language")) ? p.language : null;
@@ -56,6 +56,39 @@ export function CarePanel({ feed, items }: { feed: Feed | null; items: FeedItem[
     }, [])
     .slice(0, 4);
   const tone = al && !al.acknowledged && al.state === "open" ? "alert" : newest?.stage ?? "idle";
+
+  if (compact) {
+    // The same feed, shown as the five-step chain. A step stays "Waiting" until its real event exists; nothing is filled in ahead of time.
+    const heard = last(items, (i) => i.stage === "listen");
+    const steps = [
+      { id: "heard", label: "Heard", value: heard?.title ?? null },
+      { id: "understood", label: "Understood", value: understood?.title ?? null },
+      { id: "confirmed", label: "Confirmed", value: confirmed },
+      { id: "recorded", label: "Recorded", value: recorded?.title ?? null },
+      { id: "family", label: "Family action", value: action ?? (connect ? connect.title : null) },
+    ];
+    return (
+      <section className="ci-compact" data-tone={tone} aria-label="Care Intelligence" data-testid="care-intel">
+        <header className="ci-c-head">
+          <h2>Care Intelligence</h2>
+          <span className="xp-live"><i />Live</span>
+          <p className="ci-c-now" aria-live="polite" data-testid="care-now-compact">{newest ? newest.title : "Ready when you are"}</p>
+        </header>
+        <ol className="ci-chain" data-testid="care-chain">
+          {steps.map((s) => (
+            <li key={s.id} data-filled={Boolean(s.value)} data-step={s.id}>
+              <small>{s.label}</small>
+              <b>{s.value ?? "Waiting"}</b>
+            </li>
+          ))}
+        </ol>
+        <details className="ci-more" data-testid="care-more">
+          <summary>All validated events</summary>
+          <CarePanel feed={feed} items={items} />
+        </details>
+      </section>
+    );
+  }
 
   return (
     <div className="ci" data-tone={tone}>
