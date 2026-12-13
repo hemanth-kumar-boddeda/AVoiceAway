@@ -17,6 +17,8 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Static files (illustrations, icons, logo): the standalone output does not include public/.
+COPY --from=build --chown=node:node /app/public ./public
 # Migrations run inside this image: SQL files, the runner script, and complete copies of
 # its two runtime packages (the standalone trace only keeps files the app itself imports).
 # Approved emergency recordings (see assets/voice/cache/manifest.json); empty until a person approves them.
