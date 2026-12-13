@@ -417,3 +417,14 @@ html body .land .land-tag::before { content: ""; width: 0.55rem; height: 0.55rem
 html body .land .hero .eyebrow { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.1rem; font: 700 0.9rem/1 var(--bite-ui); letter-spacing: 0.02em; color: var(--bite-ink); }
 html body .land .lede { font-weight: 500; line-height: 1.5; }
 @media (max-width: 900px) { html body .land .land-duo { width: min(22rem, 92%); } html body .land .land-art-side { left: -0.4rem; bottom: -1.6rem; } }
+/* Showcase: the real screens. Smooth anchor scroll and one gentle reveal, both off for reduced motion. */
+html { scroll-behavior: smooth; }
+html body .land .show-img { display: block; width: 100%; height: auto; margin: 1.6rem 0 0; border-radius: 28px; box-shadow: 0 24px 50px -24px rgb(60 40 0 / 0.45); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    html body .land .show-img, html body .land .moment, html body .land .land-duo { animation: land-rise both ease-out; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+}
+@keyframes land-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html body .land .show-lede { font-size: 1.15rem; font-weight: 500; max-width: 40rem; margin: 0.6rem 0 0; }

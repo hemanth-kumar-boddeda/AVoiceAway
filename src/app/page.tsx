@@ -76,6 +76,15 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="day show" id="see" aria-labelledby="see-title">
+        <div className="day-in">
+          <h2 id="see-title">See it. Her phone. Their dashboard.</h2>
+          <p className="show-lede">She taps once and talks. The family sees what she chose to share, the moment she shares it.</p>
+          <img className="show-img" src="/illustrations/bite/showcase-mobile-screens.webp" alt="Five phone screens: Tap to talk, listening to her voice, today's updates, the family view, and the Send an alert screen." width={1774} height={887} loading="lazy" />
+          <img className="show-img" src="/illustrations/bite/showcase-family-dashboard.webp" alt="Her phone beside the family dashboard on a laptop: medication reported, concern noted, quick actions." width={1672} height={941} loading="lazy" />
+        </div>
+      </section>
+
       <section className="day" id="how" aria-labelledby="how-title">
         <div className="day-in">
           <h2 id="how-title">She talks. The family knows. Only what she agreed to.</h2>
