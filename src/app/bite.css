@@ -344,3 +344,40 @@ html body .elder-stage .persona-age { font: 600 0.9rem/1.3 var(--bite-ui); }
 /* persona chip sits in the flow above the pill, not on top of it */
 html body .elder-stage .talkwrap .persona { position: static; align-self: flex-start; margin: 0 0 0.35rem; }
 html body .elder-stage .bite-art { margin-bottom: -3.2rem; }
+
+/* ---------- Active voice conversation (listening / thinking / speaking) ---------- */
+html body .elder-stage .app[data-convo="1"] .bite-art { display: none; }
+/* the greeting and headline step aside but stay readable to screen readers (the h1 carries the greeting) */
+html body .elder-stage .app[data-convo="1"] .bite-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
+html body .elder-stage .app[data-convo="1"] .center { justify-content: flex-start; gap: 0.5rem; padding: 0.4rem 1.25rem 0; }
+html body .elder-stage .app[data-convo="1"] .voice-state { order: 1; }
+html body .elder-stage .app[data-convo="1"] .voice-status { font: 400 clamp(2.6rem, 13vw, 3.6rem)/0.95 var(--bite-display); text-transform: uppercase; color: var(--bite-ink); text-align: left; letter-spacing: 0; }
+html body .elder-stage:lang(te) .app[data-convo="1"] .voice-status, html body .elder-stage:lang(hi) .app[data-convo="1"] .voice-status { font: 900 clamp(1.8rem, 9vw, 2.6rem)/1.2 var(--bite-indic); text-transform: none; }
+html body .elder-stage .app[data-convo="1"] .voice-state { align-self: stretch; text-align: left; }
+/* black audio-reactive waveform: the real bars driven by mic or playback level */
+html body .elder-stage .app[data-convo="1"] .wavebars { order: 2; align-self: stretch; height: 5.2rem; justify-content: center; gap: 5px; }
+html body .elder-stage .app[data-convo="1"] .wavebars > * { background: var(--bite-ink) !important; border-radius: 99px; }
+/* the orb becomes the concentric rings behind the Stop control */
+html body .elder-stage .app[data-convo="1"] .orb-row { order: 3; margin: 0.4rem 0; }
+html body .elder-stage .app[data-convo="1"] .voice-orb { width: 7rem; height: 7rem; }
+html body .elder-stage .app[data-convo="1"] .voice-halo i { border: 3px solid rgb(17 17 17 / 0.28); background: transparent; }
+html body .elder-stage .app[data-convo="1"] .orb-stage { opacity: 0.0; }
+/* the words: one cream surface */
+html body .elder-stage .app[data-convo="1"] .exchange { order: 4; align-self: stretch; background: var(--bite-cream); border-radius: 1.6rem; padding: 1rem 1.15rem; color: var(--bite-ink); box-shadow: 0 10px 26px -18px rgb(0 0 0 / 0.5); max-height: 38dvh; overflow: auto; }
+html body .elder-stage .app[data-convo="1"] .exchange p { color: var(--bite-ink); }
+/* Stop: large black circle with yellow concentric rings */
+html body .elder-stage .app[data-convo="1"] .talk { width: 6.4rem; height: 6.4rem; min-height: 6.4rem; padding: 0; border-radius: 50%; margin: 0.3rem auto; background: var(--bite-ink); color: #fff; box-shadow: 0 0 0 0.55rem #FFE066, 0 0 0 1.1rem #FFD92E, 0 14px 26px -10px rgb(0 0 0 / 0.55); flex-direction: column; gap: 0.1rem; justify-content: center; }
+html body .elder-stage .app[data-convo="1"] .talk .talk-icon { background: transparent; width: auto; height: auto; }
+html body .elder-stage .app[data-convo="1"] .talk .talk-label { font: 800 0.95rem/1 var(--bite-ui); color: #fff; }
+html body .elder-stage .app[data-convo="1"] .talkwrap { padding-block: 1.3rem 0.8rem; }
+
+/* Panels grow to their content (see experience-client): no scrolling inside a frame; the elder phone stays in view beside a tall dashboard. */
+@media (min-width: 901px) {
+  html body .xp-bite { flex: none; min-height: auto; align-items: start; }
+  html body .xp-elder { position: sticky; top: 8px; }
+  html body .xp-elder iframe, html body .xp-family iframe { flex: none; }
+}
+html body .xp-elder iframe, html body .xp-family iframe { overflow: hidden; }
+html body .ci-more .ci { max-height: none; overflow: visible; }
+/* The loop strip stays on screen while the dashboard scrolls past it. */
+@media (min-width: 901px) { html body .xp-family .ci-compact { position: sticky; bottom: 8px; z-index: 5; box-shadow: 0 -6px 24px -10px rgb(60 40 0 / 0.35), 0 0 0 1px rgb(70 50 0 / 0.12); } }

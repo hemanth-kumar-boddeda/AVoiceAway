@@ -213,6 +213,24 @@ export function ExperienceClient() {
     gsap.fromTo('.xp-elder iframe', { boxShadow: "0 0 0 0 rgba(120,160,110,.0)" }, { boxShadow: "0 0 0 16px rgba(120,160,110,.35)", duration: 0.9, yoyo: true, repeat: 1, ease: "sine.inOut" });
   }, [alertAcked]);
 
+  // Both frames grow to their content so nothing scrolls inside a panel: the elder phone and the family dashboard show every
+  // word, font and icon; at most the page scrolls once. Same-origin frames, so their documents can be measured.
+  useEffect(() => {
+    const t = setInterval(() => {
+      for (const [sel, wide, narrow] of [[".xp-elder iframe", 130, 0.82], [".xp-family iframe", 330, 0.8]] as const) {
+        const f = document.querySelector<HTMLIFrameElement>(sel);
+        const d = f?.contentDocument;
+        if (!f || !d?.documentElement) continue;
+        const floor = innerWidth <= 900 ? narrow * innerHeight : Math.max(420, innerHeight - wide);
+        let extra = 0;
+        for (const e of d.querySelectorAll<HTMLElement>("*")) if (e.clientHeight > 100 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2) extra = Math.max(extra, e.scrollHeight - e.clientHeight);
+        const need = Math.ceil(Math.max(floor, d.documentElement.scrollHeight + extra));
+        if (Math.abs(need - f.clientHeight) > 2) f.style.height = need + "px";
+      }
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
+
   async function start() {
     setBusy(true);
     setError(null);
