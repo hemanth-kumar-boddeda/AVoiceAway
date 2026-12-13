@@ -120,7 +120,7 @@ export async function startExperience(label: string, opts: { presenter?: boolean
 
 /** First half, shown on the family side: a fresh synthetic household and a one-time code for the elder's phone. */
 export async function startPairing(label: string, opts: { presenter?: boolean } = {}) {
-  const demo = await createSyntheticDemoHousehold({ deviceLabel: `${label} (family panel)`, kind: "fresh" });
+  const demo = await createSyntheticDemoHousehold({ deviceLabel: `${label} (family panel)`, kind: "fresh", withMedicines: true });
   const caregiver = (await resolveSession(demo.token))!;
   const { code } = await createInvite(caregiver, "elder");
   // Only a household started by the authenticated presenter (the route verified the presenter cookie) is marked for real calls,

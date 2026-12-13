@@ -42,7 +42,8 @@ const SYNTHETIC = {
 } as const;
 
 /** Creates an isolated synthetic household and a caregiver session for the requesting device. */
-export async function createSyntheticDemoHousehold(input: { deviceLabel: string; kind?: DemoKind }) {
+/** `withMedicines`: a fresh household whose family has already entered the sample medicines (the live experience); the elder still sets herself up by voice. */
+export async function createSyntheticDemoHousehold(input: { deviceLabel: string; kind?: DemoKind; withMedicines?: boolean }) {
   const fresh = input.kind === "fresh";
   const sample = input.kind === "sample";
   const db = getDb();
@@ -78,7 +79,7 @@ export async function createSyntheticDemoHousehold(input: { deviceLabel: string;
         { householdId: household.id, elderId: elder.id, kind: "routine", label: "morning walk", value: "daily routine" },
       ]);
     }
-    for (const med of fresh ? [] : SYNTHETIC.medications) {
+    for (const med of fresh && !input.withMedicines ? [] : SYNTHETIC.medications) {
       const [row] = await tx
         .insert(schema.medications)
         .values({ householdId: household.id, elderId: elder.id, name: med.name, aliases: [...med.aliases], doseText: med.doseText })

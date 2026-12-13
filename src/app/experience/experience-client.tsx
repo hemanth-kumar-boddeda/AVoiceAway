@@ -65,6 +65,7 @@ function Link({ lit, pulse }: { lit: boolean; pulse: number }) {
 
 export function ExperienceClient() {
   const [started, setStarted] = useState<boolean | null>(null);
+  const autoStarted = useRef(false);
   const [epoch, setEpoch] = useState(0);
   const [look, setLook] = useState(""); // ?look=spark on /experience shows the spark look on the elder screen
   const [intro, setIntro] = useState(true); // opening title, about 2.5 s, never blocks clicks
@@ -158,6 +159,8 @@ export function ExperienceClient() {
       const res = await fetch("/api/experience/feed?after=0", { cache: "no-store" }).catch(() => null);
       setStarted(Boolean(res?.ok));
       if (res?.ok) absorb((await res.json()) as Feed, true);
+      // No session yet: connect both sides at once so the page is live on open. ?pair=1 keeps the manual one-time-code screen.
+      else if (!autoStarted.current && new URLSearchParams(window.location.search).get("pair") !== "1") { autoStarted.current = true; void start(); }
     })();
   }, [absorb]);
 
