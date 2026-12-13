@@ -23,7 +23,7 @@ else {
   Write-Host "LIVE mode: a synthetic household started by the presenter may ring the ONE number in TELEPHONY_AUTHORIZED_NUMBERS."
 }
 if ($Supervised) { $env:DEMO_CALL_AFTER_MS = "5000"; $env:DEMO_TICK_MS = "2000"; Write-Host "SUPERVISED timing: first call after 5 s (demo only)." } else { Remove-Item Env:DEMO_CALL_AFTER_MS, Env:DEMO_TICK_MS -ErrorAction SilentlyContinue }
-if ($Gate) { $key = -join ((48..57) + (97..102) | Get-Random -Count 40 | ForEach-Object { [char]$_ }); $env:ACCESS_GATE_TOKEN = $key; Set-Content $LinksFile "Open ONCE per browser: http://localhost:$Port/?k=$key" ; Write-Host "Gate on. Link written to $LinksFile (outside the repo)." }
+if ($Gate) { $bytes = New-Object byte[] 32; $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($bytes); $rng.Dispose(); $key = -join ($bytes | ForEach-Object { $_.ToString('x2') }); $env:ACCESS_GATE_TOKEN = $key; Set-Content $LinksFile "Open ONCE per browser: http://localhost:$Port/?k=$key" ; Write-Host "Gate on. Link written to $LinksFile (outside the repo)." }
 Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 $args2 = @("scripts/serve.mjs","$Port",$Dist); if ($blank) { $args2 += @("--blank",$blank) }
 node @args2

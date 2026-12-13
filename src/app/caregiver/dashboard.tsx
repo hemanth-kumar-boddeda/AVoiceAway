@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dashboard, MedicationSlot, WellnessItem } from "@/server/care/dashboard";
 import { Icon } from "../ui/glyph";
+import { MedicineForm } from "./contacts-panel";
 
 // How often the page asks "has anything changed?" (a very small request). A change shows up within one poll plus one fetch.
 const POLL_MS = 2000;
@@ -328,6 +329,12 @@ export function CaregiverDashboard({ elderName, unnamed = false, paired = false,
           <div className="fam-cols">
             <section aria-labelledby="meds-heading" className="fam-panel" data-pane="meds">
               <h2 id="meds-heading" className="fam-h2">Medicines</h2>
+              {data.medications !== null && (
+                <details className="add-medicine" data-testid="add-medicine">
+                  <summary className="btn-primary" style={{ display: "inline-flex", cursor: "pointer" }}>Add a medicine</summary>
+                  <div className="pt-3"><MedicineForm /></div>
+                </details>
+              )}
               {data.medications === null ? (
                 <p className="muted" data-testid="medication-hidden">{elderName} has chosen not to share medicine reports.</p>
               ) : data.medications.length === 0 ? (
