@@ -28,7 +28,7 @@
 | Hosted experience | Local, no keys |
 | --- | --- |
 | Open [the interactive experience](https://avoiceaway.onrender.com/experience). | Clone and run the Docker commands below. |
-| Pair a fictional profile, tap Talk and just chat. The hosted app and video still show the earlier scripted setup. | Open `http://localhost:3000/experience`. |
+| It opens already connected: a fictional Lakshmi and her family dashboard, side by side. Tap Talk and speak; her setup, consent, medicines and any emergency show up on the family side as they happen. | Open `http://localhost:3000/experience`. |
 | Try a Telugu, Hindi, English or code-mixed medicine report and inspect Care Intelligence and family updates. | Inspect the interface, pairing, consent, care views and provider status. |
 
 ```bash

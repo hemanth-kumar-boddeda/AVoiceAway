@@ -22,7 +22,7 @@ export default async function Home() {
       <DemoStrip />
       <header className="land-head">
         <span className="wordmark">AVoiceAway</span>
-        <a className="btn-secondary" href="#start">Try the demo</a>
+        <Link className="btn-secondary" href="/experience">Start live demo</Link>
       </header>
 
       <section className="hero" aria-labelledby="hero-title">
@@ -33,7 +33,7 @@ export default async function Home() {
           </h1>
           <p className="lede mt-5">Your mother just talks, in her own language. Her family far away sees what she chose to share, and is alerted the moment she says she needs help.</p>
           <div className="cta">
-            <Link className="btn-primary" href="/experience">See it live</Link>
+            <Link className="btn-primary" href="/experience">Start live demo</Link>
             <a className="quiet-link" href="#how">How it works</a>
           </div>
           <p className="eyebrow mt-3">Telugu · Hindi · English · Tenglish · Hinglish</p>
@@ -100,7 +100,7 @@ export default async function Home() {
             </div>
           </div>
           <div className="cta mt-6">
-            <Link className="btn-primary" href="/experience">Watch it work, live</Link>
+            <Link className="btn-primary" href="/experience">Start live demo</Link>
           </div>
         </div>
       </section>
