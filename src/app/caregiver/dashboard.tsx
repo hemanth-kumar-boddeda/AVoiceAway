@@ -1,6 +1,6 @@
 "use client";
 
-import { ArtFamily } from "@/app/ui/art";
+import { ArtTwoHomes } from "@/app/ui/art";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dashboard, MedicationSlot, WellnessItem } from "@/server/care/dashboard";
@@ -35,7 +35,27 @@ function dayTabs(today: string) {
   ];
 }
 
-export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: string; unnamed?: boolean }) {
+/** Three real stages. A stage is "done" only when the application state says so; consent is always pending inside the gate. */
+function ConnectionStages({ paired, setupDone }: { paired: boolean; setupDone: boolean }) {
+  const stages = [
+    { label: "Device paired", done: paired },
+    { label: "Elder setup", done: setupDone },
+    { label: "Sharing consent", done: false },
+  ];
+  const current = stages.findIndex((x) => !x.done);
+  return (
+    <ol className="fam-stages" aria-label="Connection progress">
+      {stages.map((x, i) => (
+        <li key={x.label} data-state={x.done ? "done" : i === current ? "now" : "next"} aria-current={i === current ? "step" : undefined}>
+          <span className="fam-stage-dot" aria-hidden="true">{x.done ? <Icon name="check" size={14} /> : i + 1}</span>
+          <span>{x.label}<small>{x.done ? "Done" : i === current ? "Waiting" : "Not yet"}</small></span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function CaregiverDashboard({ elderName, unnamed = false, paired = false, setupDone = false }: { elderName: string; unnamed?: boolean; paired?: boolean; setupDone?: boolean }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [gate, setGate] = useState<Gate>(null);
   const [link, setLink] = useState<Link>("retrying");
@@ -175,10 +195,12 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
 
       {gate === "consent" && (
         <div className="fam-panel fam-gate" data-testid="consent-pending-panel">
-          <ArtFamily />
-          <span className="fam-gate-icon"><Icon name="lock" size={26} /></span>
+          <ArtTwoHomes />
+          <h2 className="fam-gate-title">{unnamed ? "Connecting with your family" : `Connecting with ${elderName}`}</h2>
+          <ConnectionStages paired={paired} setupDone={setupDone} />
           <p className="fam-gate-text" data-testid="consent-pending">
-            <span className="st-long">Waiting for {elderName}&apos;s consent. Care records stay private until they agree on their own device. If sharing was switched off, nothing from before is shown.</span><span className="st-short">{unnamed ? <><b>Their voice comes first.</b> Their day will appear here once they choose to share it.</> : <><b>{elderName} is in charge of what you see.</b> Their day will appear here when they choose to share it.</>}</span>
+            {setupDone ? <>Waiting for {elderName}&apos;s consent. </> : <>The setup happens on {unnamed ? "their" : `${elderName}'s`} own phone: they choose a language, say their name, and decide what to share. </>}
+            Care records stay private until they agree. Emergency alerts never wait for this.
           </p>
           <ul className="fam-preview" aria-label="What will appear here">
             <li><Icon name="heart" size={20} /><span><b>Little moments</b> What they choose to share about their day.</span></li>
@@ -216,7 +238,7 @@ export function CaregiverDashboard({ elderName, unnamed = false }: { elderName: 
           )}
 
           <section aria-labelledby="summary-heading" className="fam-panel fam-summary" data-pane="today">
-            <h2 id="summary-heading" className="fam-kicker">
+            <h2 id="summary-heading" className="sr-only">
               {isToday ? "Today at a glance" : "That day at a glance"}
             </h2>
             <ul className="fam-summary-lines" data-testid="summary">

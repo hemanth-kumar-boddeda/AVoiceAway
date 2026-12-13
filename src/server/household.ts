@@ -21,5 +21,6 @@ export async function getHouseholdOverview(actor: SessionUser) {
     ageYears: elder.ageYears,
     language: LANGUAGE_NAMES[elder.preferredLanguage as VoiceLanguage] ?? null,
     consentActive: await hasActiveConsent(actor.householdId),
+    setupDone: Boolean(elder.onboardedAt),
   };
 }

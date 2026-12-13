@@ -46,15 +46,15 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
         <aside className="fam-side" aria-label="Household">
           <p className="fam-brand">AVoiceAway</p>
           <div className="fam-house">
-            <span className="fam-avatar" aria-hidden="true">{initial}</span>
+            <span className="fam-avatar" aria-hidden="true" data-unnamed={unnamed ? "1" : undefined}>{unnamed ? <Icon name="heart" size={22} /> : initial}</span>
             <div className="min-w-0">
-              <h1 className="fam-elder">{stage ? (unnamed ? "The family day" : `${overview.elderName}’s day`) : overview.elderName}</h1>
+              <h1 className="fam-elder">{stage ? (unnamed ? "The family day" : `${overview.elderName}’s day`) : unnamed ? "Your family connection" : overview.elderName}</h1>
               {!stage && !unnamed && (
                 <p className="fam-meta" data-testid="elder-identity">
                   {[overview.ageYears ? `${overview.ageYears} years` : null, overview.language ? `Speaks ${overview.language}` : null, devices.some((d) => d.role === "elder" && !d.revokedAt) ? "Phone paired" : "No phone paired yet"].filter(Boolean).join(" · ")}
                 </p>
               )}
-              {overview.isSyntheticDemo && !stage && <p className="fam-meta">{overview.name} · demo expires {expires} IST</p>}
+              {overview.isSyntheticDemo && !stage && !unnamed && <p className="fam-meta">{overview.name} · demo expires {expires} IST</p>}
             </div>
           </div>
           {!stage && (
@@ -73,7 +73,7 @@ export default async function CaregiverPage({ searchParams }: { searchParams: Pr
           {/* Alerts and medicine checks first (finale U3), then the day. */}
           <AlertsPanel />
           <div className="contents" data-pane="meds"><DraftsPanel drafts={drafts} elderName={overview.elderName} /></div>
-          <CaregiverDashboard elderName={overview.elderName} unnamed={unnamed} />
+          <CaregiverDashboard elderName={overview.elderName} unnamed={unnamed} paired={devices.some((d) => d.role === "elder" && !d.revokedAt)} setupDone={overview.setupDone} />
 
           {shared && <div className="contents" data-pane="sharing"><CompletePanel contacts={contacts} elderName={overview.elderName} stage={stage} /></div>}
 

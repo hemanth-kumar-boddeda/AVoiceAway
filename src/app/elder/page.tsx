@@ -19,6 +19,7 @@ import { initialScene } from "@/lib/scene";
 import { DocLang } from "./doc-lang";
 import { getMyDay } from "@/server/care/my-day";
 import { Icon } from "../ui/glyph";
+import { DayGlyph } from "../ui/art";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,9 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
   const next = day.slots.find((s) => s.state === "not_told_yet");
   const scene = initialScene({ onboarded: setup.onboarded, step: null });
   const w = words(lang);
+  // The household clock (India), not the server's: the sun shows from 6 in the morning to 7 in the evening.
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(new Date())) % 24;
+  const night = hour < 6 || hour >= 19;
   // First run: nothing is said, and no language assumed, until the elder has picked one.
   const pickLanguage = !setup.onboarded && !setup.languageChosen && !form && !stage;
 
@@ -73,6 +77,7 @@ export default async function ElderPage({ searchParams }: { searchParams: Promis
         ) : (
           <>
             <header className="greet">
+              <DayGlyph night={night} />
               <h1 className="greeting">{greeting(lang, setup.name ?? (user.displayName === UNSET_ELDER_NAME ? null : user.displayName), persona.address)}</h1>
               <p className="greet-sub">{setup.onboarded ? w.howToday : w.setupHint}</p>
             </header>
