@@ -104,7 +104,7 @@ export function AlertsPanel() {
             </p>
             <p className="text-sm muted">{new Date(a.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST</p>
             {a.state === "acknowledged" && <p data-testid="alert-acked">{a.acknowledgedBy ?? "A family member"} saw this alert. That does not mean help is on the way.</p>}
-            {a.state === "escalated" && <p className="font-semibold">Nobody has acknowledged yet. Phone calls are being tried.</p>}
+            {a.state === "escalated" && <p className="font-semibold">{t?.configured && t.allowedForThisHousehold ? "Nobody has acknowledged yet. Phone calls are being tried." : "Nobody has acknowledged yet. No phone call is placed for this demo household."}</p>}
             {a.unreached && <p className="font-semibold text-red-900" data-testid="alert-unreached">No one has acknowledged this alert after 10 minutes. Please call them now.</p>}
             <ul className="fam-deliveries">
               {a.deliveries.map((d) => (
