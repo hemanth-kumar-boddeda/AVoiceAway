@@ -1,72 +1,72 @@
 {
-  "measuredAt": "2026-12-12T09:22:48.199Z",
+  "measuredAt": "2026-12-12T15:54:45.044Z",
   "method": "Playwright, two browser contexts, production build, foreground tab; clock starts when the PostgreSQL transaction commits and stops when the caregiver's DOM shows the change (polled every 50 ms)",
   "updates": 12,
-  "minMs": 128,
-  "medianMs": 1182,
-  "maxMs": 2053,
+  "minMs": 400,
+  "medianMs": 1220,
+  "maxMs": 2117,
   "allUnder3000ms": true,
   "pollIntervalMs": 2000,
   "samples": [
     {
       "n": 1,
       "kind": "wellness note",
-      "ms": 1553
+      "ms": 1542
     },
     {
       "n": 2,
       "kind": "wellness note",
-      "ms": 1176
+      "ms": 1165
     },
     {
       "n": 3,
       "kind": "medicine report",
-      "ms": 833
+      "ms": 770
     },
     {
       "n": 4,
       "kind": "wellness note",
-      "ms": 470
+      "ms": 400
     },
     {
       "n": 5,
       "kind": "wellness note",
-      "ms": 2053
+      "ms": 2092
     },
     {
       "n": 6,
       "kind": "correction",
-      "ms": 1573
+      "ms": 1591
     },
     {
       "n": 7,
       "kind": "wellness note",
-      "ms": 1188
+      "ms": 1172
     },
     {
       "n": 8,
       "kind": "wellness note",
-      "ms": 841
+      "ms": 894
     },
     {
       "n": 9,
       "kind": "correction",
-      "ms": 477
+      "ms": 458
     },
     {
       "n": 10,
       "kind": "wellness note",
-      "ms": 128
+      "ms": 2117
     },
     {
       "n": 11,
       "kind": "wellness note",
-      "ms": 1593
+      "ms": 1610
     },
     {
       "n": 12,
       "kind": "correction",
-      "ms": 1286
+      "ms": 1267
     }
   ]
 }

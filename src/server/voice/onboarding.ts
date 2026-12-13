@@ -16,9 +16,16 @@ export const PROFILE_FIELDS = ["name", "age"] as const;
 export type ProfileField = (typeof PROFILE_FIELDS)[number];
 
 const GREETING: Record<VoiceLanguage, string> = {
-  "te-IN": "నమస్కారం అండి! నేను ఎ వాయిస్ అవే, ఒక AI ని. మన మాటలు రాతగా సేవ్ అవుతాయి. ఎలా ఉన్నారు?",
-  "hi-IN": "नमस्ते जी! मैं ए वॉइस अवे हूँ, एक AI। हमारी बातें लिखकर सहेजी जाती हैं। आप कैसे हैं?",
-  "en-IN": "Hello! I'm A Voice Away, an AI. What we say is saved as text. How are you?",
+  "te-IN": "నమస్కారం అండి! నేను ఎ వాయిస్ అవే, ఒక AI ని. మన మాటలు రాతగా సేవ్ అవుతాయి. మీ పేరు ఏమిటి అండి?",
+  "hi-IN": "नमस्ते जी! मैं ए वॉइस अवे हूँ, एक AI। हमारी बातें लिखकर सहेजी जाती हैं। आपका नाम क्या है?",
+  "en-IN": "Hello! I'm A Voice Away, an AI. What we say is saved as text. What is your name?",
+};
+
+/** The fixed second question: asked right after the name is saved, so the order is always name, age, then family sharing. */
+export const AGE_QUESTION: Record<VoiceLanguage, string> = {
+  "te-IN": "ధన్యవాదాలు అండి. మీ వయసు ఎంత?",
+  "hi-IN": "धन्यवाद जी। आपकी उम्र कितनी है?",
+  "en-IN": "Thank you. How old are you?",
 };
 
 const QUIET: Record<VoiceLanguage, string> = {
@@ -100,13 +107,20 @@ export function volunteered(said: string): { name?: string; age?: number; addres
 export type ProfilePlan = ((tx: Tx) => Promise<void>) & { fields: Partial<typeof schema.users.$inferInsert> };
 
 /** The writes allowed by what this person just said. `lastAsked` is the assistant's previous sentence. Null when nothing changes. */
-export function planProfile(args: { actor: SessionUser; transcript: string; lastAsked: string; proposal: unknown; stored: unknown }): ProfilePlan | null {
+// What a person says to "what is your name?" that is NOT a name (greetings, feelings, yes/no, "what?"): never saved as one.
+const BARE_NOT_A_NAME = /(?:^|\s)(?:hello|hi|hey|fine|good|ok|okay|yes|no|what|sorry|thanks?)(?:\s|$)|నమస్|నమస్తే|హలో|బాగ|అవును|కాదు|సరే|ఏమిటి|ఏంటి|ఏమిటీ|ధన్యవాద|వద్దు|నేను బాగా|नमस्|हाँ|हां|नहीं|ठीक|अच्छ|क्या|कौन|धन्यवाद|हैलो/iu;
+
+export function planProfile(args: { actor: SessionUser; transcript: string; lastAsked: string; proposal: unknown; stored: unknown; hasName?: boolean }): ProfilePlan | null {
   const { actor } = args;
   const lastAsked = OTHER_PERSON.test(args.lastAsked) ? "" : args.lastAsked;
   const said = args.transcript.normalize("NFC");
   const given = (args.proposal && typeof args.proposal === "object" ? args.proposal : {}) as { name?: unknown; age?: unknown; address?: unknown; declined?: unknown };
   const heard = volunteered(said);
-  const p = { ...given, name: given.name ?? heard.name, age: given.age ?? heard.age, address: given.address ?? heard.address };
+  // A bare number answering the age question is the age, even if the model proposed nothing (digits only; words still need the model).
+  // A bare name answering our own name question, with no name saved yet and nothing that looks like a greeting, a feeling or a yes/no.
+  const bareName = !args.hasName && ASKED.name.test(lastAsked) && !BARE_NOT_A_NAME.test(said) ? extractName(said) ?? undefined : undefined;
+  const bareAge = ASKED.age.test(lastAsked) ? extractAge(said) ?? undefined : undefined;
+  const p = { ...given, name: given.name ?? heard.name ?? bareName, age: given.age ?? heard.age ?? bareAge, address: given.address ?? heard.address };
   const set: Partial<typeof schema.users.$inferInsert> = {};
 
   // Their own name: they are naming themselves, or answering a question about it, and the proposed name is in their words.

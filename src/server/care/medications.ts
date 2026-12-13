@@ -65,6 +65,13 @@ export const namesThisMedication = (med: Med, transcript: string): boolean => {
   return [med.name.replace(/\s*\([^)]*\)\s*$/, ""), ...med.aliases].some((n) => tokens(n).some((t) => heard.has(t)));
 };
 
+/** The medicines the person named, in the order she said them (a name, an alias or a distinctive word of one). */
+export const namedInOrder = (meds: Med[], transcript: string): Med[] => {
+  const said = norm(transcript);
+  const at = (m: Med) => Math.min(...[m.name.replace(/\s*\([^)]*\)\s*$/, ""), ...m.aliases].flatMap((n) => [norm(n), ...tokens(n)]).filter((t) => t.length >= 2).map((t) => said.indexOf(t)).filter((i) => i >= 0), Infinity);
+  return meds.filter((m) => namesThisMedication(m, transcript)).sort((a, b) => at(a) - at(b));
+};
+
 /** Whether the person's own words name one of their medicines. */
 export const mentionsMedication = (meds: Med[], transcript: string): boolean => {
   const said = norm(transcript);

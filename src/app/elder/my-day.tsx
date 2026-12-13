@@ -56,6 +56,7 @@ export function MyDayPanel({ day, lang }: { day: MyDay; lang: Lang }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="myday-heading" lang={lang} data-testid="my-day">
       <h2 id="myday-heading" className="sr-only">{w.dayHeading}</h2>
+      <span id="medicines" className="anchor" />
       {lines.length === 0 ? (
         <div className="day-empty" data-testid="myday-empty">
           <ArtMedicine />
@@ -76,7 +77,7 @@ export function MyDayPanel({ day, lang }: { day: MyDay; lang: Lang }) {
         </ol>
       )}
       <button type="button" className="btn-secondary" onClick={listen} data-testid="myday-listen">{w.dayListen}</button>
-      <div role="group" aria-labelledby="myday-ask" className="flex flex-col gap-2">
+      <div id="feeling" role="group" aria-labelledby="myday-ask" className="flex flex-col gap-2">
         <p id="myday-ask" className="font-semibold">{w.dayAsk}</p>
         <div className="flex flex-wrap gap-2">
           {FEEL.map(({ choice, key }) => (

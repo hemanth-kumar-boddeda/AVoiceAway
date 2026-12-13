@@ -27,6 +27,8 @@ export function parseCare(value: unknown): CareIntent | null {
 
 // A negation next to a report ("vesukoledu", "नहीं ली", "didn't take", "haven't"): the model said "taken" but the words say otherwise.
 const NOT_TAKEN_WORDS = new RegExp(`${NEGATION.source}|le(?:du|dhu)(?![a-z])|nahi(?:n)?(?![a-z])|(?<![a-z])(?:didn'?t|haven'?t|hadn'?t|never)(?![a-z])`, "iu");
+// A plain first-person "took" in the three languages (English, Tenglish vesukunna, Telugu వేసుకున్నా, Hindi ले ली).
+const TOOK_WORDS = /(?<![a-z])(?:i\s+)?(?:took|have\s+taken|had\s+taken)(?![a-z])|vesukun(?:na|naanu|nanu)(?![a-z])|వేసుకున్నా|ले\s+ली/iu;
 // Not a first-person report of something that happened: a hypothetical, an instruction, or about someone else.
 // "no headache", "no pain today", "not having pain", "headache ledu", "తలనొప్పి లేదు", "दर्द नहीं": the symptom is denied, not reported.
 const DENIED_SYMPTOM = /(?<![a-z])(no|without|not\s+(?:any|having|feeling))\s+(?:\w+\s+)?(pain|ache|headache|fever|cough|dizz\w*|nausea|vomit\w*|swelling|cold|weakness)|(?:pain|ache|headache|fever|cough|dizziness|noppi|dard|bukhar)\s+(?:is\s+)?(?:not|nahi|nahin|ledu|ledhu)(?![a-z])|(?:నొప్పి|తలనొప్పి|జ్వరం|దగ్గు)\s*(?:అస్సలు\s*)?(?:లేదు|లేవు|లేదండి)|(?:दर्द|सिरदर्द|बुखार|खांसी)\s*(?:बिल्कुल\s*)?(?:नहीं|नही)/iu;
@@ -69,7 +71,12 @@ export function gateCare(transcript: string, care: CareIntent | null): Gated {
   }
   if (care.action === "report_medication") {
     if (QUESTION.test(text)) return { care: { ...care, action: "query_medication", range: care.day === "yesterday" ? "yesterday" : "today" } };
-    if (!care.status) return { care: null, clarifyStatus: true };
+    // The model sometimes leaves the status empty on a plain "I took it, but ...". A first-person "took" with no negation, question or
+    // hypothetical (those were filtered above) means taken. It is still only a proposal: the person must say yes before anything is written.
+    if (!care.status) {
+      if (TOOK_WORDS.test(text) && !NOT_TAKEN_WORDS.test(text)) care = { ...care, status: "taken" };
+      else return { care: null, clarifyStatus: true };
+    }
     if (care.status === "taken" && NOT_TAKEN_WORDS.test(text)) return { care: null, clarifyStatus: true };
   }
   if (care.action === "report_wellness" && (!care.kind || !care.label?.trim())) return { care: null };

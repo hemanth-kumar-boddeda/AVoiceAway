@@ -20,6 +20,12 @@ const VERBS = {
   share: /(?:వాళ్ళకి|వాళ్లకి|వారికి)?\s*(?:పంచుకో(?:ండి)?|చెప్పండి|చెప్పు|చెప్పొచ్చు)|panchuko(?:ndi)?|cheppandi|cheppu|share(?: it| with them)?|(?:उन्हें|उनको)?\s*बता\s*(?:दो|दीजिए|ओ)/giu,
 };
 
+// A natural "yes" to "may I share this with your family?" that is not a bare yes word: "you may share", "పంచుకోవచ్చు", "बता सकते हैं".
+const SHARE_OK = /పంచుకోవచ్చు|పంచుకోండి|చెప్పొచ్చు|చెప్పవచ్చు|చెప్పచ్చు|చూపించవచ్చు|చూపించండి|తెలియజేయవచ్చు|बता सकते|दिखा सकते|दिखा दीजिए|बता दीजिए|\b(?:you (?:can|may) share|go ahead and share|share it)\b/iu;
+/** The elder asks, unprompted, for the family to be told ("tell my family too"): the fixed sharing question follows. */
+export const looksLikeShareRequest = (transcript: string) =>
+  /(?:కుటుంబం|కుటుంబ|ఇంట్లో|పిల్లల|అబ్బాయి|కొడుకు|కూతురు)\S*\s+(?:వాళ్ళ\S*|వాళ్ల\S*|వారి\S*)?\s*(?:కూడా\s+)?(?:తెలియజేయ\S*|చెప్పండి|చెప్పు\b)|(?:परिवार|घर वालों|बेटे)\S*\s+(?:को\s+)?(?:भी\s+)?(?:बता\S*|सूचित\S*)|\btell (?:my )?(?:family|son|daughter)\b/iu.test(transcript.normalize("NFC"));
+
 export function answerTo(kind: "memory" | "share", transcript: string): "yes" | "no" | null {
   const text = transcript.normalize("NFC");
   const plain = detectConfirmation(text);
@@ -27,6 +33,7 @@ export function answerTo(kind: "memory" | "share", transcript: string): "yes" | 
   // Checked on the whole sentence, before any verb is removed: words that refuse are never a yes.
   if (soundsLikeRefusal(text)) return null;
   if (plain) return plain;
+  if (kind === "share" && SHARE_OK.test(text)) return "yes";
   const rest = text.replace(VERBS[kind], " ");
   if (rest === text) return null;
   const left = rest.replace(/[\s.,!?।]+/g, " ").trim();

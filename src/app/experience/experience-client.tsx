@@ -282,6 +282,7 @@ export function ExperienceClient() {
         {!clean && (
           <div className="xp-controls" role="group" aria-label="Presenter controls">
             <button type="button" onClick={() => void start()} disabled={busy} data-testid="xp-restart">{started ? "Restart demo" : "Start demo"}</button>
+            <button type="button" onClick={() => { setStarted(false); setPairCode(null); setCodeIn(""); void makeCode(); }} disabled={busy} data-testid="xp-newcode">Start over: new household + code</button>
             <button type="button" onClick={() => void toggleSound()} aria-pressed={sound} data-testid="xp-sound">Alert sound: {sound ? "on" : "off"}</button>
             {presenterCam && <button type="button" onClick={toggleCam} aria-pressed={cam} data-testid="xp-cam">Camera space: {cam ? "on" : "off"} (C)</button>}
             <button type="button" onClick={() => setClean(true)}>Hide controls (H)</button>

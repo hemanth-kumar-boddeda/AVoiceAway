@@ -56,7 +56,10 @@ describe("conversation first", () => {
     const elder = await freshElder();
     const opener = await startOnboarding(elder);
     expect(opener?.text).toContain("AI");
-    expect(opener?.text).not.toMatch(/హిందీ|ఇంగ్లీష్|పేరు|వయసు|మందు/);
+    // Intentional (3e0952c): the opener says it is an AI, that the words are saved, and asks the name; it still asks nothing else.
+    expect(opener?.text).toMatch(/సేవ్/);
+    expect(opener?.text).toMatch(/పేరు/);
+    expect(opener?.text).not.toMatch(/హిందీ|ఇంగ్లీష్|వయసు|మందు/);
     expect((await user(elder)).onboardedAt).not.toBeNull();
     expect(await startOnboarding(elder)).toBeNull();
     expect(await sharing(elder)).toBe(0);
