@@ -20,6 +20,8 @@
   <p><a href="#-try-it-in-60-seconds">Quick start</a> · <a href="#-how-it-works">How it works</a> · <a href="#-architecture">Architecture</a> · <a href="#-evidence-and-testing">Evidence</a> · <a href="#-limitations-and-safety">Safety</a></p>
 </div>
 
+> **Grand Finale submission (13 Dec 2026):** [Download the final PowerPoint presentation](docs/submission/AVoiceAway-Grand-Finale.pptx). Includes current product screenshots and the four official judging criteria.
+
 > [!NOTE]
 > **Judge demo:** The hosted app uses isolated synthetic households. Do not enter real health details. Render's free service may take about a minute to wake after idle. The recorded demo is available immediately. Local Docker startup does not require any API keys; live voice and telephone features do.
 
