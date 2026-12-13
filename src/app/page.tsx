@@ -143,6 +143,53 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="day" id="different" aria-labelledby="different-title">
+        <div className="day-in">
+          <h2 id="different-title">Why families trust it.</h2>
+          <div className="moments">
+            <div className="moment">
+              <time>Her choice</time>
+              <p>The family sees nothing until she says yes, and she can stop sharing at any time. Consent is a spoken yes, never an assumption.</p>
+            </div>
+            <div className="moment">
+              <time>Honest</time>
+              <p>What she says is recorded as self-reported, never as verified. It does not diagnose, never advises a dose, and says plainly that it cannot call 112 for her.</p>
+            </div>
+            <div className="moment">
+              <time>Her language</time>
+              <p>Telugu, Hindi, English, and the mix families really speak. No typing, no passwords, no new screen to learn.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="day" id="real" aria-labelledby="real-title">
+        <div className="day-in">
+          <h2 id="real-title">Real, not a mock-up.</h2>
+          <div className="moments">
+            <div className="moment">
+              <time>Hears</time>
+              <p>Live speech recognition for Indian languages, from a real microphone.</p>
+            </div>
+            <div className="moment">
+              <time>Understands</time>
+              <p>An AI model works out what she means and asks before it records anything.</p>
+            </div>
+            <div className="moment">
+              <time>Answers</time>
+              <p>A natural voice replies in her language, in the same breath.</p>
+            </div>
+            <div className="moment">
+              <time>Tells the family</time>
+              <p>The dashboard updates as it happens, and an emergency can raise a phone call to the family.</p>
+            </div>
+          </div>
+          <div className="cta mt-6">
+            <Link className="btn-primary" href="/experience">Start live demo</Link>
+          </div>
+        </div>
+      </section>
+
       <section className="roles" id="start" aria-labelledby="start-title">
         <h2 id="start-title">Who is this phone for?</h2>
         <p className="muted">A private, synthetic household that expires in 24 hours. No real health data.</p>
