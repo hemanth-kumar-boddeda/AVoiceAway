@@ -381,3 +381,27 @@ html body .xp-elder iframe, html body .xp-family iframe { overflow: hidden; }
 html body .ci-more .ci { max-height: none; overflow: visible; }
 /* The loop strip stays on screen while the dashboard scrolls past it. */
 @media (min-width: 901px) { html body .xp-family .ci-compact { position: sticky; bottom: 8px; z-index: 5; box-shadow: 0 -6px 24px -10px rgb(60 40 0 / 0.35), 0 0 0 1px rgb(70 50 0 / 0.12); } }
+
+/* ---------- Landing page in the Bite look (scoped to .land) ---------- */
+html body .land { background: #fbf3dd; color: var(--bite-ink); font-family: var(--bite-ui); }
+html body .land .land-head { background: transparent; }
+html body .land .wordmark { font: 800 1.4rem/1 var(--bite-ui); letter-spacing: -0.02em; color: var(--bite-ink); }
+html body .land .hero h1 { font-family: var(--bite-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0; line-height: 0.98; font-size: clamp(3.2rem, 9vw, 7rem); }
+html body .land .hero h1 span, html body .land .hero h1 span + span { color: var(--bite-ink); }
+html body .land .hero h1 span + span { background: var(--bite-yellow); display: inline-block; padding: 0 0.12em; border-radius: 0.1em; }
+html body .land .lede { color: #3d3000; font-size: 1.25rem; max-width: 34rem; }
+html body .land .btn-primary { background: var(--bite-ink); color: #fff; border: 0; border-radius: 999px; font-weight: 800; }
+html body .land .btn-primary:hover { background: #000; }
+html body .land .btn-secondary { background: #fffaf0; color: var(--bite-ink); border: 2px solid var(--bite-ink); border-radius: 999px; }
+html body .land .quiet-link, html body .land .fine-link, html body .land a.underline { color: var(--bite-ink); }
+html body .land .eyebrow, html body .land .muted, html body .land .fine { color: #5b4c1c; }
+html body .land .land-art { width: min(34rem, 100%); height: auto; aspect-ratio: 1; object-fit: contain; background: var(--bite-yellow); border-radius: 36px; box-shadow: 0 30px 60px -30px rgb(60 40 0 / 0.55); }
+html body .land .day { background: transparent; border-color: rgb(70 50 0 / 0.12); }
+html body .land #how { background: var(--bite-yellow); }
+html body .land .day h2 { font-family: var(--bite-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0; line-height: 1; font-size: clamp(2rem, 4.5vw, 3.4rem); max-width: 24ch; }
+html body .land .moment { background: #fffaf0; border: 0; border-radius: 22px; padding: 1.1rem 1.2rem; box-shadow: var(--bite-shadow); }
+html body .land .moment time { display: inline-block; background: var(--bite-yellow); color: var(--bite-ink); border-radius: 999px; padding: 0.2rem 0.75rem; font-weight: 800; }
+html body .land #how .moment time { background: var(--bite-ink); color: var(--bite-yellow); }
+html body .land .moment q, html body .land .moment p { color: #2a2200; }
+html body .land .roles { background: transparent; }
+html body .land .role-panel { background: #fffaf0; border: 0; border-radius: 24px; box-shadow: var(--bite-shadow); }

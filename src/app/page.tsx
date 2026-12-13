@@ -18,7 +18,7 @@ export default async function Home() {
   const user = await currentUser().catch(() => null);
 
   return (
-    <>
+    <div className="land">
       <DemoStrip />
       <header className="land-head">
         <span className="wordmark">AVoiceAway</span>
@@ -31,10 +31,10 @@ export default async function Home() {
             <span>Miles apart.</span>
             <span>Still together.</span>
           </h1>
-          <p className="lede mt-5">A voice your mother can simply talk to, and a calm, honest view for the family far away.</p>
+          <p className="lede mt-5">Your mother just talks, in her own language. Her family far away sees what she chose to share, and is alerted the moment she says she needs help.</p>
           <div className="cta">
-            <a className="btn-primary" href="#start">Start live experience</a>
-            <Link className="quiet-link" href="/experience">Try interactive demo</Link>
+            <Link className="btn-primary" href="/experience">See it live</Link>
+            <a className="quiet-link" href="#how">How it works</a>
           </div>
           <p className="eyebrow mt-3">Telugu · Hindi · English · Tenglish · Hinglish</p>
           {user && (
@@ -47,12 +47,60 @@ export default async function Home() {
           )}
         </div>
         <div className="phone-wrap" aria-hidden="true">
-          <div className="phone">
-            <div className="orb-stage" style={{ width: "9.5rem" }}>
-              <div className="orb" data-state="idle"><div className="orb-fallback" style={{ width: "100%", height: "100%" }} /></div>
+          <img className="land-art" src="/illustrations/bite/amma-daughter-care.webp" alt="" width={560} height={560} />
+        </div>
+      </section>
+
+      <section className="day" id="problem" aria-labelledby="problem-title">
+        <div className="day-in">
+          <h2 id="problem-title">Calling every day is not care. It is worry.</h2>
+          <div className="moments">
+            <div className="moment">
+              <time>The distance</time>
+              <q>“Did you take your tablet?” “Yes, yes, I’m fine.”</q>
+              <p>Families far away find out about a missed dose, a bad night or a fall hours too late, and only if they ask.</p>
             </div>
-            <div className="phone-greet" lang="te">నమస్కారం, అమ్మా</div>
-            <div className="phone-talk" lang="te">మాట్లాడండి</div>
+            <div className="moment">
+              <time>The apps</time>
+              <q>Tap, type, log in, remember a password.</q>
+              <p>Most care apps expect typing and English. Your mother speaks Telugu, Hindi or a mix, and she is not going to learn another screen.</p>
+            </div>
+            <div className="moment">
+              <time>The trust</time>
+              <q>“I don’t want to be watched.”</q>
+              <p>Monitoring that never asks her feels like surveillance. Care that she does not control is not care she will accept.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="day" id="how" aria-labelledby="how-title">
+        <div className="day-in">
+          <h2 id="how-title">She talks. The family knows. Only what she agreed to.</h2>
+          <div className="moments">
+            <div className="moment">
+              <time>1 · She speaks</time>
+              <p>One tap on Talk, then hands-free. She speaks Telugu, Hindi, English, or a mix of them.</p>
+            </div>
+            <div className="moment">
+              <time>2 · It understands</time>
+              <p>Speech becomes text, and an AI works out what she means. It never guesses a medicine, and it asks before it notes anything.</p>
+            </div>
+            <div className="moment">
+              <time>3 · She confirms</time>
+              <p>“Shall I note that you took your BP tablet?” Only her yes is recorded, as something she said, never as verified.</p>
+            </div>
+            <div className="moment">
+              <time>4 · Family sees it</time>
+              <p>Medicine reports and little moments appear on the family dashboard, but only after she has said yes to sharing.</p>
+            </div>
+            <div className="moment">
+              <time>5 · Emergency</time>
+              <p>Words like “chest pain” raise an alert at once. Her family is alerted and phoned, and she is told to call 112. It never claims to call emergency services itself.</p>
+            </div>
+          </div>
+          <div className="cta mt-6">
+            <Link className="btn-primary" href="/experience">Watch it work, live</Link>
           </div>
         </div>
       </section>
@@ -142,6 +190,6 @@ export default async function Home() {
         <a className="fine-link" href="#privacy">Privacy and terms</a> ·{" "}
         <a className="fine-link" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
-    </>
+    </div>
   );
 }
