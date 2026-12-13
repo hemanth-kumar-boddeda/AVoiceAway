@@ -405,3 +405,15 @@ html body .land #how .moment time { background: var(--bite-ink); color: var(--bi
 html body .land .moment q, html body .land .moment p { color: #2a2200; }
 html body .land .roles { background: transparent; }
 html body .land .role-panel { background: #fffaf0; border: 0; border-radius: 24px; box-shadow: var(--bite-shadow); }
+html body .land .demo-strip { background: var(--bite-ink) !important; color: var(--bite-yellow) !important; font-weight: 600; letter-spacing: 0.01em; }
+/* Landing hero: Lakshmi (main) and her family on the phone (side), one picture of "miles apart, still together". Shown on phones too. */
+html body .land .phone-wrap { display: block; }
+html body .land .land-duo { position: relative; width: min(34rem, 100%); margin: 0 auto 2.2rem; }
+html body .land .land-duo .land-art { display: block; }
+html body .land .land-art-main { width: 100%; }
+html body .land .land-art-side { position: absolute; left: -1.2rem; bottom: -2rem; width: 46%; background: #fffaf0; border: 3px solid var(--bite-ink); border-radius: 26px; transform: rotate(-3deg); box-shadow: 0 18px 36px -16px rgb(60 40 0 / 0.55); }
+html body .land .land-tag { position: absolute; right: 1rem; top: 1rem; display: inline-flex; align-items: center; gap: 0.4rem; background: var(--bite-ink); color: var(--bite-yellow); font: 800 0.95rem/1 var(--bite-ui); padding: 0.5rem 0.85rem; border-radius: 999px; }
+html body .land .land-tag::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #35c46a; }
+html body .land .hero .eyebrow { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.1rem; font: 700 0.9rem/1 var(--bite-ui); letter-spacing: 0.02em; color: var(--bite-ink); }
+html body .land .lede { font-weight: 500; line-height: 1.5; }
+@media (max-width: 900px) { html body .land .land-duo { width: min(22rem, 92%); } html body .land .land-art-side { left: -0.4rem; bottom: -1.6rem; } }

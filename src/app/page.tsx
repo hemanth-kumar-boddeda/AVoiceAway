@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { UNSET_ELDER_NAME } from "@/server/demo";
 import { currentUser } from "@/server/http";
-import { StartDemoButton } from "./ui/actions";
 import { DemoStrip } from "./ui/demo-strip";
-import { Icon } from "./ui/glyph";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +45,11 @@ export default async function Home() {
           )}
         </div>
         <div className="phone-wrap" aria-hidden="true">
-          <img className="land-art" src="/illustrations/bite/amma-daughter-care.webp" alt="" width={560} height={560} />
+          <div className="land-duo">
+            <img className="land-art land-art-main" src="/illustrations/bite/amma-home.webp" alt="" width={560} height={560} />
+            <img className="land-art land-art-side" src="/illustrations/bite/family-phone.webp" alt="" width={320} height={320} />
+            <span className="land-tag">Connected</span>
+          </div>
         </div>
       </section>
 
@@ -190,25 +192,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="roles" id="start" aria-labelledby="start-title">
-        <h2 id="start-title">Who is this phone for?</h2>
-        <p className="muted">A private, synthetic household that expires in 24 hours. No real health data.</p>
-        <div className="role-grid">
-          <div className="role-panel">
-            <Icon name="heart" size={32} />
-            <h3>I am the family</h3>
-            <p>Set up the household, then pair her phone.</p>
-            <StartDemoButton />
-          </div>
-          <div className="role-panel">
-            <Icon name="device" size={32} />
-            <h3>I am setting up her phone</h3>
-            <p>Enter the one-time code from the family screen.</p>
-            <Link className="btn-primary" href="/pair" data-testid="pair-link">Pair a phone</Link>
-          </div>
-        </div>
-      </section>
-
       <section className="day" id="privacy" aria-labelledby="privacy-title">
         <div className="day-in">
           <h2 id="privacy-title">Privacy and terms, in plain words.</h2>
@@ -234,6 +217,7 @@ export default async function Home() {
 
       <footer className="fine">
         Self-reported, never verified. A hackathon prototype, not a medical or emergency service. ·{" "}
+        <Link className="fine-link" href="/pair" data-testid="pair-link">Setting up her phone? Pair with a code</Link> ·{" "}
         <a className="fine-link" href="#privacy">Privacy and terms</a> ·{" "}
         <a className="fine-link" href="https://github.com/hemanth-kumar-boddeda/AVoiceAway" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
