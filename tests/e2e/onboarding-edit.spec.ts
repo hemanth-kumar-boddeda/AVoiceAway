@@ -31,7 +31,7 @@ test("setup skipped, then reopened from the menu: name and consent reach the fam
   await elder.getByTestId("ob-skip").click(); // "Not now"
   await expect(elder).toHaveURL(/\/elder$/);
   await caregiver.goto(`${BASE_URL}/caregiver`);
-  await expect(caregiver.getByRole("heading", { level: 1 })).toHaveText("Your elder");
+  await expect(caregiver.getByRole("heading", { level: 1 })).toHaveText("Your family connection"); // round-4 copy for an unnamed elder (c318a73)
   await expect(caregiver.getByTestId("consent-pending")).toBeVisible(); // skipping granted nothing
 
   await elder.getByTestId("menu-link").click();

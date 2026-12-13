@@ -761,7 +761,7 @@ html[data-elder="day"] .elder-stage .app[data-scene] {
   .fam-side .fam-avatar[data-unnamed="1"] { background: var(--accent-soft); color: var(--accent-text); }
   .fam-side .fam-elder { font-size: 1.1rem; }
   .fam-side .fam-meta { color: var(--ink-soft); font-size: .8rem; margin: .05rem 0 0; }
-  .fam-side .fam-you { display: none; }
+  .fam-side .fam-you { flex: 1 0 100%; margin: .1rem 0 0; } /* the signed-in identity stays visible and readable on phones */
 }
 /* Waiting state: what will appear is a plain list with hairlines, not three boxed cards. */
 .fam-gate .fam-preview { display: flex !important; flex-direction: column; gap: 0; width: min(100%, 38rem); margin: .25rem auto 0 !important; }
