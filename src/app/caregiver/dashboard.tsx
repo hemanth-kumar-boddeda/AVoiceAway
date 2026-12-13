@@ -1,6 +1,5 @@
 "use client";
 
-import { ArtTwoHomes } from "@/app/ui/art";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dashboard, MedicationSlot, WellnessItem } from "@/server/care/dashboard";
@@ -208,7 +207,8 @@ export function CaregiverDashboard({ elderName, unnamed = false, paired = false,
 
       {gate === "consent" && (
         <div className="fam-panel fam-gate" data-testid="consent-pending-panel">
-          <ArtTwoHomes />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="bite-gate-art" src="/illustrations/bite/amma-daughter-care.webp" alt="" width={450} height={562} draggable={false} />
           <h2 className="fam-gate-title">{unnamed ? "Connecting with your family" : `Connecting with ${elderName}`}</h2>
           <ConnectionStages paired={paired} setupDone={setupDone} />
           <p className="fam-gate-text" data-testid="consent-pending">

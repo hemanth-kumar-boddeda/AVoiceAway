@@ -17,7 +17,8 @@ export function CaregiverTabs({ tabs }: { tabs: Tab[] }) {
       const id = decodeURIComponent(location.hash.slice(1));
       const view = VIEW_OF[id] ?? "today";
       const root = document.querySelector<HTMLElement>(".fam");
-      if (root && root.dataset.view !== view) { root.dataset.view = view; window.scrollTo({ top: 0 }); }
+      if (root && root.dataset.view !== view) root.dataset.view = view;
+      window.scrollTo({ top: 0 }); // the greeting and date stay in view whichever destination was chosen
       setNow(Object.keys(VIEW_OF).find((k) => VIEW_OF[k] === view));
       document.querySelectorAll(".fam-nav a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${Object.keys(VIEW_OF).find((k) => VIEW_OF[k] === view)}`));
     };

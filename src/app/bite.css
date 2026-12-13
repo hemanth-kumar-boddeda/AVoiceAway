@@ -272,3 +272,75 @@ html body .xp-loop li[data-lit="true"] .xp-node { background: var(--bite-yellow)
   html body .fam[data-stage="1"] .bite-amma { min-height: 11rem; }
   html body .fam[data-stage="1"] .bite-cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 }
+
+/* ---------- Home refinements after the first visual check ---------- */
+/* the legacy scene tint (html[data-elder] .app[data-scene]) out-specifies the rules above; the Bite surface is always sunshine yellow */
+html[data-theme] body .elder-stage .app, html[data-theme] body .elder-stage .app[data-scene], html[data-elder] body .elder-stage .app[data-scene] { background: var(--bite-yellow); background-image: none; }
+html body .elder-stage .app[data-scene]::before, html body .elder-stage .app[data-scene]::after { content: none; }
+html body .elder-stage .app-top { padding-bottom: 0; }
+html body .elder-stage .bite-hero { padding-top: 0.15rem; }
+html body .elder-stage .bite-kicker.greeting { margin: 0 0 0.1rem; font: 700 0.95rem/1.2 var(--bite-ui); letter-spacing: 0.01em; }
+html body .elder-stage .bite-headline { font-size: clamp(3rem, 15.4vw, 4.3rem); }
+html body .elder-stage:lang(te) .bite-headline, html body .elder-stage:lang(hi) .bite-headline { font-size: clamp(2.2rem, 11.5vw, 3.2rem); }
+html body .elder-stage .bite-art { margin: -1.4rem 0 -4.6rem; padding: 0 0.4rem; transform-origin: 50% 100%; }
+html body .elder-stage .talk { min-height: 5.6rem; border-radius: 2.8rem; font-size: 1.55rem; }
+html body .elder-stage .talkwrap { padding-top: 0; }
+html body .elder-stage .link-btn { min-height: 2.1rem; padding: 0 0.8rem; font-size: 0.95rem; margin-top: 0.1rem; }
+html body .elder-stage .bite-lang { padding: 0.15rem 1.1rem 0.4rem; }
+html body .elder-stage .bite-lang .seg button, html body .elder-stage .bite-lang .seg-locked { min-height: 3.2rem; }
+html body .elder-stage .emergency-bar .call-btn { min-height: 2.5rem; padding: 0 0.9rem; font-size: 0.9rem; }
+html body .elder-stage .emergency-bar { padding-bottom: calc(0.4rem + env(safe-area-inset-bottom)); }
+html body .elder-stage .elder-nav-item { min-height: 3.5rem; }
+html body .elder-stage .elder-nav { padding: 0.3rem; }
+
+/* Home: headline at the reference scale, deeper-yellow tray behind the pill, roomier pill */
+html body .elder-stage .bite-headline { font-size: clamp(3.3rem, 21vw, 5.9rem); line-height: 0.92; }
+html body .elder-stage:lang(te) .bite-headline, html body .elder-stage:lang(hi) .bite-headline { font-size: clamp(2.3rem, 12.5vw, 3.4rem); }
+html body .elder-stage .bite-art { margin: -2.6rem 0 -4.6rem; }
+html body .elder-stage .talk { min-height: 6.1rem; padding-block: 0.55rem; gap: 0.1rem; box-shadow: 0 0 0 0.6rem var(--bite-yellow-deep), 0 18px 30px -14px rgb(0 0 0 / 0.55); }
+html body .elder-stage .talk .talk-icon svg { width: 26px; height: 26px; }
+html body .elder-stage .talkwrap { padding-inline: 1.5rem; }
+
+/* SOS sheet: short Anton headline, plain-language body */
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-confirm-q { font-size: clamp(2rem, 9vw, 2.7rem); }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-confirm-body { margin: 0; text-align: center; font: 500 1.05rem/1.45 var(--bite-ui); color: #3d3000; max-width: 28rem; }
+html body .elder-stage .sos-confirm[data-dock="1"] .sos-panel { gap: 0.6rem; }
+
+/* ---------- Round 2 fixes from the first screenshots ---------- */
+/* /experience: the legacy rules reserve a 262px right rail for the presenter camera; keep that only while camera space is on */
+html body .xp-bite { margin: 0; padding: 0; justify-content: stretch; }
+html body .xp[data-cam="true"] .xp-bite { margin-right: 262px; }
+@media (max-width: 900px) { html body .xp-bite { margin: 0; padding: 0; } }
+/* narrow elder frames (the showcase column): keep the brand and profile on one line */
+@media (max-width: 340px) {
+  html body .elder-stage .app-brand { font-size: 1.1rem; gap: 0.4rem; }
+  html body .elder-stage .app-top { flex-wrap: nowrap; padding-inline: 0.9rem; }
+  html body .elder-stage .menu-btn { width: 3rem; height: 3rem; min-height: 3rem; }
+  html body .elder-stage .bite-hero { padding-inline: 0.9rem; }
+}
+/* waiting-for-consent panel uses the Bite family art */
+html body .fam .bite-gate-art { display: block; margin: 0 auto 0.5rem; width: auto; max-height: 11rem; max-width: 70%; object-fit: contain; }
+/* dashboard sizing */
+html body .fam .bite-amma { min-height: 11.5rem; }
+html body .fam .bite-card .fam-summary-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+html body .fam .bite-card .fam-summary-lines li { margin: 0; padding: 0.6rem 0; border-top: 1px solid var(--line); font: 500 0.98rem/1.4 var(--bite-ui); color: var(--bite-ink); }
+html body .fam .bite-card .fam-summary-lines li:first-child { border-top: 0; padding-top: 0; font: 700 1.1rem/1.35 var(--bite-ui); }
+html body .fam .bite-card .fam-summary-lines li.fam-fine { font-size: 0.85rem; color: var(--ink-soft); }
+
+@media (min-width: 760px) {
+  html body .fam[data-stage="1"] .fam-top { flex-wrap: nowrap; align-items: center; }
+  html body .fam[data-stage="1"] .fam-hello-sub { font-size: 0.95rem; }
+  html body .fam[data-stage="1"] .fam-date { min-height: 2.4rem; padding: 0 0.7rem; font-size: 0.85rem; }
+  html body .fam[data-stage="1"] .fam-top .fam-avatar { width: 2.6rem; height: 2.6rem; font-size: 1rem; }
+}
+
+/* the judge showcase adds a persona (name, age) line; the Bite headline stays, and the persona becomes a compact chip row */
+html body .elder-stage .app:has(.persona) .bite-hero { display: block; }
+html body .elder-stage .persona { align-self: flex-start; margin: 0.2rem 1.25rem 0; padding: 0.15rem 0.75rem; border-radius: 999px; background: var(--bite-cream); color: var(--bite-ink); gap: 0.5rem; align-items: baseline; }
+html body .elder-stage .persona-name { font: 800 1rem/1.3 var(--bite-ui); }
+html body .elder-stage .persona-age b { font-size: 1rem; }
+html body .elder-stage .persona-age { font: 600 0.9rem/1.3 var(--bite-ui); }
+
+/* persona chip sits in the flow above the pill, not on top of it */
+html body .elder-stage .talkwrap .persona { position: static; align-self: flex-start; margin: 0 0 0.35rem; }
+html body .elder-stage .bite-art { margin-bottom: -3.2rem; }

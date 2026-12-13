@@ -135,7 +135,18 @@ export function EmergencyBar({ lang = "en-IN", dock = false }: { lang?: Lang; do
             )}
             <div className="sos-panel">
             <span className="sos-confirm-icon"><Icon name={dock ? "siren" : "bell"} size={dock ? 40 : 24} /></span>
-            <p id="sos-confirm-q" className="sos-confirm-q">{recipients === null ? w.alertConfirm : recipients.length ? w.alertConfirmTo.replace("{names}", recipients.join(", ")) : w.alertConfirmNobody}</p>
+            {(() => {
+              const q = recipients === null ? w.alertConfirm : recipients.length ? w.alertConfirmTo.replace("{names}", recipients.join(", ")) : w.alertConfirmNobody;
+              // On the dock sheet the first sentence is the headline and the rest (what the family will and will not be told) is plain text; the words are unchanged.
+              const cut = dock ? q.search(/[?？]\s/) : -1;
+              if (cut < 0) return <p id="sos-confirm-q" className="sos-confirm-q">{q}</p>;
+              return (
+                <>
+                  <p id="sos-confirm-q" className="sos-confirm-q">{q.slice(0, cut + 1)}</p>
+                  <p className="sos-confirm-body">{q.slice(cut + 2)}</p>
+                </>
+              );
+            })()}
             <div className="flex gap-2">
               <button type="button" className="sos-btn sos-yes" onClick={() => void sendAlert()} data-testid="sos-yes">
                 <Icon name="check" size={22} />
